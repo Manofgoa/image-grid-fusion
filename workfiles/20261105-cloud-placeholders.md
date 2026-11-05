@@ -41,7 +41,8 @@ space*), a provider that flags nothing (§ Detection › Limits).
   placeholder.
 - **Limits**: a provider that sets none of these attributes on a file not downloaded is not recognised —
   its files are read, and downloaded, as today. Google Drive's stream mode, a virtual drive of its own, is
-  the likely case; nothing on this machine to check it on (`G:` is a local exFAT disk here).
+  the likely case; nothing on this machine to check it on (`G:` is a local exFAT disk here). Accepted as a
+  known limit, said in RULES.md (Q&A 6).
 
 ---
 
@@ -68,7 +69,7 @@ space*), a provider that flags nothing (§ Detection › Limits).
   ordinary file and the passes take it like a new one.
 - **A file freed after its analysis** (*Free up space*) keeps it: freeing changes neither its size nor its
   last write, so its stamp still matches; its words, tags, caption, faces and embedding stay searchable,
-  and it counts as **done** in the bars (Open Question 1).
+  and it counts as **done** in the bars (Q&A 5).
 - **The bars' totals** count the files present plus the cloud files already done: a pass can reach 100 %
   with cloud files left (user's choice, Q&A 3). One computation, the pass's file list, shared by the bar's
   first report and its run.
@@ -143,10 +144,12 @@ user already has online only.
 
 ## Open Questions
 
-- [ ] 1. A file **freed after its analysis** keeps its words, faces and embedding, searchable and counted as
-  done — or is it treated as never analysed until downloaded again?
-- [ ] 2. **Google Drive**: does the user's Drive sync as a folder (Cloud Files API, recognised) or stream on
-  a virtual drive (likely not recognised, its files read as today)? Is the latter acceptable as a known limit?
+- [x] ~~1. A file **freed after its analysis** keeps its words, faces and embedding, searchable and counted as
+  done — or is it treated as never analysed until downloaded again?~~ → Kept: searchable, counted as done, its
+  faces cut from the cached thumbnail.
+- [x] ~~2. **Google Drive**: does the user's Drive sync as a folder (Cloud Files API, recognised) or stream on
+  a virtual drive (likely not recognised, its files read as today)? Is the latter acceptable as a known limit?~~
+  → A known limit: a provider flagging nothing is read as today, said in RULES.md.
 
 ---
 
@@ -159,6 +162,12 @@ detection by attributes at scan time, `files.index` v4 with a cloud column, clou
 passes they have not done and of their bars' totals, counted on the summary line, cache-only thumbnails
 with a ☁ badge, a tooltip line, user actions unchanged. Exploration done directly (no subagent): the
 questions chained — index format → passes → thumbnails.
+
+### Iteration 2 — 2026-11-06
+
+Open Questions answered (Q&A 5, 6): a file freed after its analysis keeps it, counted as done; a provider
+that flags nothing — Google Drive's stream drive likely — is a known limit, written in RULES.md. No open
+question left.
 
 ---
 
@@ -182,9 +191,9 @@ questions chained — index format → passes → thumbnails.
 | 2 | The cloud file's tile and tooltip? | Thumbnail from the cache only + ☁ badge; tooltip line | 2026-11-05 |
 | 3 | Cloud files in the passes' bar totals? | Left out, counted apart on the summary line | 2026-11-05 |
 | 4 | Depth of the exploration? | Straightforward: one pass | 2026-11-05 |
-| 5 | Open Question 1 — a file freed after its analysis | | |
-| 6 | Open Question 2 — Google Drive's mode | | |
+| 5 | Open Question 1 — a file freed after its analysis | Kept: searchable, counted as done | 2026-11-06 |
+| 6 | Open Question 2 — Google Drive's mode | A known limit: a provider flagging nothing is read as today | 2026-11-06 |
 
 ---
 
-*Last updated: 2026-11-05*
+*Last updated: 2026-11-06*
