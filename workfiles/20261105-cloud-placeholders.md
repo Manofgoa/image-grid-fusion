@@ -55,13 +55,15 @@ space*), a provider that flags nothing (§ Detection › Limits).
   a cloud file, empty otherwise. Versions 3 and 2 are still read, their files not cloud until the scan
   writes the index again — the scan runs at every start, so the marking is right after it.
 - The same for every index: the base folder's and each secondary source's (`index\secondary-sources\<id>\`
-  through `IndexFiles.Of`), one `FileIndex` class for both.
+  through `IndexFiles.Of`), one `FileIndex` class for both. The folder view's live listing
+  (`FolderListing.Read`) carries the mark too, read the same way.
 
 ---
 
 ## Passes
 
-- **A cloud file is left out of a pass it has not done**: `FileExplorerPanel.Read` / `ReadImages` keep it
+- **A cloud file is left out of a pass it has not done**: every pass's files come from `Explorer/PassFiles.Of`
+  (`FileExplorerPanel.Read` for the OCR passes, one list per pass for the faces, Vision and captions), which keeps it
   only when that pass is already current for it (`ContentIndex.IsCurrent`, `FaceIndex.IsCurrent`,
   `VisionIndex.IsCurrent`) — the queues never hold it, so `ContentExtractor.Extract` / `DecodePixels` never
   open it.
@@ -74,8 +76,8 @@ space*), a provider that flags nothing (§ Detection › Limits).
   with cloud files left (user's choice, Q&A 3). One computation, the pass's file list, shared by the bar's
   first report and its run.
 - **The summary line** says how many files are in the cloud: `1 234 files · 56 in the cloud · indexed 14:02`
-  (`ExplorerSummaryIndexed` gets a variant, `ExplorerSummaryIndexedCloud`, used when the count is above 0),
-  for the base folder and for a secondary source open alike.
+  (`ExplorerSummaryIndexed` gets a variant, `ExplorerSummaryIndexedCloud`, used when the count is above 0,
+  `PassFiles.CloudCount`), for the base folder and for a secondary source open alike.
 - **Find similar images** on a cloud file without an embedding embeds it on the spot, as today: a user's
   request, Windows downloads it.
 
@@ -87,17 +89,19 @@ space*), a provider that flags nothing (§ Detection › Limits).
   attributes first; for a placeholder it asks `ShellThumbnail.TryLoad` with `SIIGBF_INCACHEONLY` (0x10) — the
   thumbnail Explorer already made, else none: the tile then shows the type's icon as for a file without
   thumbnail (whatever the tile draws today when `TryLoad` gives null).
-- **A ☁ badge** on a cloud file's tile, a Segoe UI Emoji glyph in color like the tiles' other emoji, set
-  from the same attribute read (kept with the thumbnail loaded), in the thumbnails view and the Details view
-  alike. Its corner is decided at implementation, away from the heart, the ★ FX badge and the closeness label.
+- **A ☁ badge** on a cloud file's tile — a white medallion of the heart's size at the **bottom right**, the ☁ glyph
+  in blue, like the light bulb's — set from the same attribute read (kept with the thumbnail loaded,
+  `ThumbnailCache.IsCloud`), in the thumbnails view and the Details view alike.
 - **Folder tiles**: a folder's thumbnail is composed by Windows from its files, which may download them —
-  a folder whose index holds a cloud file directly inside it is asked from the cache only too.
+  a folder holding a cloud file directly inside it, as its listing's attributes say now
+  (`CloudFiles.HoldsPlaceholder`), is asked from the cache only too.
 - **Face crops** (People view, the *People* submenu): a face of a cloud file — analysed before it was freed
   — is cut from the cached thumbnail at the same fractions, never decoded from the file; none in the cache:
   the tile's placeholder.
-- **The tile tooltip** adds a line, after the path: `☁ Not downloaded — analysis waiting` when the Windows
-  pass has not read it, `☁ Not downloaded` when it was analysed before being freed. Drawn by `IndexToolTip`
-  like the others (`TileIndex.Cloud`), from the index entry.
+- **The tile tooltip** adds a line, the first of the index's, after the path: ☁ `Not downloaded — analysis
+  waiting` when the Windows pass has not read it, ☁ `Not downloaded` when it was analysed before being freed. Drawn
+  by `IndexToolTip` like the others (`TileIndex.Cloud`), the ☁ as its icon; whether the file is a placeholder is
+  read from its attributes as it hovers, so a file downloaded since the scan shows none.
 
 ---
 
@@ -174,17 +178,40 @@ question left.
 Go given: code, unit tests and documentation, in a new worktree (`.claude/worktrees/cloud-placeholders`, branch
 `feature/cloud-placeholders`, from the workfile's commit).
 
+### Iteration 4 — 2026-11-06 — 🧭 Implementation choices
+
+The user went to sleep during the run: no question asked, every choice taken here.
+
+- **One selection for every pass**, `Explorer/PassFiles.Of(entries, imagesOnly, done)` — extracted from
+  `FileExplorerPanel.Read` / `ReadImages`, testable; the faces, Vision and Caption passes each get their own list,
+  since "already done" differs per pass.
+- **The badge, the folder tiles and the tooltip read the attributes live**, not the index entry: one metadata call,
+  on the thumbnails' worker or at hover; a file downloaded since the scan then loses its badge as soon as its tile
+  loads again. The passes and the summary keep the index's mark (the scan reviews it).
+- **The badge's corner**: bottom right, a medallion like the heart's and the bulb's — free on a file tile (the heart and
+  the bulb at the top left, ★ FX at the top right, the closeness label at the bottom left).
+- **The tooltip's ☁ is the line's icon**, not part of its text — like 💡 🏷 📝 👨‍🦰; the texts are `Not downloaded`
+  and `Not downloaded — analysis waiting` (French: `Pas téléchargé`, `Pas téléchargé — analyse en attente`).
+- **A folder's thumbnail is asked from the cache only** when a file directly inside it is a placeholder, read from its
+  listing (`CloudFiles.HoldsPlaceholder`) rather than from the index — any folder, inside the index or not.
+- **The live folder listing** (`FolderListing.Read`) carries the mark too, so its entries agree with the index's.
+- **A bug the tests caught**: `FileIndex.Save` first did not write the fourth column (a scripted edit had not
+  applied); fixed in its own commit before the tests were committed.
+- **Manual check not done**: no placeholder exists on this machine (none among OneDrive - FWA's files, `G:` a local
+  disk), and making one means uploading test files to the user's OneDrive — left for the user.
+
 ---
 
 ## Implementation Log
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | | | |
-| Unit tests | | | |
-| RULES.md | | | |
-| GLOSSARY | | | |
-| README | | | |
+| Code | 3 | 2026-11-06 | Detection, index v4, passes, summary, tooltip, thumbnails, badge, face crops |
+| Unit tests | 3 | 2026-11-06 | `CloudFilesTests`, `FileIndexTests`, `PassFilesTests` — 15 passing |
+| RULES.md | 3 | 2026-11-06 | § Cloud Files; § Content OCR Passes and § Secondary Sources point to it |
+| GLOSSARY | 3 | 2026-11-06 | *Cloud file* / *Fichier cloud*, EN and FR |
+| README | 3 | 2026-11-06 | A *Cloud files* bullet in the file explorer's section, EN and FR |
+| Manual check | 3 | 2026-11-06 | Not done: no placeholder on this machine (Iteration 4) |
 
 ---
 
