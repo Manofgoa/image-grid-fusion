@@ -1057,6 +1057,8 @@ How the content search reads the images and PDF pages (origin:
   code touches ONNX Runtime or SkiaSharp**: another `libSkiaSharp.dll` on the `PATH` would be loaded
   otherwise.
 - Without the engine the RapidOCR pass is skipped, its bar hidden; the others run.
+- **A cloud file is left out of every pass it has not read**, its queue and its bar's total alike (§ Cloud Files):
+  each pass's files come from `PassFiles.Of`, never from `IndexEntry` lists of their own.
 - The **face pass** runs in the same worker, right after the Windows pass — § People — then the **Vision**
   pass, before RapidOCR, and the **Caption** pass last — § Image Content Analysis.
 
@@ -1279,6 +1281,32 @@ Other folders shown in the folder view beside the base folder, each indexed apar
   source never recolors another. A new place drawing a source reads `SourceRoot.Colors`.
 - **The status line while a source is open** is in its color (`FileExplorerPanel.Show`), an error staying red: its own
   index's summary, then its own run's activity only — never the base folder's (`ShowSummary`).
+- **Its cloud files** are marked and left out as the base folder's (§ Cloud Files): one `FileIndex`, one `PassFiles`.
+
+## Cloud Files
+
+A sync client's placeholder — OneDrive, Dropbox, Google Drive in its folder mode, the Cloud Files API: shown on the
+disk, not downloaded, its content downloaded by whatever reads it — is never downloaded by the app of its own accord
+(origin: `workfiles/20261105-cloud-placeholders.md`), `Explorer/CloudFiles`:
+
+- **Told by its attributes alone** (`CloudFiles.IsPlaceholder`): recall on data access, recall on open, or offline —
+  read with the enumeration (`FileIndex.Scan`, `FolderListing.Read`) or by `File.GetAttributes`, never by opening it. A
+  provider marking none of them (Google Drive streamed on a drive of its own, likely) is a known limit: its files are read
+  as any other.
+- **Marked in the index** (`IndexEntry.Cloud`, the fourth column of `files.index` version 4, version 3 still read): set by
+  the scan only, so every scan reviews it — a file downloaded since is ordinary, a file freed since a cloud file again.
+- **The passes leave it out** until they have read it (`PassFiles.Of`): its slots stay *not done*, and the next scan
+  finding it downloaded hands it to them. A file **freed after its analysis** keeps it — freeing changes neither its size
+  nor its last write — counted as done. The bars count the files the passes read; the summary line counts the cloud files
+  (`PassFiles.CloudCount`).
+- **Nothing the explorer draws by itself reads one**: its tile's thumbnail and a folder's holding one are asked from
+  Windows' cache only (`ShellThumbnail.TryLoad`'s `cacheOnly`, `CloudFiles.HoldsPlaceholder`), its faces cut out of that
+  thumbnail (`FaceCrops.Load`'s `cloud`); its tile shows a ☁ (`ThumbnailCache.IsCloud`), its tooltip a line
+  (`TileIndex.Cloud`).
+- **A user's action reads it as any file**: a drag into a cell, a double-click, Copy PNG, *Find similar images* —
+  Windows downloads it meanwhile.
+- A new reader of a file's content running **without a user's action** checks `CloudFiles.IsPlaceholder` first, and
+  leaves a cloud file alone.
 
 ## Start-Up
 
