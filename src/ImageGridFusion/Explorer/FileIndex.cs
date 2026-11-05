@@ -141,7 +141,9 @@ internal sealed class FileIndex
                 writer.Write('\t');
                 writer.Write(entry.Created.ToString("o", CultureInfo.InvariantCulture));
                 writer.Write('\t');
-                writer.WriteLine(entry.Size?.ToString(CultureInfo.InvariantCulture));
+                writer.Write(entry.Size?.ToString(CultureInfo.InvariantCulture));
+                writer.Write('\t');
+                writer.WriteLine(entry.Cloud ? CloudMark : "");
             }
         }
 
