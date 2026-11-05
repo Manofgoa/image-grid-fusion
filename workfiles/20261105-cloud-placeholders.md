@@ -169,6 +169,11 @@ Open Questions answered (Q&A 5, 6): a file freed after its analysis keeps it, co
 that flags nothing — Google Drive's stream drive likely — is a known limit, written in RULES.md. No open
 question left.
 
+### Iteration 3 — 2026-11-06 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a new worktree (`.claude/worktrees/cloud-placeholders`, branch
+`feature/cloud-placeholders`, from the workfile's commit).
+
 ---
 
 ## Implementation Log
