@@ -151,7 +151,7 @@ internal static class FolderListing
             }
             else
             {
-                files.Add(new IndexEntry(Path.Combine(relative, Path.GetFileName(path)), created, size: size));
+                files.Add(new IndexEntry(Path.Combine(relative, Path.GetFileName(path)), created, size: size, cloud: cloud));
             }
         }
 
