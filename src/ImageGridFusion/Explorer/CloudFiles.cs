@@ -14,6 +14,9 @@ internal static class CloudFiles
     /// <summary><c>FILE_ATTRIBUTE_RECALL_ON_OPEN</c>: opening the file downloads it.</summary>
     public const FileAttributes RecallOnOpen = (FileAttributes)0x40000;
 
+    /// <summary>☁, the cloud file's emoji: its tile's badge and its tooltip line.</summary>
+    public const string Glyph = "☁️";
+
     private const FileAttributes Placeholder = RecallOnDataAccess | RecallOnOpen | FileAttributes.Offline;
 
     /// <summary>Whether a file with these attributes is a placeholder, its content not on this device.</summary>

@@ -1,19 +1,23 @@
+using ImageGridFusion.Explorer;
+
 namespace ImageGridFusion.UI;
 
 /// <summary>
 /// What the index holds of a file, for its tile's tooltip: its caption, its tags concept by concept, the
-/// beginning of the text read in it, the people its faces belong to — each null when the index holds none.
-/// See workfiles/20261027-image-content-analysis.md § Tile Tooltip.
+/// beginning of the text read in it, the people its faces belong to — each null when the index holds none —
+/// and, first, whether it is a cloud placeholder not downloaded. See
+/// workfiles/20261027-image-content-analysis.md § Tile Tooltip, workfiles/20261105-cloud-placeholders.md
+/// § Tiles and Tooltip.
 /// </summary>
-internal sealed record TileIndex(string? Caption, string? Tags, string? Text, string? People)
+internal sealed record TileIndex(string? Caption, string? Tags, string? Text, string? People, string? Cloud = null)
 {
-    public bool IsEmpty => this.Caption is null && this.Tags is null && this.Text is null && this.People is null;
+    public bool IsEmpty => this.Caption is null && this.Tags is null && this.Text is null && this.People is null && this.Cloud is null;
 }
 
 /// <summary>
 /// The file explorer's tooltip, drawn by the app: its text as a plain tooltip shows it, then — for a file
-/// whose index holds something — one line per kind of content, after an icon: 💡 the caption, 🏷 the tags,
-/// 📝 the text read, 👨‍🦰 the people. The icons are Segoe UI Emoji glyphs drawn in a colour of their own,
+/// whose index holds something — one line per kind of content, after an icon: ☁ a cloud file not downloaded,
+/// 💡 the caption, 🏷 the tags, 📝 the text read, 👨‍🦰 the people. The icons are Segoe UI Emoji glyphs drawn in a colour of their own,
 /// as the tiles' light bulb is — GDI draws no full-colour emoji. The system tooltip's colours and border;
 /// the lines wrapped at a maximum width. See workfiles/20261027-image-content-analysis.md § Tile Tooltip.
 /// </summary>
@@ -30,6 +34,7 @@ internal sealed class IndexToolTip : IDisposable
 
     private static readonly (string Icon, Color Color)[] Icons =
     [
+        (CloudFiles.Glyph, Color.FromArgb(0, 99, 177)),
         ("\U0001F4A1", Color.FromArgb(214, 150, 0)),
         ("\U0001F3F7", Color.FromArgb(0, 120, 215)),
         ("\U0001F4DD", Color.FromArgb(16, 124, 16)),
@@ -98,7 +103,7 @@ internal sealed class IndexToolTip : IDisposable
         if (this._index is { } index)
         {
             y += this._owner.LogicalToDeviceUnits(SectionGap);
-            string?[] lines = [index.Caption, index.Tags, index.Text, index.People];
+            string?[] lines = [index.Cloud, index.Caption, index.Tags, index.Text, index.People];
             int iconWidth = TextRenderer.MeasureText("\U0001F4A1", this._iconFont, Size.Empty, TextFormatFlags.NoPadding).Width + padding;
             for (int i = 0; i < lines.Length; i++)
             {

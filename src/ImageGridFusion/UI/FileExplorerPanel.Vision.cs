@@ -432,11 +432,22 @@ internal sealed partial class FileExplorerPanel
         string relative = at.Relative;
         var contents = this.ContentsAt(at.Source);
         string? text = contents?.TextOf(relative, ContentSlot.Windows) ?? contents?.TextOf(relative, ContentSlot.Rapid);
+
+        // A cloud placeholder as it stands now — one read of its attributes, never of its content — its analysis
+        // waiting until the Windows pass has read it (workfiles/20261105-cloud-placeholders.md § Tiles and Tooltip).
+        string? cloud = null;
+        if (CloudFiles.IsPlaceholder(row.FullPath))
+        {
+            bool read = this.AnyEntryOf(row.FullPath) is { } found && contents is not null && contents.IsCurrent(found.Entry, ContentPass.Windows);
+            cloud = read ? Strings.ExplorerTipCloud : Strings.ExplorerTipCloudWaiting;
+        }
+
         return new TileIndex(
             contents?.TextOf(relative, ContentSlot.Caption),
             contents?.TextOf(relative, ContentSlot.Tags),
             text is null ? null : $"« {Cut(text, TipTextLength)} »",
-            this.PeopleOf(row.FullPath, relative, this.FacesAt(at.Source)));
+            this.PeopleOf(row.FullPath, relative, this.FacesAt(at.Source)),
+            cloud);
 
         static string Cut(string text, int length)
         {
