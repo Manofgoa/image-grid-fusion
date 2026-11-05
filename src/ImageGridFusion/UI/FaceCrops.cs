@@ -54,9 +54,12 @@ internal static class FaceCrops
 
     /// <summary>
     /// The face cut out of its file, fitted into <paramref name="box"/>; null when the file cannot be
-    /// decoded. The last file decoded is kept: a photo's faces are asked for one after the other.
+    /// decoded. The last file decoded is kept: a photo's faces are asked for one after the other. A cloud
+    /// placeholder (<paramref name="cloud"/>) is never decoded — it would be downloaded —: its face is cut out
+    /// of the thumbnail Windows keeps in its cache, none without one (workfiles/20261105-cloud-placeholders.md
+    /// § Tiles and Tooltip).
     /// </summary>
-    public static Bitmap? Load(string fullPath, RectangleF face, Size box)
+    public static Bitmap? Load(string fullPath, RectangleF face, Size box, bool cloud = false)
     {
         byte[] pixels;
         int width;
@@ -67,7 +70,7 @@ internal static class FaceCrops
             {
                 (_, pixels, width, height) = last;
             }
-            else if (ContentExtractor.DecodePixels(fullPath) is var (decoded, w, h))
+            else if ((cloud ? Cached(fullPath) : ContentExtractor.DecodePixels(fullPath)) is var (decoded, w, h))
             {
                 _last = (fullPath, decoded, w, h);
                 (pixels, width, height) = (decoded, w, h);
@@ -100,6 +103,37 @@ internal static class FaceCrops
         g.PixelOffsetMode = PixelOffsetMode.HighQuality;
         g.DrawImage(source, new Rectangle(0, 0, fitted.Width, fitted.Height), new Rectangle(0, 0, crop.Width, crop.Height), GraphicsUnit.Pixel);
         return fitted;
+    }
+
+    /// <summary>
+    /// A cloud placeholder's pixels as <see cref="ContentExtractor.DecodePixels"/> gives them — BGRA premultiplied,
+    /// row after row — from the thumbnail Windows keeps in its cache, at its largest side; null without one.
+    /// </summary>
+    private static (byte[] Pixels, int Width, int Height)? Cached(string fullPath)
+    {
+        using var thumbnail = Imaging.ShellThumbnail.TryLoad(fullPath, Imaging.ShellThumbnail.RequestedSide, cacheOnly: true);
+        if (thumbnail is null)
+        {
+            return null;
+        }
+
+        int width = thumbnail.Width;
+        int height = thumbnail.Height;
+        byte[] pixels = new byte[width * height * 4];
+        var data = thumbnail.LockBits(new Rectangle(0, 0, width, height), ImageLockMode.ReadOnly, PixelFormat.Format32bppPArgb);
+        try
+        {
+            for (int y = 0; y < height; y++)
+            {
+                Marshal.Copy(data.Scan0 + y * data.Stride, pixels, y * width * 4, width * 4);
+            }
+        }
+        finally
+        {
+            thumbnail.UnlockBits(data);
+        }
+
+        return (pixels, width, height);
     }
 
     /// <summary>Forgets the last file decoded, its memory given back.</summary>

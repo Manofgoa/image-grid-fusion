@@ -1,3 +1,5 @@
+using System.IO.Enumeration;
+
 namespace ImageGridFusion.Explorer;
 
 /// <summary>
@@ -30,6 +32,27 @@ internal static class CloudFiles
             return IsPlaceholder(File.GetAttributes(path));
         }
         catch (Exception ex) when (FileIndex.IsFileError(ex) || ex is ArgumentException or NotSupportedException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Whether a file directly in <paramref name="folder"/> is a placeholder — Windows makes a folder's thumbnail
+    /// from its files; the attributes read with the listing, no file opened. False when the folder cannot be read.
+    /// </summary>
+    public static bool HoldsPlaceholder(string folder)
+    {
+        try
+        {
+            var options = new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = FileAttributes.Hidden | FileAttributes.System };
+            var placeholders = new FileSystemEnumerable<bool>(folder, (ref FileSystemEntry entry) => true, options)
+            {
+                ShouldIncludePredicate = (ref FileSystemEntry entry) => !entry.IsDirectory && IsPlaceholder(entry.Attributes),
+            };
+            return placeholders.Any();
+        }
+        catch (Exception ex) when (FileIndex.IsFileError(ex) || ex is ArgumentException)
         {
             return false;
         }
