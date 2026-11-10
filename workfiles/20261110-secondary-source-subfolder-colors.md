@@ -108,6 +108,10 @@ source is open. Two open questions: the pastel's extent and its strength.
 Both open questions answered: the pastel covers the list alone — the breadcrumb and the status line keep their
 background — and is very light, 6 % of the source's color over white.
 
+### Iteration 3 — 2026-11-10 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a worktree on `feature/secondary-source-subfolder-colors`.
+
 ---
 
 ## Implementation Log
