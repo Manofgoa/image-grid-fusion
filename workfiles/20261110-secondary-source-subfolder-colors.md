@@ -75,7 +75,7 @@ Relevant code:
 
 | Behaviour to pin | Test file | Create / Update |
 |---|---|---|
-| Each palette color's `Pastel` is 6 % of `Text` over white — every channel at least 235 — and keeps its hue: its strongest channel is `Text`'s | `tests/ImageGridFusion.Tests/Explorer/SecondarySourceColorsTests.cs` | Update |
+| Each palette color's `Pastel` is 6 % of `Text` over white — every channel at least 235 — and keeps its hue: a channel stronger than another in `Text` is never weaker in the pastel | `tests/ImageGridFusion.Tests/Explorer/SecondarySourceColorsTests.cs` | Update |
 | `Breadcrumb.SegmentColor`: a segment before `sourceAt` is a link blue (black when it is the open folder), every segment from `sourceAt` down — the open folder included — the source's color; without a source, as today | `tests/ImageGridFusion.Tests/UI/BreadcrumbColorsTests.cs` | Create |
 
 ---
