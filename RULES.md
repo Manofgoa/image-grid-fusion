@@ -1373,8 +1373,14 @@ Other folders shown in the folder view beside the base folder, each indexed apar
   index only — the base folder chosen is refused too when it would overlap one.
 - **One index per source**, its four files in `index\secondary-sources\<id>\` (`IndexFiles.Of`), never the base folder's
   `_index` / `_contents` / `_faces` / `_vision`: a new reader of the explorer's index reads the root a file belongs to
-  (`Locate`, `AnyEntryOf`), the folder view's through `ViewIndex` / `ViewContents` / `ViewTree`. A removed source's index
-  is deleted once its work is over.
+  (`Locate`, `AnyEntryOf`), the folder view's through `ViewIndex` / `ViewContents` / `ViewTree`.
+- **A removed source leaves no index** (origin: `workfiles/20261109-secondary-source-index-deletion.md`): its index is
+  deleted once its work is over, tried again a few times on a file held (`SecondarySources.DeleteIndex`), its
+  confirmation giving the room it frees (`IndexSize`). What a removal could not delete — a failure, the app closed
+  first, a source taken out of the settings by hand — goes at the next start: the **normal instance** deletes every
+  folder of `index\secondary-sources\` shaped like an id and holding no source's index (`SecondarySources.CleanOrphans`,
+  from `Program.Main`), the status line saying how many when any went. The decisions on the people (`people.json`) are
+  no index: a removed source's faces pinned or excluded stay.
 - **Read when opened, never at start-up**: its list of files is scanned when its tile is opened; only its faces and
   embeddings are loaded at start-up, from its files, for the two places it is read outside its folder.
 - **Searched only while open**: the search view and the base folder's searches never reach a source. **Two exceptions**:
