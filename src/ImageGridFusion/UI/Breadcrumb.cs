@@ -51,9 +51,10 @@ internal sealed class Breadcrumb : Control
 
     /// <summary>
     /// The path shown — the base folder's name first — and the text after it; the segment at
-    /// <paramref name="sourceAt"/> is a secondary source's name, drawn in its color (<paramref name="sourceColor"/>)
-    /// after a clear separator rather than the child's › (workfiles/20261105-secondary-file-sources.md § In the Folder
-    /// View, § Source Colors).
+    /// <paramref name="sourceAt"/> is a secondary source's name, after a clear separator rather than the child's ›
+    /// (workfiles/20261105-secondary-file-sources.md § In the Folder View, § Source Colors), and every segment from it
+    /// down — the open folder included — is drawn in its color (<paramref name="sourceColor"/>,
+    /// workfiles/20261110-secondary-source-subfolder-colors.md § Breadcrumb).
     /// </summary>
     public void SetPath(IReadOnlyList<string> segments, string trailing, int sourceAt = int.MaxValue, Color sourceColor = default)
     {
@@ -65,6 +66,13 @@ internal sealed class Breadcrumb : Control
         _toolTip.SetToolTip(this, null);
         Invalidate();
     }
+
+    /// <summary>
+    /// The color of the segment at <paramref name="depth"/>: the source's from <paramref name="sourceAt"/> down — its
+    /// name, its folders, the open one — else the link blue, the open folder (<paramref name="last"/>) the text's black.
+    /// </summary>
+    internal static Color SegmentColor(int depth, bool last, int sourceAt, Color sourceColor) =>
+        depth >= sourceAt ? sourceColor : last ? SystemColors.ControlText : SystemColors.HotTrack;
 
     protected override void Dispose(bool disposing)
     {
@@ -132,7 +140,7 @@ internal sealed class Breadcrumb : Control
             {
                 // The open folder: cut with an ellipsis rather than dropped.
                 var bounds = new Rectangle(x, 0, Math.Max(0, Math.Min(widths[depth], limit - x)), ClientSize.Height);
-                TextRenderer.DrawText(g, _segments[depth], Font, bounds, depth == this._sourceAt ? this._sourceColor : SystemColors.ControlText, Flags | TextFormatFlags.EndEllipsis);
+                TextRenderer.DrawText(g, _segments[depth], Font, bounds, SegmentColor(depth, last: true, this._sourceAt, this._sourceColor), Flags | TextFormatFlags.EndEllipsis);
                 x = bounds.Right;
                 break;
             }
@@ -140,7 +148,7 @@ internal sealed class Breadcrumb : Control
             _links.Add((new Rectangle(x, 0, widths[depth], ClientSize.Height), depth));
             using (var font = _hovered == depth ? new Font(Font, FontStyle.Underline) : null)
             {
-                x = Draw(g, _segments[depth], x, depth == this._sourceAt ? this._sourceColor : SystemColors.HotTrack, font ?? Font);
+                x = Draw(g, _segments[depth], x, SegmentColor(depth, last: false, this._sourceAt, this._sourceColor), font ?? Font);
             }
 
             x = Draw(g, this.SeparatorBefore(depth + 1), x, SystemColors.GrayText, Font);
