@@ -42,6 +42,9 @@ internal sealed partial class MainForm : Form
     private readonly Splitter _explorerSplitter = new() { Dock = DockStyle.Right, Width = 6, Cursor = Cursors.SizeWE };
     private readonly ToolStripMenuItem _explorerFolder = new(Strings.MainSettingsExplorerFolder);
     private readonly ToolStripMenuItem _secondarySources = new(Strings.MainSettingsSecondarySources);
+
+    // The start-up cleanup of the orphan source indexes, its count said once the window shows.
+    private Task<int>? _orphanIndexes;
     // How many pages of tiles the explorer loads at a time: a submenu of exclusive choices, remembered between sessions.
     private readonly ToolStripMenuItem _explorerPages = new(Strings.MainSettingsExplorerPages);
     private readonly ToolStripMenuItem _explorerGroups = new(Strings.MainSettingsExplorerGroups);
@@ -1814,6 +1817,7 @@ internal sealed partial class MainForm : Form
 
         this._history.Start();
         this.ShowComponentsStatus();
+        _ = this.ShowOrphanIndexesAsync();
 
         // The emoji fonts offered at the first launch — by the normal instance only, a --new-instance offering nothing of
         // its own accord —, never again once declined (workfiles/20261102-emoji-fonts.md § Shipped Fonts).
@@ -5977,6 +5981,28 @@ internal sealed partial class MainForm : Form
     /// The ⚙ menu's Secondary sources…: its window, every change saved and applied to the file explorer at once
     /// (workfiles/20261105-secondary-file-sources.md § Managing the Sources).
     /// </summary>
+    /// <summary>
+    /// The start-up cleanup of the indexes of sources no longer in the settings, started by <c>Program.Main</c> — the
+    /// normal instance only, null otherwise (workfiles/20261109-secondary-source-index-deletion.md § Start-Up Cleanup of Orphans).
+    /// </summary>
+    public void OrphanIndexesAtStart(Task<int>? cleanup) => this._orphanIndexes = cleanup;
+
+    /// <summary>Once the window shows, the status line says how many orphan indexes went — nothing when none did.</summary>
+    private async Task ShowOrphanIndexesAsync()
+    {
+        if (this._orphanIndexes is not { } cleanup)
+        {
+            return;
+        }
+
+        this._orphanIndexes = null;
+        int deleted = await cleanup;
+        if (deleted > 0 && !this.IsDisposed)
+        {
+            this.ShowStatus(Texts.Format(Strings.SourcesOrphansDeleted, deleted));
+        }
+    }
+
     private void EditSecondarySources()
     {
         using var window = new SecondarySourcesWindow([.. this._explorer.SecondarySourceEntries.Select(source => source.Folder)], () => this._explorer.BaseFolder);

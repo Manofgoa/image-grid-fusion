@@ -71,8 +71,13 @@ internal static class Program
         ErrorLog.Install();
 
         // Writes of the app's own accord, left to the normal instance: a test instance never moves the user's settings.
+        Task<int>? orphanIndexes = null;
         if (!newInstance)
         {
+            // The indexes of the sources no longer in the settings (workfiles/20261109-secondary-source-index-deletion.md
+            // § Start-Up Cleanup of Orphans): the settings read here, the folders deleted off the UI thread.
+            string[] sourceFolders = [.. AppSettings.SecondarySources.Select(source => source.Folder)];
+            orphanIndexes = Task.Run(() => SecondarySources.CleanOrphans(sourceFolders));
             RegistryMigration.Run();
             StartupRegistration.Refresh();
             Favorites.Migrate();
@@ -90,6 +95,7 @@ internal static class Program
         ImageLook.MaxZoom = AppSettings.MaxZoom / 100.0;
         var form = new MainForm(files.ToArray(), secondTitle, savesWindowSize: !newInstance);
         form.ComponentsAtStart(manifest.LoadError, swapped);
+        form.OrphanIndexesAtStart(orphanIndexes);
         var context = new TrayApplicationContext(form, hidden);
         instance?.Listen(context.Launched);
         Application.Run(context);
