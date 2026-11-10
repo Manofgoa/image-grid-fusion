@@ -1391,8 +1391,11 @@ Other folders shown in the folder view beside the base folder, each indexed apar
   files under it only (`Extract`'s `scope`, `InScope`), what they drop staying the whole index's (`RetainOnly`). The base
   folder's 🔄 always covers the whole base folder.
 - **In its color**: a source's own tile (`ExplorerRow.Source`) — its folder and its file count — and its name in the
-  breadcrumb, after a clear `│` rather than the child's `›` (`Breadcrumb.SetPath`'s `sourceAt`); the folders inside it
-  keep their usual color. A source not found stays, faded (`ExplorerRow.Unavailable`). Not remembered as the open folder.
+  breadcrumb, after a clear `│` rather than the child's `›` (`Breadcrumb.SetPath`'s `sourceAt`), and every segment
+  after it — its folders and the open one, the separators grey (`Breadcrumb.SegmentColor`); while it is open, the list
+  on its **pastel**, 6 % of its color over white (`SourceColor.Pastel`, set where every list is shown,
+  `FileExplorerPanel.ShowLoaded`), the breadcrumb and the status line keeping their background; the folder tiles inside
+  it keep the manila folder (origin: `workfiles/20261110-secondary-source-subfolder-colors.md`). A source not found stays, faded (`ExplorerRow.Unavailable`). Not remembered as the open folder.
 - **One color per source** (`UI/SourceColors`): blue, violet, teal, green, plum — never a red, an orange or a yellow, read
   as an error or a warning —, an index into the palette kept with its folder in the settings, given when it is added — the
   first no source holds, else the least held (`SecondarySources.Colored`) — and kept until it is removed: removing a

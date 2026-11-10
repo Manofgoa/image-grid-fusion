@@ -3607,6 +3607,10 @@ internal sealed partial class FileExplorerPanel : Panel
         _loaded = count + 1 >= _list.Count ? _list.Count : Math.Max(1, count);
         bool hasMore = _loaded < _list.Count || (this._giphyView && this._giphyHasMore);
         var rows = _loaded < _list.Count ? _list.Take(_loaded).ToArray() : _list;
+
+        // Every list goes through here: inside a secondary source, on its pastel; anywhere else, on white
+        // (workfiles/20261110-secondary-source-subfolder-colors.md § Pastel Background).
+        this._grid.BackColor = this.ViewSource?.Colors.Pastel ?? SystemColors.Window;
         _grid.SetRows(rows, hasMore, keepPlace);
     }
 

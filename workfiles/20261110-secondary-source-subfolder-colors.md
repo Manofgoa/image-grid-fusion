@@ -56,8 +56,9 @@ Relevant code:
   their background, so their text in the source's color stays as legible as today.
 - **What stays as it is**, drawn over the pastel: the tiles' checkerboard (transparency), the folder tiles' manila
   drawing, the selection and hover washes, the section headers, the Details view's rows and strips, the Loading… tile.
-- **Set in one place**: where the breadcrumb is set for the folder view (`ShowBreadcrumb`), so every route that opens
-  or leaves a folder sets both together; the views that never show a source (People, search, GIPHY) set white.
+- **Set in one place**: where every list of the explorer is handed to the grid (`FileExplorerPanel.ShowLoaded`, the
+  only `ThumbnailGrid.SetRows` call) — the pastel of `ViewSource`, white without one — so every route that opens or
+  leaves a source, or changes the view, sets it by itself.
 
 ## Documentation
 
@@ -75,7 +76,7 @@ Relevant code:
 
 | Behaviour to pin | Test file | Create / Update |
 |---|---|---|
-| Each palette color's `Pastel` is 6 % of `Text` over white — every channel at least 235 — and keeps its hue: its strongest channel is `Text`'s | `tests/ImageGridFusion.Tests/Explorer/SecondarySourceColorsTests.cs` | Update |
+| Each palette color's `Pastel` is 6 % of `Text` over white — every channel at least 235 — and keeps its hue: a channel stronger than another in `Text` is never weaker in the pastel | `tests/ImageGridFusion.Tests/Explorer/SecondarySourceColorsTests.cs` | Update |
 | `Breadcrumb.SegmentColor`: a segment before `sourceAt` is a link blue (black when it is the open folder), every segment from `sourceAt` down — the open folder included — the source's color; without a source, as today | `tests/ImageGridFusion.Tests/UI/BreadcrumbColorsTests.cs` | Create |
 
 ---
@@ -108,6 +109,19 @@ source is open. Two open questions: the pastel's extent and its strength.
 Both open questions answered: the pastel covers the list alone — the breadcrumb and the status line keep their
 background — and is very light, 6 % of the source's color over white.
 
+### Iteration 3 — 2026-11-10 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a worktree on `feature/secondary-source-subfolder-colors`.
+
+### Iteration 4 — 2026-11-10 — 🧭 Implementation choices
+
+- **The pastel is set in `ShowLoaded`**, not beside the breadcrumb as designed: `ShowBreadcrumb` is never called by
+  the search, People and GIPHY views, so a source left for another view would have kept its pastel. `ShowLoaded` is
+  the one place every list reaches the grid.
+- **The hue test** checks that a channel stronger than another in the color is never weaker in the pastel, rather than
+  that the strongest channel stays the strongest: the plum's red and blue (142, 138) round to the same value at 6 %.
+- No rule broken.
+
 ---
 
 ## Implementation Log
@@ -117,11 +131,11 @@ says so rather than staying blank.
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | | | |
-| Unit tests | | | |
-| README | | | |
-| GLOSSARY | | | |
-| RULES | | | |
+| Code | 4 | 2026-11-10 | `Breadcrumb.SegmentColor`; `SourceColor.Pastel` set in `FileExplorerPanel.ShowLoaded` |
+| Unit tests | 4 | 2026-11-10 | `SecondarySourceColorsTests` (pastel) updated, `BreadcrumbColorsTests` created |
+| README | 4 | 2026-11-10 | § File explorer, *Secondary sources*, English and French |
+| GLOSSARY | 4 | 2026-11-10 | *Secondary source*, English and French |
+| RULES | 4 | 2026-11-10 | § Secondary Sources, *In its color* |
 | SHORTCUTS | — | — | No key or gesture changes |
 
 ---
