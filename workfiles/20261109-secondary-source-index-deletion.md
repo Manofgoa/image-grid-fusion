@@ -138,6 +138,10 @@ Answers: the start-up cleanup says on the status line how many orphan indexes it
 the pinned and excluded faces of a removed source stay in `people.json`; the reproduction context is not
 remembered. No open question left.
 
+### Iteration 3 — 2026-11-10 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a worktree (`feature/secondary-source-index-deletion`).
+
 ---
 
 ## Implementation Log
