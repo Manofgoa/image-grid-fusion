@@ -46,10 +46,11 @@ no orphan to look at.
 
 ## Deletion at Removal
 
-- `SecondarySources.DeleteIndex` **retries** on `IOException` / `UnauthorizedAccessException`: a few attempts
-  spaced out (proposed: 5 attempts, 200 ms apart, off the UI thread), then throws the last error as today.
-- A failure is still said on the status line (`SourcesIndexNotDeleted`); its text adds that the next start
-  will try again.
+- `SecondarySources.DeleteIndex` **retries** on `IOException` / `UnauthorizedAccessException`: 5 attempts
+  (`DeleteAttempts`), 200 ms apart (`DeleteRetryDelay`), off the UI thread, through `DeleteFolder`; then throws
+  the last error as before.
+- A failure is still said on the status line (`SourcesIndexNotDeleted`); its text adds *— the next start tries
+  again*.
 - Nothing else changes in `ApplySources` / `DeleteSourceIndexAsync`: the work awaited, then the deletion.
 
 ---
@@ -60,13 +61,16 @@ no orphan to look at.
   RULES.md § Single Instance) deletes every folder of `index\secondary-sources\` whose name is **not the id of a
   source** of `AppSettings.SecondarySources` (`SecondarySources.IdOf`).
 - Only folders named like an id (16 lowercase hex digits) are touched; anything else there is left alone.
-- Run off the UI thread, next to the other start-up cleanups (`Program.Main`: `UrlDownloads.Clean`,
-  `GiphyFiles.Clean`), before the explorer loads the sources' stores — so it never races a source's own load.
+- Started in `Program.Main` next to the other start-up cleanups (`UrlDownloads.Clean`, `GiphyFiles.Clean`): the
+  sources read from the settings on the UI thread, the folders deleted in a `Task.Run`. An orphan holds no source's
+  index by definition, so it never races a source's own load.
 - One definition: `SecondarySources.Orphans(folderNames, sources)` gives the folders to delete (pure, tested),
-  `SecondarySources.CleanOrphans()` deletes them and gives how many went, a failure left for the next start.
-- **Said only when it deleted something**: once the window shows, the status line says how many orphan indexes
-  were deleted (e.g. *2 indexes of removed sources deleted*, English and French texts); nothing is said
-  otherwise, nor for a failure (tried again at the next start).
+  `SecondarySources.CleanOrphans(sources)` deletes them and gives how many went, a failure left for the next start
+  (`CleanOrphans(root, sources)` taking the folder, for the tests).
+- **Said only when it deleted something**: `Program.Main` hands the task to the window
+  (`MainForm.OrphanIndexesAtStart`); once the window shows, `ShowOrphanIndexesAsync` awaits it and the status line
+  says *Indexes of removed secondary sources deleted: 2* (`SourcesOrphansDeleted`, French *Index de sources
+  secondaires retirées supprimés : 2*); nothing is said otherwise, nor for a failure (tried again at the next start).
 
 ---
 
@@ -75,8 +79,10 @@ no orphan to look at.
 - The confirmation of the sources window (`SecondarySourcesWindow.RemoveSelected`, `SourcesRemovePrompt`)
   already says the index is deleted and the folder untouched; it **adds the room freed**: the size the index
   folder takes on disk (`SecondarySources.IndexSize(sourceFolder)`, the sum of its files' lengths), formatted
-  like the other sizes (`Texts`, `KB` / `Ko`).
+  like the Component updates window's sizes (`ComponentsWindow.SizeText`: `412 kB`, `12.5 MB`), in a prompt of its
+  own (`SourcesRemovePromptSize`: *…is deleted, freeing 12.5 MB.*).
 - No index on disk yet (a source never opened) → the prompt as today, without the size.
+- English and French texts changed together (RULES.md § UI Language).
 
 ---
 
@@ -85,17 +91,15 @@ no orphan to look at.
 - The **decisions on the people** (`people.json`) are kept: the faces of a removed source pinned to a person or
   excluded from one stay, each with its copy of the embedding, so re-adding the source finds its faces in their
   people again. Only `index\secondary-sources\<id>\` goes.
-- English and French texts changed together (RULES.md § UI Language).
 
 ---
 
 ## Documentation
 
-- RULES.md § Secondary Sources: the removed source's index deleted at removal, retried, and the orphans
-  deleted at the next start by the normal instance.
-- GLOSSARY.md / GLOSSARY.fr.md *Secondary source*: "a removed one's index deleted" stays true — no change
-  expected.
-- README / README.fr: checked during the run; changed only if they describe the removal.
+- RULES.md § Secondary Sources: a bullet of its own, *A removed source leaves no index*.
+- GLOSSARY.md / GLOSSARY.fr.md *Secondary source*: "a removed one's index deleted" stays true — unchanged.
+- README / README.fr § Secondary sources: the removal's parenthesis says the confirmation gives the room freed and
+  the next start finishes a failed deletion.
 
 ---
 
@@ -106,8 +110,9 @@ no orphan to look at.
 | `Orphans` gives the id-named folders matching no source, case ignored | `tests/ImageGridFusion.Tests/Explorer/SecondarySourceIndexTests.cs` | Create |
 | `Orphans` leaves a folder not named like an id | same | Create |
 | `Orphans` gives nothing when every folder is a source's | same | Create |
-| `IndexSize` sums the files of a source's index folder; 0 when it does not exist | same | Create |
-| `DeleteIndex` deletes the folder, and does nothing when it does not exist | same | Create |
+| `FolderSize` (under `IndexSize`) sums the files of a folder; 0 when it does not exist | same | Create |
+| `DeleteFolder` (under `DeleteIndex`) deletes the folder, does nothing when it does not exist, waits for a file held a moment | same | Create |
+| `CleanOrphans` deletes the orphans only, counts them, and does nothing without the folder | same | Create |
 
 ---
 
@@ -142,16 +147,34 @@ remembered. No open question left.
 
 Go given: code, unit tests and documentation, in a worktree (`feature/secondary-source-index-deletion`).
 
+### Iteration 4 — 2026-11-10 — 🧭 Implementation choices
+
+- **No rule broken.**
+- The tested building blocks take a folder (`DeleteFolder`, `FolderSize`, `CleanOrphans(root, …)`), so the tests
+  work in a temp folder and never next to the test exe; `DeleteIndex`, `IndexSize` and `CleanOrphans(sources)` call
+  them on the real folders.
+- The orphan cleanup's count reaches the status line through a `Task<int>` handed from `Program.Main` to the window
+  (`MainForm.OrphanIndexesAtStart`, awaited in `ShowOrphanIndexesAsync` after the components' start-up status),
+  rather than a synchronous cleanup before the window.
+- The room freed is formatted by `ComponentsWindow.SizeText` (decimal `kB` / `MB`, as the Component updates
+  window's uninstall prompt), not `MainForm.FileSize` (private, binary units).
+- The confirmation with a size is a new text, `SourcesRemovePromptSize`; `SourcesRemovePrompt` stays for a source
+  with no index yet.
+- The start-up wiring and the confirmation share one commit: both use texts added to the same two `.resx` files in
+  one edit.
+- Not checked in the app: the start-up cleanup only runs in the normal instance, and the agents launch with
+  `--new-instance`; the unit tests cover it.
+
 ---
 
 ## Implementation Log
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | | | |
-| Unit tests | | | |
-| README | | | |
-| RULES.md | | | |
+| Code | 3 | 2026-11-10 | `SecondarySources` retries, orphans, size; `Program.Main` cleanup; `MainForm` status line; removal prompt; texts EN / FR |
+| Unit tests | 3 | 2026-11-10 | `SecondarySourceIndexTests`, 11 tests, passing |
+| README | 3 | 2026-11-10 | README.md and README.fr.md § Secondary sources |
+| RULES.md | 3 | 2026-11-10 | § Secondary Sources, *A removed source leaves no index* |
 
 ---
 
@@ -163,9 +186,9 @@ Go given: code, unit tests and documentation, in a worktree (`feature/secondary-
 | 2 | Clean orphan index folders at start-up? | Yes, at start-up (normal instance) | 2026-11-09 |
 | 3 | Confirmation when removing a source? | Confirm, with the room freed | 2026-11-09 |
 | 4 | Depth of the subject? | Straightforward | 2026-11-09 |
-| 5 | Start-up cleanup: silent or said? | Status line, only when something was deleted | 2026-11-10 | |
-| 6 | Pinned faces of a removed source: kept or forgotten? | Kept | 2026-11-10 | |
-| 7 | Reproduction context? | Not remembered | 2026-11-10 | |
+| 5 | Start-up cleanup: silent or said? | Status line, only when something was deleted | 2026-11-10 |
+| 6 | Pinned faces of a removed source: kept or forgotten? | Kept | 2026-11-10 |
+| 7 | Reproduction context? | Not remembered | 2026-11-10 |
 
 ---
 
