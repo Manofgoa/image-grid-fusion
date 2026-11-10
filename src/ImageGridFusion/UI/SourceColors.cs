@@ -11,8 +11,8 @@ namespace ImageGridFusion.UI;
 /// </summary>
 internal sealed class SourceColor
 {
-    /// <summary>The share of <see cref="Text"/> in <see cref="Pastel"/>, over white: a tint rather than a color.</summary>
-    public const float PastelShare = 0.06f;
+    /// <summary>The share of <see cref="Text"/> in <see cref="Pastel"/>, over white: a light pastel.</summary>
+    public const float PastelShare = 0.13f;
 
     public SourceColor(Color text, Color back, Color front)
     {

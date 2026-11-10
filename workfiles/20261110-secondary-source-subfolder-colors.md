@@ -49,8 +49,8 @@ Relevant code:
 - While a secondary source is **open in the folder view** (`FileExplorerPanel.ViewSource` not `null`), the list's
   background (`ThumbnailGrid.BackColor`) is the source's **pastel** instead of `SystemColors.Window` (Q&A #2); it goes
   back to white as soon as the source is left — its root's parent, another view, the search view.
-- **The pastel is a member of `SourceColor`**, `Pastel`, computed once from `Text` — **6 % of it over white**
-  (blue `#F0F5FB`, violet `#F6F3FB`), a tint rather than a color (Q&A #5) — one definition for the palette, a new
+- **The pastel is a member of `SourceColor`**, `Pastel`, computed once from `Text` — **13 % of it over white**
+  (blue `#DEE9F7`, violet `#ECE6F6`), a light pastel (Q&A #5, #6) — one definition for the palette, a new
   color getting its pastel by itself.
 - **The list alone** takes it — the tiles' grid and the Details view (Q&A #4): the breadcrumb and the status line keep
   their background, so their text in the source's color stays as legible as today.
@@ -76,7 +76,7 @@ Relevant code:
 
 | Behaviour to pin | Test file | Create / Update |
 |---|---|---|
-| Each palette color's `Pastel` is 6 % of `Text` over white — every channel at least 235 — and keeps its hue: a channel stronger than another in `Text` is never weaker in the pastel | `tests/ImageGridFusion.Tests/Explorer/SecondarySourceColorsTests.cs` | Update |
+| Each palette color's `Pastel` is 13 % of `Text` over white — every channel at least 220 — and keeps its hue: a channel stronger than another in `Text` is never weaker in the pastel | `tests/ImageGridFusion.Tests/Explorer/SecondarySourceColorsTests.cs` | Update |
 | `Breadcrumb.SegmentColor`: a segment before `sourceAt` is a link blue (black when it is the open folder), every segment from `sourceAt` down — the open folder included — the source's color; without a source, as today | `tests/ImageGridFusion.Tests/UI/BreadcrumbColorsTests.cs` | Create |
 
 ---
@@ -86,7 +86,8 @@ Relevant code:
 - [x] ~~Which rows take the pastel: the list alone, or the breadcrumb and the status line above it too?~~ → The list
   alone
 - [x] ~~How strong is the pastel: very light (≈ 6 % of the color over white — blue `#F0F5FB`, violet `#F6F3FB`), or
-  light (≈ 12 % — blue `#E0EAF7`, violet `#EDE8F6`)?~~ → Very light, 6 %
+  light (≈ 12 % — blue `#E0EAF7`, violet `#EDE8F6`)?~~ → Very light, 6 % *(revised 2026-11-10, see Iteration 5:
+  13 %)*
 
 ---
 
@@ -122,6 +123,12 @@ Go given: code, unit tests and documentation, in a worktree on `feature/secondar
   that the strongest channel stays the strongest: the plum's red and blue (142, 138) round to the same value at 6 %.
 - No rule broken.
 
+### Iteration 5 — 2026-11-10 — ⚙️ Post-implementation — Stronger pastel
+
+Tested in the app, the 6 % pastel is too pale. After a sheet of the five colors at 6 to 22 % over white, the user
+chose **13 %** (blue `#DEE9F7`, violet `#ECE6F6`): `SourceColor.PastelShare` becomes 0.13, the test's floor 220, and
+RULES' figure follows.
+
 ---
 
 ## Implementation Log
@@ -151,6 +158,7 @@ Questions asked by the agent during design, with user responses.
 | 3 | Is the subject straightforward or tricky? | Straightforward: one exploration pass | 2026-11-10 |
 | 4 | Which rows take the pastel: the list alone, or the breadcrumb and status line too? | The list alone | 2026-11-10 |
 | 5 | How strong is the pastel? | Very light, ≈ 6 % | 2026-11-10 |
+| 6 | Which pastel strength, 6 % being too pale (12, 15, 18 or 22 %)? | 13 % | 2026-11-10 |
 
 ---
 
