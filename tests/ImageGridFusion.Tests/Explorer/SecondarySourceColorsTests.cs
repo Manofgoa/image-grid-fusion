@@ -62,7 +62,7 @@ public sealed class SecondarySourceColorsTests
             var pastel = color.Pastel;
             foreach (int channel in new[] { pastel.R, pastel.G, pastel.B })
             {
-                Assert.IsTrue(channel >= 235, $"{color.Text}: {pastel} is a tint, not a color");
+                Assert.IsTrue(channel >= 220, $"{color.Text}: {pastel} is a pastel, not a color");
             }
 
             // Its hue kept: a channel stronger than another in the color is never weaker in the pastel.
@@ -76,6 +76,6 @@ public sealed class SecondarySourceColorsTests
             }
         }
 
-        Assert.AreEqual(Color.FromArgb(240, 245, 251), SourceColors.Palette[0].Pastel, "6 % of the blue over white");
+        Assert.AreEqual(Color.FromArgb(222, 233, 247), SourceColors.Palette[0].Pastel, "13 % of the blue over white");
     }
 }
