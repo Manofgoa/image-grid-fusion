@@ -150,16 +150,127 @@ internal static class SecondarySources
         return result;
     }
 
+    /// <summary>How many times a deletion is tried before its failure is given back (<see cref="DeleteFolder"/>).</summary>
+    public const int DeleteAttempts = 5;
+
+    /// <summary>The wait between two attempts: a file held a moment — an antivirus, the Search indexer — let go meanwhile.</summary>
+    public static readonly TimeSpan DeleteRetryDelay = TimeSpan.FromMilliseconds(200);
+
     /// <summary>
     /// Deletes a source's index folder — its four files — once it is removed; the source's folder on disk
-    /// is never touched. Throws like the deletion does; nothing to delete is no failure.
+    /// is never touched. Tried again a few times on a file held, then throws like the deletion does — the
+    /// next start deletes it then (<see cref="CleanOrphans(IEnumerable{string})"/>); nothing to delete is no failure.
+    /// See workfiles/20261109-secondary-source-index-deletion.md § Deletion at Removal.
     /// </summary>
-    public static void DeleteIndex(string sourceFolder)
+    public static void DeleteIndex(string sourceFolder) => DeleteFolder(IndexFolderOf(sourceFolder));
+
+    /// <summary>
+    /// Deletes <paramref name="folder"/> and everything in it, tried <see cref="DeleteAttempts"/> times
+    /// <see cref="DeleteRetryDelay"/> apart while a file is held; the last failure thrown. Blocks: called off the UI thread.
+    /// </summary>
+    public static void DeleteFolder(string folder)
     {
-        string folder = IndexFolderOf(sourceFolder);
-        if (Directory.Exists(folder))
+        for (int attempt = 1; ; attempt++)
         {
-            Directory.Delete(folder, recursive: true);
+            try
+            {
+                if (Directory.Exists(folder))
+                {
+                    Directory.Delete(folder, recursive: true);
+                }
+
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < DeleteAttempts)
+            {
+                Thread.Sleep(DeleteRetryDelay);
+            }
         }
+    }
+
+    /// <summary>The room a source's index takes on disk, in bytes: its files' lengths added up; 0 when it has none.</summary>
+    public static long IndexSize(string sourceFolder) => FolderSize(IndexFolderOf(sourceFolder));
+
+    /// <summary>The lengths of the files in <paramref name="folder"/> and below it added up; 0 when it does not exist or cannot be read.</summary>
+    public static long FolderSize(string folder)
+    {
+        try
+        {
+            return Directory.Exists(folder)
+                ? Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Sum(file => new FileInfo(file).Length)
+                : 0;
+        }
+        catch (Exception ex) when (FileIndex.IsFileError(ex))
+        {
+            return 0;
+        }
+    }
+
+    /// <summary>Whether <paramref name="name"/> is shaped like a source's id (<see cref="IdOf"/>): 16 lowercase hex digits.</summary>
+    public static bool IsId(string name) => name.Length == 16 && name.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
+
+    /// <summary>
+    /// The folders of <paramref name="folderNames"/> — the names found in <see cref="Folder"/> — holding the index of
+    /// no source of <paramref name="sourceFolders"/>: shaped like an id, and the id of none of them. Anything else is
+    /// left alone. See workfiles/20261109-secondary-source-index-deletion.md § Start-Up Cleanup of Orphans.
+    /// </summary>
+    public static IReadOnlyList<string> Orphans(IEnumerable<string> folderNames, IEnumerable<string> sourceFolders)
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string source in sourceFolders)
+        {
+            try
+            {
+                ids.Add(IdOf(source));
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                // A path the explorer refuses has no index either.
+            }
+        }
+
+        return [.. folderNames.Where(name => IsId(name) && !ids.Contains(name))];
+    }
+
+    /// <summary>
+    /// The indexes of the sources no longer in the settings deleted — a removal whose deletion failed or was cut short by
+    /// the exit, a source taken out of the settings by hand: by the normal instance only, at start-up. Gives how many
+    /// went; one that cannot be deleted is left for the next start.
+    /// </summary>
+    public static int CleanOrphans(IEnumerable<string> sourceFolders) => CleanOrphans(Folder, sourceFolders);
+
+    /// <summary><see cref="CleanOrphans(IEnumerable{string})"/> in <paramref name="root"/>, the folder holding the sources' index folders.</summary>
+    public static int CleanOrphans(string root, IEnumerable<string> sourceFolders)
+    {
+        string[] names;
+        try
+        {
+            if (!Directory.Exists(root))
+            {
+                return 0;
+            }
+
+            names = [.. Directory.EnumerateDirectories(root).Select(Path.GetFileName).OfType<string>()];
+        }
+        catch (Exception ex) when (FileIndex.IsFileError(ex))
+        {
+            return 0;
+        }
+
+        int deleted = 0;
+        foreach (string name in Orphans(names, sourceFolders))
+        {
+            try
+            {
+                Directory.Delete(Path.Combine(root, name), recursive: true);
+                deleted++;
+            }
+            catch (Exception ex) when (FileIndex.IsFileError(ex))
+            {
+                // Tried again at the next start.
+            }
+        }
+
+        return deleted;
     }
 }
