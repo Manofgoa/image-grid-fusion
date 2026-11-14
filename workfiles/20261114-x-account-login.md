@@ -123,9 +123,10 @@ French — the app's UI says *vous*: `🔐 Via compte X` / *Téléchargé avec v
   - a direct link gives none.
 - The load returns a **`UrlLoadResult(Path, Rating, WithAccount)`** instead of a bare path, carried to
   `UrlZone.ShowReady` and to `UrlCaption.Origin`, which gives the line and its tooltip wording.
-- Like today, the name is cut first to fit, the second line never; the tooltip holds the first line whole, then
-  the second line's long wording, one part a line. The caption is a `LinkLabel`: its emojis are drawn by GDI, in one
-  color.
+- The caption stays **one line**, the name cut first to fit, as today. The second line is **a control of its own**,
+  `UI/UrlOriginLine`, under it, hidden when nothing is known: each part a **full-color icon** (`UiIcons.ContentRating`
+  🔞, `UiIcons.XSignIn` 🔐) then its short text — `Sensitive`, `13+`, `Via X account` —, its last text cut with `…`
+  when narrow, its tooltip the long wording, one part a line (see Iteration 5).
 - Not persisted; a newer load replaces it.
 
 ---
@@ -229,6 +230,24 @@ No project rule broken. Choices the frozen design did not state, or stated other
 - **Seen, not done** (out of the frozen scope): after the yt-dlp install offer, the URL is **not** loaded again by
   itself, although the zone's comments and the companions' need text say so — only the new sign-in offer reloads it.
   Offered as an open question.
+
+### Iteration 5 — 2026-11-14 — ⚙️ Post-implementation — Second line cut, emojis in one color
+
+User feedback (screenshot): the caption reads `… · 18.7 MB · 720×1280 ·` / `7:32 🔞 Sensitive · 🔐 Via…` — the name gone,
+the details split over the two lines, the second line cut, its emojis in one color.
+
+Causes: both lines were one `LinkLabel` in a band of about two lines. `UrlCaption.Fit` measured the wider of the two
+lines — the second — so it cut the name down to `…`; the label then wrapped the first line's tail onto the second
+line, and its ellipsis cut what no longer fitted. The label draws with GDI, which draws emojis in one color.
+
+Change:
+- **The caption stays one line**, as before this workfile: name, size, dimensions, duration, the name cut first.
+- **The second line is a control of its own** (`UI/UrlOriginLine`), under the caption, shown only when something is
+  known: each part an **icon** — the `UiIcons` emoji, drawn in full color like every icon of the app (🔞
+  `ContentRating`, 🔐 `XSignIn`) — then its short text, the parts separated by ` · `; the last text cut with `…` if the
+  zone is too narrow; its tooltip the long wording.
+- The short texts lose their emoji, now an icon: `Sensitive`, `13+`, `Via X account` (`Sensible`, `13+`,
+  `Via compte X`).
 
 ---
 
