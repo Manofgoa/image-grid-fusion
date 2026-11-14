@@ -98,19 +98,25 @@ public endpoint gives.
 
 ## URL Zone Caption
 
-Under the media's name, a **second line** of the caption tells how it was had (user request, 2026-11-14):
+Under the media's name, a **second line** of the caption tells how it was had (user request, 2026-11-14) —
+**short**, its long wording in the caption's **tooltip**:
 
-| Known | Second line |
-|---|---|
-| Downloaded with the X account | `🔐 Downloaded with your X account` |
-| Rated sensitive | `🔞 Sensitive content` |
-| Both | `🔞 Sensitive content · 🔐 Downloaded with your X account` |
-| Neither | No second line (the caption as today) |
+| Known | Second line | Tooltip line |
+|---|---|---|
+| Downloaded with the X account | `🔐 Via X account` | `Downloaded with your X account — not available anonymously` |
+| Rated sensitive (`age_limit` ≥ 18, or X's `possibly_sensitive`) | `🔞 Sensitive` | `Sensitive content` |
+| Rated for an age under 18 (`age_limit` 1–17) | `🔞 13+` (its age) | `Rated for ages 13 and over` |
+| Rating and account both | `🔞 Sensitive · 🔐 Via X account` | Both lines |
+| Neither | No second line (the caption as today) | — |
 
-- **The rating comes from**:
-  - the syndication answer's `possibly_sensitive` (post) — read already in `XPostResolver`;
-  - yt-dlp's `age_limit` (18 → sensitive), printed with a new `--print before_dl:[igf-rating] %(age_limit)s`
-    line read like the tracks one.
+French: `🔐 Via compte X` / *Téléchargé avec ton compte X — indisponible en anonyme*; `🔞 Sensible` /
+*Contenu sensible*; `🔞 13+` / *Déconseillé aux moins de 13 ans*.
+
+- **The rating is shown for every source that gives it**:
+  - an X post: the syndication answer's `possibly_sensitive` — read in `XPostResolver`;
+  - any site yt-dlp reads — X with the account, YouTube, Reddit… —: its `age_limit`, printed with a new
+    `--print before_dl:[igf-rating] %(age_limit)s` line read like the tracks one;
+  - a direct link gives none.
 - The load returns a **`UrlLoadResult(Path, Rating, WithAccount)`** instead of a bare path, carried to
   `UrlZone.ShowReady` and to `UrlCaption`.
 - Like today, the name is cut first to fit, the second line never; the tooltip holds the whole text.
@@ -151,7 +157,7 @@ Icons per RULES.md § Icons (`UiIcons` fields: 🔐 sign in, 🚪 sign out).
 | The `[igf-rating]` line: `18` → sensitive, `0` / `NA` → unknown or not sensitive | `tests/ImageGridFusion.Tests/Web/YtDlpTests.cs` | Update |
 | The Netscape cookies file: header, one tab-separated line per cookie, `#HttpOnly_` prefix, expiry in seconds | `tests/ImageGridFusion.Tests/Web/XSessionTests.cs` | Create |
 | The session round-trips through DPAPI; a corrupt file reads as signed out | `tests/ImageGridFusion.Tests/Web/XSessionTests.cs` | Create |
-| The caption's second line: account, rating, both, none; the name cut first | `tests/ImageGridFusion.Tests/UI/UrlZoneCaptionTests.cs` | Update |
+| The caption's second line and its tooltip: account, sensitive, an age (`13+`), both, none; the name cut first | `tests/ImageGridFusion.Tests/UI/UrlZoneCaptionTests.cs` | Update |
 
 The sign-in window itself (WebView2, X's page) is checked by hand.
 
@@ -159,12 +165,11 @@ The sign-in window itself (WebView2, X's page) is checked by hand.
 
 ## Open Questions
 
-- [ ] The second line's wording and icons (`🔞 Sensitive content`, `🔐 Downloaded with your X account`) — as
-  proposed, or other?
-- [ ] The rating shown for **every source** where it is known (yt-dlp's `age_limit` on YouTube, Reddit…), or for
-  **X posts only**?
-- [ ] When the post is refused and you are signed out: the zone's **Sign in to X** link only, or open the sign-in
-  window **at once** (as the Component updates window opens for a missing engine)?
+- [x] ~~The second line's wording and icons?~~ → Short (`🔞 Sensitive · 🔐 Via X account`), the long wording in
+  the caption's tooltip
+- [x] ~~The rating shown for every source where it is known, or for X posts only?~~ → Every source that gives it
+- [x] ~~When the post is refused and you are signed out: link only, or the window at once?~~ → The **Sign in to X**
+  link only
 
 ---
 
@@ -182,6 +187,15 @@ Initial design from the diagnosis and the scoping batch:
   sign-in offer.
 - User request (mid-design, 2026-11-14): under the media's name, say when it could not be had anonymously, and
   its rating when known → § URL Zone Caption, a second caption line; the load returns a `UrlLoadResult`.
+
+### Iteration 2 — 2026-11-14
+
+Open questions answered (Q&A 6–8):
+
+- The second line is **short** — `🔞 Sensitive`, `🔐 Via X account` — its long wording in the caption's tooltip.
+- The rating shows for **every source that gives it**: X's `possibly_sensitive`, yt-dlp's `age_limit` on any site.
+  An `age_limit` of 1–17 shows as its age (`🔞 13+`), 18 and over as *Sensitive*.
+- Signed out on a refusal: the zone's **Sign in to X** link only, no window opened by itself.
 
 ---
 
@@ -206,9 +220,9 @@ Initial design from the diagnosis and the scoping batch:
 | 3 | X only, or a generic sign-in for other yt-dlp sites? | X only | 2026-11-14 |
 | 4 | Is the subject simple or tricky / long? | Simple | 2026-11-14 |
 | 5 | (User request) Mention under the media's name when it could not be had anonymously, and its rating when known | Added — § URL Zone Caption | 2026-11-14 |
-| 6 | Second line's wording and icons? | | |
-| 7 | Rating for every source, or X only? | | |
-| 8 | Signed out on a refusal: link only, or open the sign-in window at once? | | |
+| 6 | Second line's wording and icons? | The short one, the proposed long wording in the tooltip | 2026-11-14 |
+| 7 | Rating for every source, or X only? | Every source that gives it | 2026-11-14 |
+| 8 | Signed out on a refusal: link only, or open the sign-in window at once? | The **Sign in to X** link | 2026-11-14 |
 
 ---
 
