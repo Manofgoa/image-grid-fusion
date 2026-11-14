@@ -49,35 +49,27 @@ public sealed class UrlZoneCaptionTests
         Assert.AreEqual("… · 12.4 MB", UrlCaption.Fit("A long title", Compose, Width, 3));
     }
 
-    // Its second line: the rating, the X account (workfiles/20261114-x-account-login.md § URL Zone Caption).
+    // The line under it: the rating, the X account, each its icon (workfiles/20261114-x-account-login.md § URL Zone Caption).
     [TestMethod]
-    public void TheSecondLineIsTheRatingThenTheAccountItsTooltipInFull()
+    public void TheOriginIsTheRatingThenTheAccountEachItsIconAndItsLongWording()
     {
-        Assert.AreEqual(
-            ("🔞 Sensitive · 🔐 Via X account", "Sensitive content\nDownloaded with your X account — not available anonymously"),
-            UrlCaption.Origin(ContentRating.SensitiveContent, withAccount: true));
-        Assert.AreEqual(("🔞 Sensitive", "Sensitive content"), UrlCaption.Origin(new ContentRating(21), withAccount: false));
-        Assert.AreEqual(("🔐 Via X account", "Downloaded with your X account — not available anonymously"), UrlCaption.Origin(null, withAccount: true));
+        var parts = UrlCaption.Origin(ContentRating.SensitiveContent, withAccount: true);
+        Assert.AreEqual(2, parts.Count);
+        Assert.AreEqual(new OriginPart(UiIcons.ContentRating, "Sensitive", "Sensitive content"), parts[0]);
+        Assert.AreEqual(new OriginPart(UiIcons.XSignIn, "Via X account", "Downloaded with your X account — not available anonymously"), parts[1]);
+        Assert.AreEqual(new OriginPart(UiIcons.ContentRating, "Sensitive", "Sensitive content"), UrlCaption.Origin(new ContentRating(21), withAccount: false).Single());
+        Assert.AreEqual(UiIcons.XSignIn, UrlCaption.Origin(null, withAccount: true).Single().Icon);
     }
 
     [TestMethod]
     public void AnAgeUnderEighteenIsSaidAsItsAge()
     {
-        Assert.AreEqual(("🔞 13+", "Rated for ages 13 and over"), UrlCaption.Origin(new ContentRating(13), withAccount: false));
+        Assert.AreEqual(new OriginPart(UiIcons.ContentRating, "13+", "Rated for ages 13 and over"), UrlCaption.Origin(new ContentRating(13), withAccount: false).Single());
     }
 
     [TestMethod]
-    public void NeitherRatingNorAccountGivesNoSecondLine()
+    public void NeitherRatingNorAccountGivesNoOrigin()
     {
-        Assert.IsNull(UrlCaption.Origin(null, withAccount: false));
-    }
-
-    [TestMethod]
-    public void WithASecondLineTheNameIsStillCutFirst()
-    {
-        static string Compose(string name) => $"{name} · 12.4 MB\n🔞 Sensitive";
-        static int Width(string text) => text.Split('\n').Max(line => line.Length);
-
-        Assert.AreEqual("A lon… · 12.4 MB\n🔞 Sensitive", UrlCaption.Fit("A long title", Compose, Width, 16));
+        Assert.AreEqual(0, UrlCaption.Origin(null, withAccount: false).Count);
     }
 }
