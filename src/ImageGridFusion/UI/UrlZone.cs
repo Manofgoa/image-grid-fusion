@@ -87,7 +87,12 @@ internal sealed class UrlZone : Panel
         this._url.TextChanged += (_, _) => this._load.Enabled = this._url.Text.Trim().Length > 0;
         this._url.KeyDown += OnUrlKeyDown;
         this._load.Click += async (_, _) => await this.LoadAsync();
-        this._caption.LinkClicked += async (_, _) => await (this._offer == InstallOffer.Companions ? this.OfferCompanionsAsync() : this.OfferInstallAsync());
+        this._caption.LinkClicked += async (_, _) => await (this._offer switch
+        {
+            InstallOffer.Companions => this.OfferCompanionsAsync(),
+            InstallOffer.SignIn => this.OfferSignInAsync(),
+            _ => this.OfferInstallAsync(),
+        });
         this._preview.MouseDown += OnPreviewMouseDown;
         this._preview.MouseMove += OnPreviewMouseMove;
         this._preview.MouseUp += (_, _) => this._pressedAt = null;
@@ -150,6 +155,25 @@ internal sealed class UrlZone : Panel
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    /// The sign-in offer's link was clicked: the X sign-in window to open, modal — its handler saying whether an account
+    /// is signed in once it closes (workfiles/20261114-x-account-login.md § Resolution Chain).
+    /// </summary>
+    public event EventHandler<XSignInRequest>? SignInRequested;
+
+    /// <summary>
+    /// The sign-in offer — the zone's link on an X post shown to signed-in accounts only: the sign-in window, then the
+    /// URL loaded again once an account is signed in.
+    /// </summary>
+    private Task OfferSignInAsync()
+    {
+        var request = new XSignInRequest();
+        this.SignInRequested?.Invoke(this, request);
+        return request.SignedIn && this._installFor is { } url
+            ? this.RunAsync(url, ResolvingCaption, (target, progress, token) => UrlResolver.LoadAsync(target!, progress, token))
+            : Task.CompletedTask;
+    }
+
     /// <summary>The preview's column and the separator's band, in device units.</summary>
     private void ApplyMetrics()
     {
@@ -202,7 +226,7 @@ internal sealed class UrlZone : Panel
     /// Runs one load — cancelling the one before — showing its steps, then its thumbnail or why it failed.
     /// Only the latest load touches the zone.
     /// </summary>
-    private async Task RunAsync(Uri? url, string caption, Func<Uri?, IProgress<UrlLoadStep>, CancellationToken, Task<string>> load)
+    private async Task RunAsync(Uri? url, string caption, Func<Uri?, IProgress<UrlLoadStep>, CancellationToken, Task<UrlLoadResult>> load)
     {
         this.CancelLoad();
         var cts = new CancellationTokenSource();
@@ -224,23 +248,28 @@ internal sealed class UrlZone : Panel
         });
         try
         {
-            string path = await Task.Run(() => load(url, progress, cts.Token), cts.Token);
-            var (thumbnail, facts) = await Task.Run(() => Inspect(path, side));
+            var result = await Task.Run(() => load(url, progress, cts.Token), cts.Token);
+            var (thumbnail, facts) = await Task.Run(() => Inspect(result.Path, side));
             if (this._loading != cts)
             {
                 thumbnail?.Dispose();
                 return;
             }
 
-            this.ShowReady(path, thumbnail, facts);
+            var origin = UrlCaption.Origin(result.Rating, result.WithAccount);
+            this.ShowReady(result.Path, thumbnail, facts, origin);
             if (withoutCompanions && url is not null && YtDlpCompanions.Missing.Count > 0)
             {
-                this.ShowCompanionsHint(url, path, facts);
+                this.ShowCompanionsHint(url, result.Path, facts, origin);
             }
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
             // A newer load took over, or the zone closed.
+        }
+        catch (XPostRefusedException e) when (this._loading == cts && url is not null)
+        {
+            this.ShowSignInOffer(url, e);
         }
         catch (YtDlpMissingException) when (this._loading == cts && url is not null)
         {
@@ -389,14 +418,18 @@ internal sealed class UrlZone : Panel
         this.SetCaption(caption, error: false);
     }
 
-    private void ShowReady(string path, Bitmap? thumbnail, MediaFacts facts)
+    private void ShowReady(string path, Bitmap? thumbnail, MediaFacts facts, (string Line, string Tip)? origin)
     {
         this._path = path;
         this._preview.Display(PreviewState.Ready, thumbnail, VideoFrames.IsVideoFile(path));
         this._toolTip.SetToolTip(this._preview, ReadyTooltip);
         string details = Details(path, facts);
-        this.SetFittedCaption(path, name => $"{name}{UrlCaption.Separator}{details}", link: 0);
+        this.SetFittedCaption(path, name => WithOrigin($"{name}{UrlCaption.Separator}{details}", origin), link: 0, origin);
     }
+
+    /// <summary>A ready media's caption with its origin's line under it — its rating, the X account — when known.</summary>
+    private static string WithOrigin(string caption, (string Line, string Tip)? origin) =>
+        origin is { Line: var line } ? $"{caption}\n{line}" : caption;
 
     /// <summary>The size, the dimensions and the duration of the ready media, as the caption shows them after its name.</summary>
     private static string Details(string path, MediaFacts facts) => UrlCaption.Details(new FileInfo(path).Length, facts.Size, facts.Duration);
@@ -431,12 +464,25 @@ internal sealed class UrlZone : Panel
     /// The media is ready, loaded by yt-dlp without a companion: the caption's link offers to install
     /// them for a larger format, then loads this URL again; its file stays draggable meanwhile.
     /// </summary>
-    private void ShowCompanionsHint(Uri url, string path, MediaFacts facts)
+    private void ShowCompanionsHint(Uri url, string path, MediaFacts facts, (string Line, string Tip)? origin)
     {
         string details = Details(path, facts);
-        this.SetFittedCaption(path, name => Texts.Format(Strings.CompUrlCompanionsHint, CompanionsLink, name, details), CompanionsLink.Length);
+        this.SetFittedCaption(path, name => WithOrigin(Texts.Format(Strings.CompUrlCompanionsHint, CompanionsLink, name, details), origin), CompanionsLink.Length, origin);
         this._installFor = url;
         this._offer = InstallOffer.Companions;
+    }
+
+    /// <summary>
+    /// An X post shown to signed-in accounts only: the caption's link offers to sign in to X — again, when the account
+    /// signed in could not read it — then loads this URL again.
+    /// </summary>
+    private void ShowSignInOffer(Uri url, XPostRefusedException refusal)
+    {
+        string link = refusal.SignedIn ? Strings.CompUrlSignInAgainLink : Strings.CompUrlSignInLink;
+        this.ShowFailed($"{link} {refusal.Message}");
+        this._installFor = url;
+        this._offer = InstallOffer.SignIn;
+        this._caption.Links.Add(0, link.Length);
     }
 
     /// <summary>The caption's text, no link in it, its whole text in its tooltip.</summary>
@@ -455,9 +501,16 @@ internal sealed class UrlZone : Panel
     /// to fit the zone's width — again whenever it changes — the details never; a link of <paramref name="link"/>
     /// characters at its start. The tooltip holds the whole text with the file's full name.
     /// </summary>
-    private void SetFittedCaption(string path, Func<string, string> compose, int link)
+    private void SetFittedCaption(string path, Func<string, string> compose, int link, (string Line, string Tip)? origin = null)
     {
         this.SetCaption(compose(Path.GetFileName(path)), error: false);
+        if (origin is { } told)
+        {
+            // The tooltip says the second line's parts in full, in place of their short wording.
+            string whole = this._caption.Text;
+            this._toolTip.SetToolTip(this._caption, $"{whole[..whole.LastIndexOf('\n')]}\n{told.Tip}");
+        }
+
         this._captionName = Path.GetFileNameWithoutExtension(path);
         this._captionOf = compose;
         this._captionLink = link;
@@ -535,11 +588,12 @@ internal sealed class UrlZone : Panel
     /// <summary>What the caption tells of a ready media besides its file: its dimensions and its duration, null when unknown.</summary>
     private readonly record struct MediaFacts(Size? Size, TimeSpan? Duration);
 
-    /// <summary>What the caption's link offers to install.</summary>
+    /// <summary>What the caption's link offers: to install yt-dlp or its companions, or to sign in to X.</summary>
     private enum InstallOffer
     {
         YtDlp,
         Companions,
+        SignIn,
     }
 
     private enum PreviewState

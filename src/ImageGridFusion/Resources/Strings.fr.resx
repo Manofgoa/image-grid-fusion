@@ -74,6 +74,14 @@
   <data name="CompUpscaleTitle" xml:space="preserve"><value>Agrandissement — {0}</value></data>
   <data name="CompUrlCompanionsHint" xml:space="preserve"><value>{0} pour un plus grand format · {1} · {2}</value></data>
   <data name="CompUrlCompanionsLink" xml:space="preserve"><value>Installer les compagnons de yt-dlp…</value></data>
+  <data name="CompUrlSignInLink" xml:space="preserve"><value>Se connecter à X…</value></data>
+  <data name="CompUrlSignInAgainLink" xml:space="preserve"><value>Se reconnecter à X…</value></data>
+  <data name="CompUrlRatingSensitive" xml:space="preserve"><value>🔞 Sensible</value></data>
+  <data name="CompUrlRatingSensitiveTip" xml:space="preserve"><value>Contenu sensible</value></data>
+  <data name="CompUrlRatingAge" xml:space="preserve"><value>🔞 {0}+</value></data>
+  <data name="CompUrlRatingAgeTip" xml:space="preserve"><value>Déconseillé aux moins de {0} ans</value></data>
+  <data name="CompUrlViaAccount" xml:space="preserve"><value>🔐 Via compte X</value></data>
+  <data name="CompUrlViaAccountTip" xml:space="preserve"><value>Téléchargé avec votre compte X — indisponible en anonyme</value></data>
   <data name="CompUrlCompanionsNeed" xml:space="preserve"><value>yt-dlp charge les plus grands formats avec ses compagnons : Deno, l'environnement JavaScript dont ont besoin les formats de YouTube, et ffmpeg, qui assemble une piste vidéo et son son. Chargez à nouveau l'URL une fois qu'ils sont installés.</value></data>
   <data name="CompUrlDownloadingPercent" xml:space="preserve"><value>Téléchargement… {0} %</value></data>
   <data name="CompUrlDownloadingSize" xml:space="preserve"><value>Téléchargement… {0}</value></data>
@@ -163,6 +171,7 @@ Les fonctionnalités qui en ont besoin les proposeront à nouveau.</value></data
   <data name="CompXPostCouldntRead" xml:space="preserve"><value>Impossible de lire la réponse de X : {0}</value></data>
   <data name="CompXPostNoMedia" xml:space="preserve"><value>Aucune photo ni vidéo dans cette publication</value></data>
   <data name="CompXPostNotFound" xml:space="preserve"><value>Publication introuvable ou privée</value></data>
+  <data name="CompXPostSignedInOnly" xml:space="preserve"><value>X ne montre cette publication qu'aux comptes connectés (contenu sensible)</value></data>
   <data name="CompXPostUnreadable" xml:space="preserve"><value>X a répondu quelque chose d'illisible</value></data>
   <data name="CompYtDlpFailed" xml:space="preserve"><value>yt-dlp a échoué (code de sortie {0})</value></data>
   <data name="CompZipAnswered" xml:space="preserve"><value>{0} a répondu {1} {2}</value></data>
@@ -722,6 +731,21 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainSettingsGapBarsFrom" xml:space="preserve"><value>Barres d'écart depuis</value></data>
   <data name="MainSettingsGapBarsFromTip" xml:space="preserve"><value>Le point de l'image d'où part la barre de chaque guide vers le guide : le centre de l'image, ou son bord le plus proche du guide — le même pour tous les guides ; mémorisé d'une session à l'autre</value></data>
   <data name="MainSettingsGiphy" xml:space="preserve"><value>GIPHY</value></data>
+  <data name="MainSettingsXAccount" xml:space="preserve"><value>Compte X</value></data>
+  <data name="MainSettingsXSignIn" xml:space="preserve"><value>Se connecter à X…</value></data>
+  <data name="MainSettingsXSignInTip" xml:space="preserve"><value>Ouvre la page de connexion de X elle-même. L'app garde la session, jamais votre mot de passe, et ne s'en sert que pour les publications que X ne montre qu'aux comptes connectés</value></data>
+  <data name="MainSettingsXSignedIn" xml:space="preserve"><value>Connecté à X</value></data>
+  <data name="MainSettingsXSignOut" xml:space="preserve"><value>Se déconnecter</value></data>
+  <data name="MainSettingsXSignOutTip" xml:space="preserve"><value>Supprime la session X que garde l'app</value></data>
+  <data name="MainXSignInTitle" xml:space="preserve"><value>Se connecter à X</value></data>
+  <data name="MainXSignOutTitle" xml:space="preserve"><value>Compte X</value></data>
+  <data name="MainXSignOutConfirm" xml:space="preserve"><value>Se déconnecter de X ? La session que garde l'app est supprimée : les publications que X ne montre qu'aux comptes connectés ne se chargeront plus.</value></data>
+  <data name="MainXWebViewMissing" xml:space="preserve"><value>La connexion à X a besoin du runtime Microsoft Edge WebView2, qui n'est pas installé. Ouvrir sa page de téléchargement ?</value></data>
+  <data name="MainStatusXSignedIn" xml:space="preserve"><value>Connecté à X</value></data>
+  <data name="MainStatusXSignedOut" xml:space="preserve"><value>Déconnecté de X</value></data>
+  <data name="MainStatusXSessionLost" xml:space="preserve"><value>La session X n'a pas pu être lue et a été supprimée : reconnectez-vous à X</value></data>
+  <data name="MainStatusXNotSaved" xml:space="preserve"><value>La session X n'a pas pu être enregistrée : {0}</value></data>
+  <data name="MainStatusXNotDeleted" xml:space="preserve"><value>La session X n'a pas pu être supprimée : {0}</value></data>
   <data name="MainSettingsGiphyGifs" xml:space="preserve"><value>GIPHY GIF</value></data>
   <data name="MainSettingsGiphyGifsTip" xml:space="preserve"><value>Si l'explorateur de fichiers propose sa vue GIPHY GIF — dans le menu des vues et le cycle de Ctrl+F</value></data>
   <data name="MainSettingsGiphyKey" xml:space="preserve"><value>Clé d'API GIPHY…</value></data>

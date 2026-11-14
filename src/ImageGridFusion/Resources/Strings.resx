@@ -74,6 +74,14 @@
   <data name="CompUpscaleTitle" xml:space="preserve"><value>Upscale — {0}</value></data>
   <data name="CompUrlCompanionsHint" xml:space="preserve"><value>{0} for a larger format · {1} · {2}</value></data>
   <data name="CompUrlCompanionsLink" xml:space="preserve"><value>Install yt-dlp companions…</value></data>
+  <data name="CompUrlSignInLink" xml:space="preserve"><value>Sign in to X…</value></data>
+  <data name="CompUrlSignInAgainLink" xml:space="preserve"><value>Sign in to X again…</value></data>
+  <data name="CompUrlRatingSensitive" xml:space="preserve"><value>🔞 Sensitive</value></data>
+  <data name="CompUrlRatingSensitiveTip" xml:space="preserve"><value>Sensitive content</value></data>
+  <data name="CompUrlRatingAge" xml:space="preserve"><value>🔞 {0}+</value></data>
+  <data name="CompUrlRatingAgeTip" xml:space="preserve"><value>Rated for ages {0} and over</value></data>
+  <data name="CompUrlViaAccount" xml:space="preserve"><value>🔐 Via X account</value></data>
+  <data name="CompUrlViaAccountTip" xml:space="preserve"><value>Downloaded with your X account — not available anonymously</value></data>
   <data name="CompUrlCompanionsNeed" xml:space="preserve"><value>yt-dlp loads the largest formats with its companions: Deno, the JavaScript runtime YouTube's formats need, and ffmpeg, which joins a video track and its sound. Load the URL again once they are installed.</value></data>
   <data name="CompUrlDownloadingPercent" xml:space="preserve"><value>Downloading… {0} %</value></data>
   <data name="CompUrlDownloadingSize" xml:space="preserve"><value>Downloading… {0}</value></data>
@@ -163,6 +171,7 @@ The features needing them are offered them again.</value></data>
   <data name="CompXPostCouldntRead" xml:space="preserve"><value>Couldn't read X's answer: {0}</value></data>
   <data name="CompXPostNoMedia" xml:space="preserve"><value>No photo or video in this post</value></data>
   <data name="CompXPostNotFound" xml:space="preserve"><value>Post not found or private</value></data>
+  <data name="CompXPostSignedInOnly" xml:space="preserve"><value>X shows this post to signed-in accounts only (sensitive content)</value></data>
   <data name="CompXPostUnreadable" xml:space="preserve"><value>X answered something unreadable</value></data>
   <data name="CompYtDlpFailed" xml:space="preserve"><value>yt-dlp failed (exit code {0})</value></data>
   <data name="CompZipAnswered" xml:space="preserve"><value>{0} answered {1} {2}</value></data>
@@ -722,6 +731,21 @@ Restart the app now?</value></data>
   <data name="MainSettingsGapBarsFrom" xml:space="preserve"><value>Gap bars from</value></data>
   <data name="MainSettingsGapBarsFromTip" xml:space="preserve"><value>The point of the image every guide's bar runs from to the guide: the image's center, or its edge nearest the guide — the same for every guide; remembered between sessions</value></data>
   <data name="MainSettingsGiphy" xml:space="preserve"><value>GIPHY</value></data>
+  <data name="MainSettingsXAccount" xml:space="preserve"><value>X account</value></data>
+  <data name="MainSettingsXSignIn" xml:space="preserve"><value>Sign in to X…</value></data>
+  <data name="MainSettingsXSignInTip" xml:space="preserve"><value>Opens X's own sign-in page. The app keeps the session, never your password, and uses it only for the posts X shows to signed-in accounts</value></data>
+  <data name="MainSettingsXSignedIn" xml:space="preserve"><value>Signed in to X</value></data>
+  <data name="MainSettingsXSignOut" xml:space="preserve"><value>Sign out</value></data>
+  <data name="MainSettingsXSignOutTip" xml:space="preserve"><value>Deletes the X session the app keeps</value></data>
+  <data name="MainXSignInTitle" xml:space="preserve"><value>Sign in to X</value></data>
+  <data name="MainXSignOutTitle" xml:space="preserve"><value>X account</value></data>
+  <data name="MainXSignOutConfirm" xml:space="preserve"><value>Sign out of X? The session the app keeps is deleted: the posts X shows to signed-in accounts only will not load any more.</value></data>
+  <data name="MainXWebViewMissing" xml:space="preserve"><value>Signing in to X needs the Microsoft Edge WebView2 Runtime, which is not installed. Open its download page?</value></data>
+  <data name="MainStatusXSignedIn" xml:space="preserve"><value>Signed in to X</value></data>
+  <data name="MainStatusXSignedOut" xml:space="preserve"><value>Signed out of X</value></data>
+  <data name="MainStatusXSessionLost" xml:space="preserve"><value>The X session could not be read and was deleted: sign in to X again</value></data>
+  <data name="MainStatusXNotSaved" xml:space="preserve"><value>The X session could not be saved: {0}</value></data>
+  <data name="MainStatusXNotDeleted" xml:space="preserve"><value>The X session could not be deleted: {0}</value></data>
   <data name="MainSettingsGiphyGifs" xml:space="preserve"><value>GIPHY GIFs</value></data>
   <data name="MainSettingsGiphyGifsTip" xml:space="preserve"><value>Whether the file explorer offers its GIPHY GIFs view — in the views drop-down and Ctrl+F's cycle</value></data>
   <data name="MainSettingsGiphyKey" xml:space="preserve"><value>GIPHY API key…</value></data>
