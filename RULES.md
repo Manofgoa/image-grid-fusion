@@ -1068,9 +1068,10 @@ What the URL zone loads (origin: `workfiles/20261009-url-content.md`), `Web/`:
 - **The caption of a ready media** reads its name — its file's, without the extension —, its size, its dimensions and,
   for a content that plays frame by frame, its duration, each left out when unknown (`UI/UrlCaption`); the name is cut
   first when narrow, the details never (`UrlCaption.Fit`).
-- **A second line** under it says what is known of the media's origin (origin: `workfiles/20261114-x-account-login.md`),
-  short — `🔞 Sensitive`, `🔞 13+`, `🔐 Via X account` — its long wording in the caption's tooltip
-  (`UrlCaption.Origin`): its **rating** when the source gives one (`ContentRating`: X's `possibly_sensitive`, yt-dlp's
+- **A line of its own** under it (`UI/UrlOriginLine`), the caption staying one line, says what is known of the media's
+  origin (origin: `workfiles/20261114-x-account-login.md`): each part a **full-color icon** (`UiIcons`, never an emoji in
+  a label's text — GDI draws it in one color) then a short text — 🔞 `Sensitive`, 🔞 `13+`, 🔐 `Via X account` —, its long
+  wording in the line's tooltip (`UrlCaption.Origin`), the line hidden when nothing is known: its **rating** when the source gives one (`ContentRating`: X's `possibly_sensitive`, yt-dlp's
   `age_limit` on any site), and whether it needed the **X account**. A resolver returns a `UrlLoadResult` — its file, its
   rating, the account — never a bare path; a new resolver reading a rating fills it there.
 - **The X account, a fallback only** (origin: `workfiles/20261114-x-account-login.md`): the public endpoint stays the
