@@ -249,13 +249,29 @@ Change:
 - The short texts lose their emoji, now an icon: `Sensitive`, `13+`, `Via X account` (`Sensible`, `13+`,
   `Via compte X`).
 
+### Iteration 6 — 2026-11-14 — ⚙️ Post-implementation — The caption shrinking to its first size
+
+User feedback (screenshot, *"ça n'apparaît pas"*): the caption still reads `… · 1.9 MB · 576×1024 ·` / `0:24` and covers
+the origin line.
+
+Cause, measured in the app (UI Automation, then a stack trace on the caption's `SizeChanged`): at each new text,
+WinForms' `Label.AdjustSize` sets a **docked** label back to its first size — 188 × 50 px here, out of a cell of
+816 px — until the next layout of its parent. The ready media's caption is set after the last layout, so it stays
+narrow: `UrlCaption.Fit` then cuts the name down to `…`, the label wraps what is left, and spills over the origin line.
+**Older than this workfile**: the caption was docked from the start; `main` shows the same after a load.
+
+Change: the caption is **anchored on its four sides** in its table cell, never docked — `AdjustSize` leaves a label
+anchored on both sides alone, and the cell still stretches it. The origin line takes its own row under it (an
+auto-sized row, nothing while hidden). Checked in the app: the caption keeps its 816 px once a media is ready, its
+name whole.
+
 ---
 
 ## Implementation Log
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | 3, 5 | 2026-11-14 | Iteration 5: `UrlOriginLine`, the caption one line again, short texts without emoji; WebView2 package; `XSession`, `XSignInWindow`, `MainForm.XAccount`; resolver chain, yt-dlp cookies and rating; caption's second line; texts EN / FR |
+| Code | 3, 5, 6 | 2026-11-14 | Iteration 6: the caption anchored, not docked; iteration 5: `UrlOriginLine`, the caption one line again, short texts without emoji; WebView2 package; `XSession`, `XSignInWindow`, `MainForm.XAccount`; resolver chain, yt-dlp cookies and rating; caption's second line; texts EN / FR |
 | Unit tests | 3, 5 | 2026-11-14 | `XSessionTests` (new), `XPostResolverTests`, `YtDlpTests`, `UrlZoneCaptionTests` — 22 passed; iteration 5: the origin's parts and icons, 7 caption tests passed |
 | RULES.md | 3, 5 | 2026-11-14 | § Content From a URL; iteration 5: the origin line, its icons |
 | GLOSSARY (EN / FR) | 3 | 2026-11-14 | **X account** row; the URL zone row's second line |
