@@ -38,27 +38,26 @@ internal static class UrlCaption
     }
 
     /// <summary>
-    /// The second line of a ready media's caption, and its long wording for the tooltip — its rating when the source
-    /// gave one, then whether it needed the X account: <c>🔞 Sensitive · 🔐 Via X account</c>; null when neither is
-    /// known (workfiles/20261114-x-account-login.md § URL Zone Caption).
+    /// The parts of the line under a ready media's caption, each its icon, its short text and its long wording for the
+    /// tooltip — its rating when the source gave one, then whether it needed the X account: 🔞 <c>Sensitive</c> · 🔐
+    /// <c>Via X account</c>; none when neither is known (workfiles/20261114-x-account-login.md § URL Zone Caption).
     /// </summary>
-    public static (string Line, string Tip)? Origin(Web.ContentRating? rating, bool withAccount)
+    public static IReadOnlyList<OriginPart> Origin(Web.ContentRating? rating, bool withAccount)
     {
-        var line = new List<string>();
-        var tip = new List<string>();
+        var parts = new List<OriginPart>();
         if (rating is { } known)
         {
-            line.Add(known.IsSensitive ? Strings.CompUrlRatingSensitive : Texts.Format(Strings.CompUrlRatingAge, known.Age));
-            tip.Add(known.IsSensitive ? Strings.CompUrlRatingSensitiveTip : Texts.Format(Strings.CompUrlRatingAgeTip, known.Age));
+            parts.Add(known.IsSensitive
+                ? new OriginPart(UiIcons.ContentRating, Strings.CompUrlRatingSensitive, Strings.CompUrlRatingSensitiveTip)
+                : new OriginPart(UiIcons.ContentRating, Texts.Format(Strings.CompUrlRatingAge, known.Age), Texts.Format(Strings.CompUrlRatingAgeTip, known.Age)));
         }
 
         if (withAccount)
         {
-            line.Add(Strings.CompUrlViaAccount);
-            tip.Add(Strings.CompUrlViaAccountTip);
+            parts.Add(new OriginPart(UiIcons.XSignIn, Strings.CompUrlViaAccount, Strings.CompUrlViaAccountTip));
         }
 
-        return line.Count == 0 ? null : (string.Join(Separator, line), string.Join("\n", tip));
+        return parts;
     }
 
     /// <summary>

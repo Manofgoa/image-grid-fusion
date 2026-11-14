@@ -34,12 +34,15 @@ internal sealed class UrlZone : Panel
     private static string GoneCaption => Strings.CompUrlGone;
     private static string ReadyTooltip => Strings.CompUrlReadyTooltip;
 
-    private readonly TableLayoutPanel _layout = new() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, Margin = Padding.Empty };
+    private readonly TableLayoutPanel _layout = new() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 3, Margin = Padding.Empty };
     private readonly UrlPreview _preview = new() { Dock = DockStyle.Fill, Margin = Padding.Empty };
     private readonly TableLayoutPanel _fieldRow = new() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, AutoSize = true, Margin = Padding.Empty };
     private readonly TextBox _url = new() { PlaceholderText = Placeholder, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 0, 3, 0) };
     private readonly Button _load = new() { Text = Strings.CompUrlLoad, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Anchor = AnchorStyles.Right, Enabled = false, Margin = Padding.Empty };
     private readonly LinkLabel _caption = new() { Dock = DockStyle.Fill, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft, Margin = Padding.Empty };
+
+    // Under the caption, what is known of the ready media's origin (workfiles/20261114-x-account-login.md § URL Zone Caption).
+    private readonly UrlOriginLine _origin = new() { Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = Padding.Empty };
     private readonly UrlTitle _title = new() { Dock = DockStyle.Top, Margin = Padding.Empty };
     private readonly ToolTip _toolTip = new();
 
@@ -67,15 +70,17 @@ internal sealed class UrlZone : Panel
         this._layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         this._layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         this._layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        this._layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         this._fieldRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         this._fieldRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         this._fieldRow.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         this._fieldRow.Controls.Add(this._url, 0, 0);
         this._fieldRow.Controls.Add(this._load, 1, 0);
         this._layout.Controls.Add(this._preview, 0, 0);
-        this._layout.SetRowSpan(this._preview, 2);
+        this._layout.SetRowSpan(this._preview, 3);
         this._layout.Controls.Add(this._fieldRow, 1, 0);
         this._layout.Controls.Add(this._caption, 1, 1);
+        this._layout.Controls.Add(this._origin, 1, 2);
 
         // Docked in reverse order: the title, added last, takes the top first, the layout the rest.
         this.Controls.Add(this._layout);
@@ -181,6 +186,7 @@ internal sealed class UrlZone : Panel
         this._preview.Margin = new Padding(0, 0, this.LogicalToDeviceUnits(PreviewGap), 0);
         this.Padding = new Padding(0, this.LogicalToDeviceUnits(SeparatorBand), 0, 0);
         this._title.Height = this.LogicalToDeviceUnits(TitleHeight);
+        this._origin.Height = this._origin.LineHeight;
         UiIcons.SetImage(this._load, UiIcons.Download, this.LogicalToDeviceUnits(UiIcons.LogicalSize));
         this.Invalidate();
     }
@@ -418,18 +424,15 @@ internal sealed class UrlZone : Panel
         this.SetCaption(caption, error: false);
     }
 
-    private void ShowReady(string path, Bitmap? thumbnail, MediaFacts facts, (string Line, string Tip)? origin)
+    private void ShowReady(string path, Bitmap? thumbnail, MediaFacts facts, IReadOnlyList<OriginPart> origin)
     {
         this._path = path;
         this._preview.Display(PreviewState.Ready, thumbnail, VideoFrames.IsVideoFile(path));
         this._toolTip.SetToolTip(this._preview, ReadyTooltip);
         string details = Details(path, facts);
-        this.SetFittedCaption(path, name => WithOrigin($"{name}{UrlCaption.Separator}{details}", origin), link: 0, origin);
+        this.SetFittedCaption(path, name => $"{name}{UrlCaption.Separator}{details}", link: 0);
+        this._origin.SetParts(origin);
     }
-
-    /// <summary>A ready media's caption with its origin's line under it — its rating, the X account — when known.</summary>
-    private static string WithOrigin(string caption, (string Line, string Tip)? origin) =>
-        origin is { Line: var line } ? $"{caption}\n{line}" : caption;
 
     /// <summary>The size, the dimensions and the duration of the ready media, as the caption shows them after its name.</summary>
     private static string Details(string path, MediaFacts facts) => UrlCaption.Details(new FileInfo(path).Length, facts.Size, facts.Duration);
@@ -464,10 +467,11 @@ internal sealed class UrlZone : Panel
     /// The media is ready, loaded by yt-dlp without a companion: the caption's link offers to install
     /// them for a larger format, then loads this URL again; its file stays draggable meanwhile.
     /// </summary>
-    private void ShowCompanionsHint(Uri url, string path, MediaFacts facts, (string Line, string Tip)? origin)
+    private void ShowCompanionsHint(Uri url, string path, MediaFacts facts, IReadOnlyList<OriginPart> origin)
     {
         string details = Details(path, facts);
-        this.SetFittedCaption(path, name => WithOrigin(Texts.Format(Strings.CompUrlCompanionsHint, CompanionsLink, name, details), origin), CompanionsLink.Length, origin);
+        this.SetFittedCaption(path, name => Texts.Format(Strings.CompUrlCompanionsHint, CompanionsLink, name, details), CompanionsLink.Length);
+        this._origin.SetParts(origin);
         this._installFor = url;
         this._offer = InstallOffer.Companions;
     }
@@ -485,9 +489,10 @@ internal sealed class UrlZone : Panel
         this._caption.Links.Add(0, link.Length);
     }
 
-    /// <summary>The caption's text, no link in it, its whole text in its tooltip.</summary>
+    /// <summary>The caption's text, no link in it, its whole text in its tooltip; the origin's line hidden, a ready media setting it again.</summary>
     private void SetCaption(string text, bool error, bool dim = false)
     {
+        this._origin.SetParts([]);
         this._captionName = null;
         this._captionOf = null;
         this._caption.Text = text;
@@ -501,16 +506,9 @@ internal sealed class UrlZone : Panel
     /// to fit the zone's width — again whenever it changes — the details never; a link of <paramref name="link"/>
     /// characters at its start. The tooltip holds the whole text with the file's full name.
     /// </summary>
-    private void SetFittedCaption(string path, Func<string, string> compose, int link, (string Line, string Tip)? origin = null)
+    private void SetFittedCaption(string path, Func<string, string> compose, int link)
     {
         this.SetCaption(compose(Path.GetFileName(path)), error: false);
-        if (origin is { } told)
-        {
-            // The tooltip says the second line's parts in full, in place of their short wording.
-            string whole = this._caption.Text;
-            this._toolTip.SetToolTip(this._caption, $"{whole[..whole.LastIndexOf('\n')]}\n{told.Tip}");
-        }
-
         this._captionName = Path.GetFileNameWithoutExtension(path);
         this._captionOf = compose;
         this._captionLink = link;
