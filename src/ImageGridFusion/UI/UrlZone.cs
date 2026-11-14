@@ -39,7 +39,16 @@ internal sealed class UrlZone : Panel
     private readonly TableLayoutPanel _fieldRow = new() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, AutoSize = true, Margin = Padding.Empty };
     private readonly TextBox _url = new() { PlaceholderText = Placeholder, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 0, 3, 0) };
     private readonly Button _load = new() { Text = Strings.CompUrlLoad, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Anchor = AnchorStyles.Right, Enabled = false, Margin = Padding.Empty };
-    private readonly LinkLabel _caption = new() { Dock = DockStyle.Fill, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft, Margin = Padding.Empty };
+    // Anchored on its four sides, never docked: a docked label takes back its first size at each new text
+    // (Label.AdjustSize), leaving its cell's width — the ready media's name then cut down to "…"
+    // (workfiles/20261114-x-account-login.md Iteration 6).
+    private readonly LinkLabel _caption = new()
+    {
+        Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
+        AutoEllipsis = true,
+        TextAlign = ContentAlignment.MiddleLeft,
+        Margin = Padding.Empty,
+    };
 
     // Under the caption, what is known of the ready media's origin (workfiles/20261114-x-account-login.md § URL Zone Caption).
     private readonly UrlOriginLine _origin = new() { Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = Padding.Empty };
