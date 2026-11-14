@@ -1068,6 +1068,22 @@ What the URL zone loads (origin: `workfiles/20261009-url-content.md`), `Web/`:
 - **The caption of a ready media** reads its name — its file's, without the extension —, its size, its dimensions and,
   for a content that plays frame by frame, its duration, each left out when unknown (`UI/UrlCaption`); the name is cut
   first when narrow, the details never (`UrlCaption.Fit`).
+- **A second line** under it says what is known of the media's origin (origin: `workfiles/20261114-x-account-login.md`),
+  short — `🔞 Sensitive`, `🔞 13+`, `🔐 Via X account` — its long wording in the caption's tooltip
+  (`UrlCaption.Origin`): its **rating** when the source gives one (`ContentRating`: X's `possibly_sensitive`, yt-dlp's
+  `age_limit` on any site), and whether it needed the **X account**. A resolver returns a `UrlLoadResult` — its file, its
+  rating, the account — never a bare path; a new resolver reading a rating fills it there.
+- **The X account, a fallback only** (origin: `workfiles/20261114-x-account-login.md`): the public endpoint stays the
+  first route of an X post; a post it answers with a **tombstone** — shown to signed-in accounts only — goes to yt-dlp
+  with the account's cookies (`UrlResolver.LoadWithAccountAsync`), or, signed out, to the zone's **Sign in to X** link
+  (`XPostRefusedException`), the URL loaded again once signed in. Any other post never uses the account.
+  - **Signing in** is X's own page in a WebView2 window (`UI/XSignInWindow`), its profile a temp folder
+    (`%TEMP%\ImageGridFusion\x-sign-in\`) deleted once its browser exits; the app reads X's cookies, never the password.
+  - **The session** is `x-account.bin` next to the exe (`Web/XSession`), its cookies encrypted with DPAPI for the
+    current Windows user; unreadable, it is deleted and the status line says so. Written only by signing in or out — a
+    `--new-instance` too —, from the ⚙ menu's **X account** submenu or the zone's link.
+  - **yt-dlp gets a cookies file of its own** per run (`XSession.WriteCookiesFile`, in `%TEMP%\ImageGridFusion\x-cookies\`),
+    deleted after it: yt-dlp writes its jar back there, never into the session's file.
 - **Ctrl+L** focuses its field from anywhere, under Ctrl+F's guard, the file explorer opened when collapsed
   (`FileExplorerPanel.FocusUrl`). Its **title** names the best-known sites in a fixed list, the others in its tooltip.
 - The zone — its URL, its preview — is **not persisted** and is **out of the undo history**; a newer
