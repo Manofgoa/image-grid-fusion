@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Globalization;
 using ImageGridFusion.UI;
+using ImageGridFusion.Web;
 
 namespace ImageGridFusion.Tests.UI;
 
@@ -46,5 +47,37 @@ public sealed class UrlZoneCaptionTests
         string fitted = UrlCaption.Fit("A long title", Compose, Width, 16);
         Assert.AreEqual("A lon… · 12.4 MB", fitted);
         Assert.AreEqual("… · 12.4 MB", UrlCaption.Fit("A long title", Compose, Width, 3));
+    }
+
+    // Its second line: the rating, the X account (workfiles/20261114-x-account-login.md § URL Zone Caption).
+    [TestMethod]
+    public void TheSecondLineIsTheRatingThenTheAccountItsTooltipInFull()
+    {
+        Assert.AreEqual(
+            ("🔞 Sensitive · 🔐 Via X account", "Sensitive content\nDownloaded with your X account — not available anonymously"),
+            UrlCaption.Origin(ContentRating.SensitiveContent, withAccount: true));
+        Assert.AreEqual(("🔞 Sensitive", "Sensitive content"), UrlCaption.Origin(new ContentRating(21), withAccount: false));
+        Assert.AreEqual(("🔐 Via X account", "Downloaded with your X account — not available anonymously"), UrlCaption.Origin(null, withAccount: true));
+    }
+
+    [TestMethod]
+    public void AnAgeUnderEighteenIsSaidAsItsAge()
+    {
+        Assert.AreEqual(("🔞 13+", "Rated for ages 13 and over"), UrlCaption.Origin(new ContentRating(13), withAccount: false));
+    }
+
+    [TestMethod]
+    public void NeitherRatingNorAccountGivesNoSecondLine()
+    {
+        Assert.IsNull(UrlCaption.Origin(null, withAccount: false));
+    }
+
+    [TestMethod]
+    public void WithASecondLineTheNameIsStillCutFirst()
+    {
+        static string Compose(string name) => $"{name} · 12.4 MB\n🔞 Sensitive";
+        static int Width(string text) => text.Split('\n').Max(line => line.Length);
+
+        Assert.AreEqual("A lon… · 12.4 MB\n🔞 Sensitive", UrlCaption.Fit("A long title", Compose, Width, 16));
     }
 }

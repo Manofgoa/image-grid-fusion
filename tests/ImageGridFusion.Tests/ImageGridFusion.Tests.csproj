@@ -19,4 +19,11 @@
     <ProjectReference Include="..\..\src\ImageGridFusion\ImageGridFusion.csproj" />
   </ItemGroup>
 
+  <!-- WebView2's WPF assembly, referenced by the package's transitive targets: taken out as in the app (ImageGridFusion.csproj). -->
+  <Target Name="DropWebView2Wpf" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+
 </Project>

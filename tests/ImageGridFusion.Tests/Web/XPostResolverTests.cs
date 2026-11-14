@@ -1,3 +1,4 @@
+using System.Text.Json;
 using ImageGridFusion.Web;
 
 namespace ImageGridFusion.Tests.Web;
@@ -36,5 +37,27 @@ public sealed class XPostResolverTests
         Assert.IsTrue(stem.Length <= UrlDownloads.MaxStemLength, stem);
         StringAssert.EndsWith(stem, "soleil [1234567890123456789]");
         StringAssert.StartsWith(stem, "Jean Dupont - soleil soleil");
+    }
+
+    // A post shown to signed-in accounts only, and a post's rating (workfiles/20261114-x-account-login.md).
+    [TestMethod]
+    public void ATombstoneIsAPostShownToSignedInAccountsOnly()
+    {
+        using var tombstone = JsonDocument.Parse("""{"__typename":"TweetTombstone","tombstone":{}}""");
+        using var post = JsonDocument.Parse("""{"__typename":"Tweet","id_str":"42"}""");
+        Assert.IsTrue(XPostResolver.IsTombstone(tombstone.RootElement));
+        Assert.IsFalse(XPostResolver.IsTombstone(post.RootElement));
+    }
+
+    [TestMethod]
+    public void APossiblySensitivePostIsRatedSensitive()
+    {
+        using var sensitive = JsonDocument.Parse("""{"id_str":"42","possibly_sensitive":true}""");
+        using var plain = JsonDocument.Parse("""{"id_str":"42","possibly_sensitive":false}""");
+        using var unsaid = JsonDocument.Parse("""{"id_str":"42"}""");
+        Assert.AreEqual(ContentRating.SensitiveContent, XPostResolver.RatingOf(sensitive.RootElement));
+        Assert.IsTrue(XPostResolver.RatingOf(sensitive.RootElement)!.Value.IsSensitive);
+        Assert.IsNull(XPostResolver.RatingOf(plain.RootElement));
+        Assert.IsNull(XPostResolver.RatingOf(unsaid.RootElement));
     }
 }
