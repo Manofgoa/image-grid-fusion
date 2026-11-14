@@ -255,9 +255,9 @@ Change:
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | 3 | 2026-11-14 | WebView2 package; `XSession`, `XSignInWindow`, `MainForm.XAccount`; resolver chain, yt-dlp cookies and rating; caption's second line; texts EN / FR |
-| Unit tests | 3 | 2026-11-14 | `XSessionTests` (new), `XPostResolverTests`, `YtDlpTests`, `UrlZoneCaptionTests` — 22 passed |
-| RULES.md | 3 | 2026-11-14 | § Content From a URL |
+| Code | 3, 5 | 2026-11-14 | Iteration 5: `UrlOriginLine`, the caption one line again, short texts without emoji; WebView2 package; `XSession`, `XSignInWindow`, `MainForm.XAccount`; resolver chain, yt-dlp cookies and rating; caption's second line; texts EN / FR |
+| Unit tests | 3, 5 | 2026-11-14 | `XSessionTests` (new), `XPostResolverTests`, `YtDlpTests`, `UrlZoneCaptionTests` — 22 passed; iteration 5: the origin's parts and icons, 7 caption tests passed |
+| RULES.md | 3, 5 | 2026-11-14 | § Content From a URL; iteration 5: the origin line, its icons |
 | GLOSSARY (EN / FR) | 3 | 2026-11-14 | **X account** row; the URL zone row's second line |
 | README (EN / FR) | 3 | 2026-11-14 | **X account — sensitive posts** bullet of the file explorer |
 
