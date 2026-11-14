@@ -197,6 +197,10 @@ Open questions answered (Q&A 6–8):
   An `age_limit` of 1–17 shows as its age (`🔞 13+`), 18 and over as *Sensitive*.
 - Signed out on a refusal: the zone's **Sign in to X** link only, no window opened by itself.
 
+### Iteration 3 — 2026-11-14 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a worktree (`feature/x-account-login`).
+
 ---
 
 ## Implementation Log
