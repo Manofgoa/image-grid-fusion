@@ -31,14 +31,156 @@ internal sealed record GlobalState(
     bool KeepRange);
 
 /// <summary>
+/// One surface of the surface cascade as it stands while it is not the active one (workfiles/20261106-surface-cascade.md
+/// § What a Surface Holds): its cells, its layout, its Borders, Seams, cell Cascade, own layers — the multi-surface
+/// ones aside — and Grid background, each with its on / off, and its duration. Only references and immutable values.
+/// </summary>
+internal sealed class SurfaceState(
+    IReadOnlyList<CellState> cells,
+    GridLayout? layout,
+    GridBorders borders,
+    bool bordersOn,
+    SeamFade seams,
+    bool seamsOn,
+    VideoCascade cascade,
+    bool cascadeOn,
+    GridLayers layers,
+    bool layersOn,
+    GridBackground gridBackground,
+    bool gridBackgroundOn,
+    SurfaceDuration duration) : IEquatable<SurfaceState>
+{
+    public IReadOnlyList<CellState> Cells { get; } = cells;
+
+    public GridLayout? Layout { get; } = layout;
+
+    public GridBorders Borders { get; } = borders;
+
+    public bool BordersOn { get; } = bordersOn;
+
+    public SeamFade Seams { get; } = seams;
+
+    public bool SeamsOn { get; } = seamsOn;
+
+    public VideoCascade Cascade { get; } = cascade;
+
+    public bool CascadeOn { get; } = cascadeOn;
+
+    /// <summary>The surface's own layers, the multi-surface ones never among them.</summary>
+    public GridLayers Layers { get; } = layers;
+
+    public bool LayersOn { get; } = layersOn;
+
+    public GridBackground GridBackground { get; } = gridBackground;
+
+    public bool GridBackgroundOn { get; } = gridBackgroundOn;
+
+    public SurfaceDuration Duration { get; } = duration;
+
+    /// <summary>An empty surface: no cell, every effect of its own at its initial state, its borders' as given.</summary>
+    public static SurfaceState Empty(GridBorders borders) => new(
+        [], null, borders, false, SeamFade.Initial, false, VideoCascade.Initial, false, GridLayers.Initial, false, GridBackground.Initial, false, SurfaceDuration.Initial);
+
+    /// <summary>The same surface, its duration replaced.</summary>
+    public SurfaceState WithDuration(SurfaceDuration duration) => new(
+        this.Cells, this.Layout, this.Borders, this.BordersOn, this.Seams, this.SeamsOn, this.Cascade, this.CascadeOn, this.Layers, this.LayersOn, this.GridBackground, this.GridBackgroundOn, duration);
+
+    /// <summary>Every image it holds: its cells', its own layers', its Grid background's image, kept while it is off too.</summary>
+    public IEnumerable<SourceImage> Images
+    {
+        get
+        {
+            var images = this.Cells.Select(c => c.Image).Concat(this.Layers.Items.Select(l => l.Image));
+            return this.GridBackground.Image is { } background ? images.Append(background.Image) : images;
+        }
+    }
+
+    /// <summary>
+    /// What it plays beside its cells as the export and the preview take them: its own visible layers while they are on,
+    /// its Grid background's image while it is on.
+    /// </summary>
+    public IReadOnlyList<SourceImage> PlayedBesideCells
+    {
+        get
+        {
+            var beside = new List<SourceImage>();
+            if (this.LayersOn && this.Layers.Shown is { } shown)
+            {
+                beside.AddRange(shown.Items.Select(l => l.Image));
+            }
+
+            if (this.GridBackgroundOn && this.GridBackground.Image is { } background)
+            {
+                beside.Add(background.Image);
+            }
+
+            return beside;
+        }
+    }
+
+    /// <summary>Whether it holds anything to draw: a cell, a layer shown, a Grid background's image shown.</summary>
+    public bool HasContent => this.Cells.Count > 0 || this.PlayedBesideCells.Count > 0;
+
+    /// <summary>
+    /// Its grid's loop — its longest playing content, its whole cell cascade while its Cascade is on, its layers' and
+    /// background image's loops beside them —: what its Auto duration takes (§ Surface Duration).
+    /// </summary>
+    public TimeSpan GridLength => Animation.GridLength(this.Cells.Select(c => c.Image), this.CascadeOn ? this.Cascade : null, this.PlayedBesideCells);
+
+    /// <summary>What it lasts in the surface cascade.</summary>
+    public TimeSpan Length => this.Duration.Resolve(this.GridLength);
+
+    /// <summary>The borders' color is no part of a step (<see cref="GridState"/>): compared without it.</summary>
+    public bool Equals(SurfaceState? other) =>
+        other is not null
+        && this.Cells.SequenceEqual(other.Cells)
+        && (this.Layout is null ? other.Layout is null : this.Layout.SameAs(other.Layout))
+        && (this.Borders with { Color = Color.Empty }) == (other.Borders with { Color = Color.Empty })
+        && this.BordersOn == other.BordersOn
+        && this.Seams == other.Seams
+        && this.SeamsOn == other.SeamsOn
+        && this.Cascade == other.Cascade
+        && this.CascadeOn == other.CascadeOn
+        && this.Layers.SameAs(other.Layers)
+        && this.LayersOn == other.LayersOn
+        && this.GridBackground == other.GridBackground
+        && this.GridBackgroundOn == other.GridBackgroundOn
+        && this.Duration == other.Duration;
+
+    public override bool Equals(object? obj) => this.Equals(obj as SurfaceState);
+
+    public override int GetHashCode() => HashCode.Combine(this.Cells.Count, this.BordersOn, this.Duration);
+}
+
+/// <summary>
+/// The surfaces as a step holds them (workfiles/20261106-surface-cascade.md § Composed State and Undo): every surface
+/// but the active one — its slot <c>null</c>, the active surface standing in the step's own cells, layout and global
+/// effects —, which one is active, the Surfaces effect's on / off and the active surface's duration.
+/// </summary>
+internal sealed record SurfaceDeck(IReadOnlyList<SurfaceState?> Others, int Active, bool On, SurfaceDuration ActiveDuration)
+{
+    /// <summary>A grid of one surface, the effect off.</summary>
+    public static readonly SurfaceDeck Single = new([null], 0, false, SurfaceDuration.Initial);
+
+    public int Count => this.Others.Count;
+}
+
+/// <summary>
 /// Everything the user composes, as it stood after an action: the cells' images and looks, the layout
 /// with its separators, the output format and the Custom format's fields, the global effects, and the decisions on the people
 /// (workfiles/20261028-open-people-from-image.md § Undo). Only references and immutable values: a step
 /// never copies a bitmap.
 /// </summary>
-internal sealed class GridState(IReadOnlyList<CellState> cells, GridLayout? layout, OutputFormat format, CustomFormat? custom, GlobalState global, PeopleState people)
+/// <remarks>
+/// With several surfaces (workfiles/20261106-surface-cascade.md § Composed State and Undo), the cells, the layout and the
+/// per-surface global effects are the <b>active</b> surface's, the others in <see cref="Deck"/>. Two steps are equal
+/// when their surfaces are, whichever is active: switching the active surface is no step.
+/// </remarks>
+internal sealed class GridState(IReadOnlyList<CellState> cells, GridLayout? layout, OutputFormat format, CustomFormat? custom, GlobalState global, PeopleState people, SurfaceDeck? deck = null)
     : IEquatable<GridState>
 {
+    public SurfaceDeck Deck { get; } = deck ?? SurfaceDeck.Single;
+
     public PeopleState People { get; } = people;
 
     public IReadOnlyList<CellState> Cells { get; } = cells;
@@ -52,36 +194,79 @@ internal sealed class GridState(IReadOnlyList<CellState> cells, GridLayout? layo
 
     public GlobalState Global { get; } = global;
 
-    public bool Equals(GridState? other) =>
-        other is not null
-        && this.Cells.SequenceEqual(other.Cells)
-        && (this.Layout is null ? other.Layout is null : this.Layout.SameAs(other.Layout))
-        && this.Format == other.Format
-        && this.Custom == other.Custom
-        && this.Global == other.Global
-        && ReferenceEquals(this.People, other.People);
+    public bool Equals(GridState? other)
+    {
+        if (other is null || this.Format != other.Format || this.Custom != other.Custom || !ReferenceEquals(this.People, other.People))
+        {
+            return false;
+        }
+
+        var (g, o) = (this.Global, other.Global);
+        if (g.Soundtrack != o.Soundtrack || g.SoundtrackOn != o.SoundtrackOn || g.SoundtrackLevel != o.SoundtrackLevel
+            || g.Fade != o.Fade || g.FadeOn != o.FadeOn || g.Range != o.Range || g.KeepRange != o.KeepRange
+            || this.Deck.On != other.Deck.On)
+        {
+            return false;
+        }
+
+        // The surfaces whichever is active, and the multi-surface layers carried from one to the other.
+        return this.SharedLayers.SequenceEqual(other.SharedLayers) && this.AllSurfaces.SequenceEqual(other.AllSurfaces);
+    }
 
     public override bool Equals(object? obj) => this.Equals(obj as GridState);
 
-    public override int GetHashCode() => HashCode.Combine(this.Cells.Count, this.Format, this.Custom, this.Global);
+    public override int GetHashCode() => HashCode.Combine(this.Deck.Count, this.Format, this.Custom, this.Global.Soundtrack);
+
+    /// <summary>The active surface as a <see cref="SurfaceState"/>: the step's cells, layout and per-surface global effects.</summary>
+    public SurfaceState ActiveSurface => new(
+        this.Cells,
+        this.Layout,
+        this.Global.Borders,
+        this.Global.BordersOn,
+        this.Global.Seams,
+        this.Global.SeamsOn,
+        this.Global.Cascade,
+        this.Global.CascadeOn,
+        this.Global.Layers.Own,
+        this.Global.LayersOn,
+        this.Global.GridBackground,
+        this.Global.GridBackgroundOn,
+        this.Deck.ActiveDuration);
+
+    /// <summary>Every surface in its order, the active one included.</summary>
+    public IReadOnlyList<SurfaceState> AllSurfaces =>
+        [.. this.Deck.Others.Select((s, i) => i == this.Deck.Active ? this.ActiveSurface : s!)];
+
+    /// <summary>Surface <paramref name="index"/>, the active one included; the active one past the last.</summary>
+    public SurfaceState SurfaceAt(int index) =>
+        index == this.Deck.Active || index < 0 || index >= this.Deck.Count ? this.ActiveSurface : this.Deck.Others[index]!;
+
+    /// <summary>The multi-surface layers, in their order: in the active surface's layers, carried to the others.</summary>
+    public IReadOnlyList<Layer> SharedLayers => this.Global.Layers.OnEverySurface;
 
     /// <summary>
     /// Every image the step holds: the cells', the layers' contents (workfiles/20261029-layers.md), then the Grid
-    /// background's image, kept while it is off too (workfiles/20261104-grid-background-image.md § State).
+    /// background's image, kept while it is off too (workfiles/20261104-grid-background-image.md § State); then every
+    /// other surface's (workfiles/20261106-surface-cascade.md).
     /// </summary>
     public IEnumerable<SourceImage> Images
     {
         get
         {
             var images = this.Cells.Select(c => c.Image).Concat(this.Global.Layers.Items.Select(l => l.Image));
-            return this.Global.GridBackground.Image is { } background ? images.Append(background.Image) : images;
+            if (this.Global.GridBackground.Image is { } background)
+            {
+                images = images.Append(background.Image);
+            }
+
+            return images.Concat(this.Deck.Others.Where(s => s is not null).SelectMany(s => s!.Images));
         }
     }
 
     public bool Holds(SourceImage image) => this.Images.Contains(image);
 
     /// <summary>The same state, the people's replaced by <paramref name="people"/>.</summary>
-    public GridState WithPeople(PeopleState people) => new(this.Cells, this.Layout, this.Format, this.Custom, this.Global, people);
+    public GridState WithPeople(PeopleState people) => new(this.Cells, this.Layout, this.Format, this.Custom, this.Global, people, this.Deck);
 }
 
 /// <summary>
@@ -194,7 +379,24 @@ internal sealed class GridHistory : IDisposable
     public static string Describe(GridState older, GridState newer)
     {
         var labels = new List<string>();
-        var before = older.Cells.Select(c => c.Image).ToList();
+
+        // The surfaces added, removed, moved, timed or turned on or off; the rest compared on the surface the newer step
+        // stands on, whichever the older one stood on (workfiles/20261106-surface-cascade.md § Composed State and Undo).
+        bool surfaces = older.Deck.Count != newer.Deck.Count || older.Deck.On != newer.Deck.On
+            || older.AllSurfaces.Select(s => s.Duration).SequenceEqual(newer.AllSurfaces.Select(s => s.Duration)) is false;
+        if (surfaces)
+        {
+            labels.Add(Strings.UiHistSurfaces);
+        }
+
+        if (older.Deck.Count != newer.Deck.Count)
+        {
+            return labels[0];
+        }
+
+        var olderSurface = older.SurfaceAt(newer.Deck.Active);
+        var olderCells = olderSurface.Cells;
+        var before = olderCells.Select(c => c.Image).ToList();
         var after = newer.Cells.Select(c => c.Image).ToList();
         bool globals = older.Global != newer.Global || older.Format != newer.Format || older.Custom != newer.Custom;
         if (after.Count == 0 && before.Count > 0 && (before.Count > 1 || globals))
@@ -215,13 +417,13 @@ internal sealed class GridHistory : IDisposable
         }
         else
         {
-            var effects = older.Cells.Zip(newer.Cells, (o, n) => o.Look.ChangedEffects(n.Look)).SelectMany(e => e).Distinct().ToList();
+            var effects = olderCells.Zip(newer.Cells, (o, n) => o.Look.ChangedEffects(n.Look)).SelectMany(e => e).Distinct().ToList();
             if (effects.Count > 0)
             {
                 labels.Add(effects.Count == 1 ? MainForm.EffectTitle(effects[0]) : Strings.UiHistEffects);
             }
 
-            if (older.Layout is { } layout && !layout.SameAs(newer.Layout))
+            if (olderSurface.Layout is { } layout && !layout.SameAs(newer.Layout))
             {
                 labels.Add(layout.Id == newer.Layout?.Id && layout.IsMirrored == newer.Layout.IsMirrored ? Strings.UiHistSeparators : Strings.UiHistLayout);
             }
@@ -232,7 +434,20 @@ internal sealed class GridHistory : IDisposable
             labels.Add(Strings.UiHistFormat);
         }
 
-        var (o, n) = (older.Global, newer.Global);
+        // The per-surface global effects as the older step had them on that surface.
+        var (o, n) = (older.Global with
+        {
+            Borders = olderSurface.Borders,
+            BordersOn = olderSurface.BordersOn,
+            Seams = olderSurface.Seams,
+            SeamsOn = olderSurface.SeamsOn,
+            Cascade = olderSurface.Cascade,
+            CascadeOn = olderSurface.CascadeOn,
+            Layers = older.Deck.Active == newer.Deck.Active ? older.Global.Layers : GridLayers.Joined(olderSurface.Layers, older.SharedLayers),
+            LayersOn = olderSurface.LayersOn,
+            GridBackground = olderSurface.GridBackground,
+            GridBackgroundOn = olderSurface.GridBackgroundOn,
+        }, newer.Global);
         if (o.Soundtrack != n.Soundtrack || o.SoundtrackOn != n.SoundtrackOn || o.SoundtrackLevel != n.SoundtrackLevel)
         {
             labels.Add(Strings.UiHistGlobalSoundtrack);
@@ -243,7 +458,7 @@ internal sealed class GridHistory : IDisposable
             labels.Add(Strings.UiHistGlobalFade);
         }
 
-        if (o.Borders != n.Borders || o.BordersOn != n.BordersOn)
+        if ((o.Borders with { Color = Color.Empty }) != (n.Borders with { Color = Color.Empty }) || o.BordersOn != n.BordersOn)
         {
             labels.Add(Strings.UiHistGlobalBorders);
         }
@@ -263,7 +478,7 @@ internal sealed class GridHistory : IDisposable
             labels.Add(Strings.UiHistGlobalCascade);
         }
 
-        if (o.Layers != n.Layers || o.LayersOn != n.LayersOn)
+        if (!o.Layers.SameAs(n.Layers) || o.LayersOn != n.LayersOn)
         {
             labels.Add(Strings.UiHistGlobalLayers);
         }
