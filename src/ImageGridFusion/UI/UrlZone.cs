@@ -34,12 +34,24 @@ internal sealed class UrlZone : Panel
     private static string GoneCaption => Strings.CompUrlGone;
     private static string ReadyTooltip => Strings.CompUrlReadyTooltip;
 
-    private readonly TableLayoutPanel _layout = new() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, Margin = Padding.Empty };
+    private readonly TableLayoutPanel _layout = new() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 3, Margin = Padding.Empty };
     private readonly UrlPreview _preview = new() { Dock = DockStyle.Fill, Margin = Padding.Empty };
     private readonly TableLayoutPanel _fieldRow = new() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, AutoSize = true, Margin = Padding.Empty };
     private readonly TextBox _url = new() { PlaceholderText = Placeholder, Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = new Padding(0, 0, 3, 0) };
     private readonly Button _load = new() { Text = Strings.CompUrlLoad, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Anchor = AnchorStyles.Right, Enabled = false, Margin = Padding.Empty };
-    private readonly LinkLabel _caption = new() { Dock = DockStyle.Fill, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft, Margin = Padding.Empty };
+    // Anchored on its four sides, never docked: a docked label takes back its first size at each new text
+    // (Label.AdjustSize), leaving its cell's width — the ready media's name then cut down to "…"
+    // (workfiles/20261114-x-account-login.md Iteration 6).
+    private readonly LinkLabel _caption = new()
+    {
+        Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
+        AutoEllipsis = true,
+        TextAlign = ContentAlignment.MiddleLeft,
+        Margin = Padding.Empty,
+    };
+
+    // Under the caption, what is known of the ready media's origin (workfiles/20261114-x-account-login.md § URL Zone Caption).
+    private readonly UrlOriginLine _origin = new() { Anchor = AnchorStyles.Left | AnchorStyles.Right, Margin = Padding.Empty };
     private readonly UrlTitle _title = new() { Dock = DockStyle.Top, Margin = Padding.Empty };
     private readonly ToolTip _toolTip = new();
 
@@ -67,15 +79,17 @@ internal sealed class UrlZone : Panel
         this._layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         this._layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         this._layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        this._layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         this._fieldRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         this._fieldRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         this._fieldRow.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         this._fieldRow.Controls.Add(this._url, 0, 0);
         this._fieldRow.Controls.Add(this._load, 1, 0);
         this._layout.Controls.Add(this._preview, 0, 0);
-        this._layout.SetRowSpan(this._preview, 2);
+        this._layout.SetRowSpan(this._preview, 3);
         this._layout.Controls.Add(this._fieldRow, 1, 0);
         this._layout.Controls.Add(this._caption, 1, 1);
+        this._layout.Controls.Add(this._origin, 1, 2);
 
         // Docked in reverse order: the title, added last, takes the top first, the layout the rest.
         this.Controls.Add(this._layout);
@@ -87,7 +101,12 @@ internal sealed class UrlZone : Panel
         this._url.TextChanged += (_, _) => this._load.Enabled = this._url.Text.Trim().Length > 0;
         this._url.KeyDown += OnUrlKeyDown;
         this._load.Click += async (_, _) => await this.LoadAsync();
-        this._caption.LinkClicked += async (_, _) => await (this._offer == InstallOffer.Companions ? this.OfferCompanionsAsync() : this.OfferInstallAsync());
+        this._caption.LinkClicked += async (_, _) => await (this._offer switch
+        {
+            InstallOffer.Companions => this.OfferCompanionsAsync(),
+            InstallOffer.SignIn => this.OfferSignInAsync(),
+            _ => this.OfferInstallAsync(),
+        });
         this._preview.MouseDown += OnPreviewMouseDown;
         this._preview.MouseMove += OnPreviewMouseMove;
         this._preview.MouseUp += (_, _) => this._pressedAt = null;
@@ -150,6 +169,25 @@ internal sealed class UrlZone : Panel
         return Task.CompletedTask;
     }
 
+    /// <summary>
+    /// The sign-in offer's link was clicked: the X sign-in window to open, modal — its handler saying whether an account
+    /// is signed in once it closes (workfiles/20261114-x-account-login.md § Resolution Chain).
+    /// </summary>
+    public event EventHandler<XSignInRequest>? SignInRequested;
+
+    /// <summary>
+    /// The sign-in offer — the zone's link on an X post shown to signed-in accounts only: the sign-in window, then the
+    /// URL loaded again once an account is signed in.
+    /// </summary>
+    private Task OfferSignInAsync()
+    {
+        var request = new XSignInRequest();
+        this.SignInRequested?.Invoke(this, request);
+        return request.SignedIn && this._installFor is { } url
+            ? this.RunAsync(url, ResolvingCaption, (target, progress, token) => UrlResolver.LoadAsync(target!, progress, token))
+            : Task.CompletedTask;
+    }
+
     /// <summary>The preview's column and the separator's band, in device units.</summary>
     private void ApplyMetrics()
     {
@@ -157,6 +195,7 @@ internal sealed class UrlZone : Panel
         this._preview.Margin = new Padding(0, 0, this.LogicalToDeviceUnits(PreviewGap), 0);
         this.Padding = new Padding(0, this.LogicalToDeviceUnits(SeparatorBand), 0, 0);
         this._title.Height = this.LogicalToDeviceUnits(TitleHeight);
+        this._origin.Height = this._origin.LineHeight;
         UiIcons.SetImage(this._load, UiIcons.Download, this.LogicalToDeviceUnits(UiIcons.LogicalSize));
         this.Invalidate();
     }
@@ -202,7 +241,7 @@ internal sealed class UrlZone : Panel
     /// Runs one load — cancelling the one before — showing its steps, then its thumbnail or why it failed.
     /// Only the latest load touches the zone.
     /// </summary>
-    private async Task RunAsync(Uri? url, string caption, Func<Uri?, IProgress<UrlLoadStep>, CancellationToken, Task<string>> load)
+    private async Task RunAsync(Uri? url, string caption, Func<Uri?, IProgress<UrlLoadStep>, CancellationToken, Task<UrlLoadResult>> load)
     {
         this.CancelLoad();
         var cts = new CancellationTokenSource();
@@ -224,23 +263,28 @@ internal sealed class UrlZone : Panel
         });
         try
         {
-            string path = await Task.Run(() => load(url, progress, cts.Token), cts.Token);
-            var (thumbnail, facts) = await Task.Run(() => Inspect(path, side));
+            var result = await Task.Run(() => load(url, progress, cts.Token), cts.Token);
+            var (thumbnail, facts) = await Task.Run(() => Inspect(result.Path, side));
             if (this._loading != cts)
             {
                 thumbnail?.Dispose();
                 return;
             }
 
-            this.ShowReady(path, thumbnail, facts);
+            var origin = UrlCaption.Origin(result.Rating, result.WithAccount);
+            this.ShowReady(result.Path, thumbnail, facts, origin);
             if (withoutCompanions && url is not null && YtDlpCompanions.Missing.Count > 0)
             {
-                this.ShowCompanionsHint(url, path, facts);
+                this.ShowCompanionsHint(url, result.Path, facts, origin);
             }
         }
         catch (OperationCanceledException) when (cts.IsCancellationRequested)
         {
             // A newer load took over, or the zone closed.
+        }
+        catch (XPostRefusedException e) when (this._loading == cts && url is not null)
+        {
+            this.ShowSignInOffer(url, e);
         }
         catch (YtDlpMissingException) when (this._loading == cts && url is not null)
         {
@@ -389,13 +433,14 @@ internal sealed class UrlZone : Panel
         this.SetCaption(caption, error: false);
     }
 
-    private void ShowReady(string path, Bitmap? thumbnail, MediaFacts facts)
+    private void ShowReady(string path, Bitmap? thumbnail, MediaFacts facts, IReadOnlyList<OriginPart> origin)
     {
         this._path = path;
         this._preview.Display(PreviewState.Ready, thumbnail, VideoFrames.IsVideoFile(path));
         this._toolTip.SetToolTip(this._preview, ReadyTooltip);
         string details = Details(path, facts);
         this.SetFittedCaption(path, name => $"{name}{UrlCaption.Separator}{details}", link: 0);
+        this._origin.SetParts(origin);
     }
 
     /// <summary>The size, the dimensions and the duration of the ready media, as the caption shows them after its name.</summary>
@@ -431,17 +476,32 @@ internal sealed class UrlZone : Panel
     /// The media is ready, loaded by yt-dlp without a companion: the caption's link offers to install
     /// them for a larger format, then loads this URL again; its file stays draggable meanwhile.
     /// </summary>
-    private void ShowCompanionsHint(Uri url, string path, MediaFacts facts)
+    private void ShowCompanionsHint(Uri url, string path, MediaFacts facts, IReadOnlyList<OriginPart> origin)
     {
         string details = Details(path, facts);
         this.SetFittedCaption(path, name => Texts.Format(Strings.CompUrlCompanionsHint, CompanionsLink, name, details), CompanionsLink.Length);
+        this._origin.SetParts(origin);
         this._installFor = url;
         this._offer = InstallOffer.Companions;
     }
 
-    /// <summary>The caption's text, no link in it, its whole text in its tooltip.</summary>
+    /// <summary>
+    /// An X post shown to signed-in accounts only: the caption's link offers to sign in to X — again, when the account
+    /// signed in could not read it — then loads this URL again.
+    /// </summary>
+    private void ShowSignInOffer(Uri url, XPostRefusedException refusal)
+    {
+        string link = refusal.SignedIn ? Strings.CompUrlSignInAgainLink : Strings.CompUrlSignInLink;
+        this.ShowFailed($"{link} {refusal.Message}");
+        this._installFor = url;
+        this._offer = InstallOffer.SignIn;
+        this._caption.Links.Add(0, link.Length);
+    }
+
+    /// <summary>The caption's text, no link in it, its whole text in its tooltip; the origin's line hidden, a ready media setting it again.</summary>
     private void SetCaption(string text, bool error, bool dim = false)
     {
+        this._origin.SetParts([]);
         this._captionName = null;
         this._captionOf = null;
         this._caption.Text = text;
@@ -535,11 +595,12 @@ internal sealed class UrlZone : Panel
     /// <summary>What the caption tells of a ready media besides its file: its dimensions and its duration, null when unknown.</summary>
     private readonly record struct MediaFacts(Size? Size, TimeSpan? Duration);
 
-    /// <summary>What the caption's link offers to install.</summary>
+    /// <summary>What the caption's link offers: to install yt-dlp or its companions, or to sign in to X.</summary>
     private enum InstallOffer
     {
         YtDlp,
         Companions,
+        SignIn,
     }
 
     private enum PreviewState

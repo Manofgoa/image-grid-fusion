@@ -38,6 +38,29 @@ internal static class UrlCaption
     }
 
     /// <summary>
+    /// The parts of the line under a ready media's caption, each its icon, its short text and its long wording for the
+    /// tooltip — its rating when the source gave one, then whether it needed the X account: 🔞 <c>Sensitive</c> · 🔐
+    /// <c>Via X account</c>; none when neither is known (workfiles/20261114-x-account-login.md § URL Zone Caption).
+    /// </summary>
+    public static IReadOnlyList<OriginPart> Origin(Web.ContentRating? rating, bool withAccount)
+    {
+        var parts = new List<OriginPart>();
+        if (rating is { } known)
+        {
+            parts.Add(known.IsSensitive
+                ? new OriginPart(UiIcons.ContentRating, Strings.CompUrlRatingSensitive, Strings.CompUrlRatingSensitiveTip)
+                : new OriginPart(UiIcons.ContentRating, Texts.Format(Strings.CompUrlRatingAge, known.Age), Texts.Format(Strings.CompUrlRatingAgeTip, known.Age)));
+        }
+
+        if (withAccount)
+        {
+            parts.Add(new OriginPart(UiIcons.XSignIn, Strings.CompUrlViaAccount, Strings.CompUrlViaAccountTip));
+        }
+
+        return parts;
+    }
+
+    /// <summary>
     /// A duration as a player writes it: <c>0:04</c>, <c>3:33</c>, <c>1:02:05</c>, rounded to the second; under a
     /// second, <c>0.8 s</c>.
     /// </summary>

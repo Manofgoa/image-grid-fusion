@@ -46,11 +46,12 @@ internal static partial class XPostResolver
     }
 
     /// <summary>
-    /// The post's first media, downloaded — or the file already there; null when <paramref name="url"/>
-    /// is not a post link. Throws a <see cref="UrlLoadException"/> when the post has no media, or none
-    /// can be read.
+    /// The post's first media, downloaded — or the file already there — rated sensitive when X says so; null when
+    /// <paramref name="url"/> is not a post link. Throws an <see cref="XPostRefusedException"/> when the endpoint answers
+    /// a tombstone — a post shown to signed-in accounts only — a <see cref="UrlLoadException"/> when the post has no
+    /// media, or none can be read.
     /// </summary>
-    public static async Task<string?> TryLoadAsync(Uri url, IProgress<UrlLoadStep> progress, CancellationToken token)
+    public static async Task<UrlLoadResult?> TryLoadAsync(Uri url, IProgress<UrlLoadStep> progress, CancellationToken token)
     {
         if (PostId(url) is not { } id)
         {
@@ -59,7 +60,12 @@ internal static partial class XPostResolver
 
         using var post = await FetchAsync(id, token);
         var root = post.RootElement;
-        if (root.ValueKind != JsonValueKind.Object || Text(root, "__typename") == "TweetTombstone" || !root.TryGetProperty("id_str", out _))
+        if (IsTombstone(root))
+        {
+            throw new XPostRefusedException(Strings.CompXPostSignedInOnly);
+        }
+
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("id_str", out _))
         {
             throw new UrlLoadException(Strings.CompXPostNotFound);
         }
@@ -73,8 +79,22 @@ internal static partial class XPostResolver
         bool hasAuthor = root.TryGetProperty("user", out var author) && author.ValueKind == JsonValueKind.Object;
         string stem = StemOf(hasAuthor ? Text(author, "name") : null, hasAuthor ? Text(author, "screen_name") : null, Text(root, "text"), id);
         string path = UrlDownloads.PathOf(stem, Extension(media));
-        return File.Exists(path) ? path : await Downloader.DownloadAsync(media, path, progress, token);
+        string file = File.Exists(path) ? path : await Downloader.DownloadAsync(media, path, progress, token);
+        return new UrlLoadResult(file, RatingOf(root));
     }
+
+    /// <summary>
+    /// The endpoint's answer for a post it shows to signed-in accounts only — sensitive content: a
+    /// <c>TweetTombstone</c>, its reason never given.
+    /// </summary>
+    public static bool IsTombstone(JsonElement answer) =>
+        answer.ValueKind == JsonValueKind.Object && Text(answer, "__typename") == "TweetTombstone";
+
+    /// <summary>The post's rating: sensitive when its <c>possibly_sensitive</c> is true, else none said.</summary>
+    public static ContentRating? RatingOf(JsonElement post) =>
+        post.ValueKind == JsonValueKind.Object && post.TryGetProperty("possibly_sensitive", out var sensitive) && sensitive.ValueKind == JsonValueKind.True
+            ? ContentRating.SensitiveContent
+            : null;
 
     /// <summary>
     /// The downloaded file's stem: <c>&lt;author&gt; - &lt;start of the text&gt; [&lt;id&gt;]</c> — the author's display name,

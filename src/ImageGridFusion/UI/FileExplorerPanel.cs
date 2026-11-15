@@ -520,6 +520,7 @@ internal sealed partial class FileExplorerPanel : Panel
         this._urlZone.DragRequested += (_, path) => this.StartUrlDrag(path);
         this._urlZone.FileActionRequested += async (_, request) => await this.RunUrlFileActionAsync(request.Path, request.Action);
         this._urlZone.ComponentsRequested += (_, need) => this.ComponentsRequested?.Invoke(this, need);
+        this._urlZone.SignInRequested += (_, request) => this.XSignInRequested?.Invoke(this, request);
         _grid.MoreRequested += (_, _) => LoadMore();
         _grid.UpRequested += (_, _) => GoUp();
         this._grid.RenameRequested += (_, row) => this.RenameGroup(row);
@@ -948,6 +949,12 @@ internal sealed partial class FileExplorerPanel : Panel
 
     /// <summary>A feature of the panel needs components it lacks — the URL zone's yt-dlp: the Component updates window to open on them.</summary>
     public event EventHandler<ComponentNeed>? ComponentsRequested;
+
+    /// <summary>
+    /// The URL zone offers to sign in to X: the sign-in window to open, modal, the request told whether an account is
+    /// signed in once it closes (workfiles/20261114-x-account-login.md § Resolution Chain).
+    /// </summary>
+    public event EventHandler<XSignInRequest>? XSignInRequested;
 
     /// <summary>
     /// Before the engines' files are swapped: the content passes stopped — a pass running closes its sessions — and the

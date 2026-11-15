@@ -341,6 +341,11 @@ internal static class UiIcons
     public static readonly UiIcon ApiKey = UiIcon.Emoji("\U0001F511");
     public static readonly UiIcon ContentRating = UiIcon.Emoji("\U0001F51E");
 
+    // The X account (workfiles/20261114-x-account-login.md § ⚙ Menu): its submenu, signing in, signing out.
+    public static readonly UiIcon XAccount = UiIcon.Emoji("\U0001F464");
+    public static readonly UiIcon XSignIn = UiIcon.Emoji("\U0001F510");
+    public static readonly UiIcon XSignOut = UiIcon.Emoji("\U0001F6AA");
+
     // The drop-downs' entries.
     public static readonly UiIcon Favorites = UiIcon.Emoji("❤️");
     public static readonly UiIcon Date = UiIcon.Emoji("\U0001F4C5");
