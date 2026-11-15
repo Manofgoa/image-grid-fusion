@@ -629,7 +629,7 @@ internal sealed partial class GridPreview : Control
     {
         if (this.SelectedLayer is { } layer)
         {
-            var frame = layer.FrameAt(this._player.MotionTime(null));
+            var frame = layer.FrameAt(this._player.MotionTime(layer.Image));
             var box = layer.Place.BoxSize(frame.Size, CanvasSizer.Smallest(this.CanvasRatio));
             return CellCopy.Render(frame, box, layer.Place.Angle) is { } bitmap ? (bitmap, layer.Image) : null;
         }
@@ -2442,7 +2442,7 @@ internal sealed partial class GridPreview : Control
         {
             if (this.SelectedLayer is { } layer && this.SelectedLayerCell is { } box)
             {
-                return Compositor.AutomaticBackground(layer.FrameAt(this._player.MotionTime(null)), box);
+                return Compositor.AutomaticBackground(layer.FrameAt(this._player.MotionTime(layer.Image)), box);
             }
 
             var cells = CellBounds();

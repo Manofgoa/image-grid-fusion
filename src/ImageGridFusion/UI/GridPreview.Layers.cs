@@ -436,7 +436,7 @@ internal sealed partial class GridPreview
         {
             var canvas = this.CanvasBounds();
             return this.SelectedLayer is { } layer && !canvas.IsEmpty
-                ? Compositor.LayerCell(new LayerFrame(layer.FrameAt(this._player.MotionTime(null)), layer.Place), canvas.Size)
+                ? Compositor.LayerCell(new LayerFrame(layer.FrameAt(this._player.MotionTime(layer.Image)), layer.Place), canvas.Size)
                 : null;
         }
     }
@@ -1107,7 +1107,7 @@ internal sealed partial class GridPreview
     {
         if (this.ShownLayers is { } layers)
         {
-            Compositor.DrawLayers(g, [.. layers.Items.Select(l => new LayerFrame(l.FrameAt(this._player.MotionTime(null)), l.Place))], canvas, fast);
+            Compositor.DrawLayers(g, [.. layers.Items.Select(l => new LayerFrame(l.FrameAt(this._player.MotionTime(l.Image)), l.Place))], canvas, fast);
         }
     }
 

@@ -105,6 +105,10 @@ internal sealed partial class MainForm
     private SurfaceDeck CaptureDeck() => new([.. this._surfaces], this._activeSurface, this._surfacesOn, this._activeDuration);
 
     /// <summary>The live grid as a surface: its cells, layout, own layers and per-surface effects, its duration.</summary>
+    /// <remarks>
+    /// Its grid length is read now, with the live looks: a surface put aside keeps it, its images possibly shared with
+    /// another surface showing other looks.
+    /// </remarks>
     private SurfaceState CaptureActiveSurface() => new(
         [.. this._preview.Images.Select(i => new CellState(i, i.Look))],
         this._preview.ActiveLayout,
@@ -118,7 +122,18 @@ internal sealed partial class MainForm
         this._layersOn,
         this._gridBackground,
         this._gridBackgroundOn,
-        this._activeDuration);
+        this._activeDuration,
+        this.ActiveGridLength);
+
+    /// <summary>The live grid's loop, the multi-surface layers left out: what the active surface's Auto duration takes.</summary>
+    private TimeSpan ActiveGridLength
+    {
+        get
+        {
+            var shared = this._preview.Layers.OnEverySurface.Select(l => l.Image).ToHashSet();
+            return Animation.GridLength(this._preview.Images, this.ActiveCascade, this.ActiveBesideCells.Where(i => !shared.Contains(i)));
+        }
+    }
 
     /// <summary>Whether a surface waiting holds <paramref name="image"/>: it is not let go while one does.</summary>
     private bool SurfacesHold(SourceImage image) => this._surfaces.Any(s => s is not null && s.Images.Contains(image));
@@ -193,8 +208,7 @@ internal sealed partial class MainForm
                 return null;
             }
 
-            var shared = this._preview.Layers.OnEverySurface.Select(l => l.Image).ToHashSet();
-            var active = this._activeDuration.Resolve(Animation.GridLength(this._preview.Images, this.ActiveCascade, this.ActiveBesideCells.Where(i => !shared.Contains(i))));
+            var active = this._activeDuration.Resolve(this.ActiveGridLength);
             return new SurfaceSchedule(this._surfaces.Select((s, i) => i == this._activeSurface ? active : s!.Length));
         }
     }
@@ -261,7 +275,9 @@ internal sealed partial class MainForm
     /// <summary>The sequence playing has reached surface <paramref name="index"/>: it becomes the active one, the clock going on.</summary>
     private void FollowSurface(int index)
     {
-        if (this._playsSequence && this._surfacesOn && !this._switchingSurface)
+        // Never under a gesture, a button held, a color dialog or an edit view: the next tick of the player asks again.
+        if (this._playsSequence && this._surfacesOn && !this._switchingSurface
+            && !this._preview.InGesture && MouseButtons == MouseButtons.None && !this._preview.EditingLayer)
         {
             this.SwitchSurface(index, followingClock: true);
         }
@@ -442,6 +458,19 @@ internal sealed partial class MainForm
 
         var layer = this._preview.Layers.Items[index];
         this.TurnLayersOn();
+
+        // One layer: a surface waiting that holds it among its own — a duplicated one — lets it go to the shared one.
+        if (onEverySurface)
+        {
+            for (int i = 0; i < this._surfaces.Count; i++)
+            {
+                if (this._surfaces[i] is { } surface && surface.Layers.IndexOf(layer.Image) is var at and >= 0)
+                {
+                    this._surfaces[i] = surface.WithLayers(surface.Layers.Without(at));
+                }
+            }
+        }
+
         this._preview.SetLayers(this._preview.Layers.With(index, layer with { OnEverySurface = onEverySurface }));
         this.ApplySurfaces();
     }
@@ -453,7 +482,7 @@ internal sealed partial class MainForm
     private void ShowSurfaceOptions()
     {
         var schedule = this.ActiveSchedule ?? new SurfaceSchedule(this._surfaces.Select((s, i) => i == this._activeSurface
-            ? this._activeDuration.Resolve(Animation.GridLength(this._preview.Images, this.ActiveCascade, this.ActiveBesideCells))
+            ? this._activeDuration.Resolve(this.ActiveGridLength)
             : s!.Length));
         while (this._surfaceStrip.Controls.Count > this._surfaces.Count)
         {

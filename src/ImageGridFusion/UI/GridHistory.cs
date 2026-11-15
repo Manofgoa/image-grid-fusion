@@ -48,8 +48,12 @@ internal sealed class SurfaceState(
     bool layersOn,
     GridBackground gridBackground,
     bool gridBackgroundOn,
-    SurfaceDuration duration) : IEquatable<SurfaceState>
+    SurfaceDuration duration,
+    TimeSpan? gridLength = null) : IEquatable<SurfaceState>
 {
+    // Its grid's loop as read when it was put aside, with its own looks: its images may be shared with another surface.
+    private readonly TimeSpan? _gridLength = gridLength;
+
     public IReadOnlyList<CellState> Cells { get; } = cells;
 
     public GridLayout? Layout { get; } = layout;
@@ -83,7 +87,11 @@ internal sealed class SurfaceState(
 
     /// <summary>The same surface, its duration replaced.</summary>
     public SurfaceState WithDuration(SurfaceDuration duration) => new(
-        this.Cells, this.Layout, this.Borders, this.BordersOn, this.Seams, this.SeamsOn, this.Cascade, this.CascadeOn, this.Layers, this.LayersOn, this.GridBackground, this.GridBackgroundOn, duration);
+        this.Cells, this.Layout, this.Borders, this.BordersOn, this.Seams, this.SeamsOn, this.Cascade, this.CascadeOn, this.Layers, this.LayersOn, this.GridBackground, this.GridBackgroundOn, duration, this._gridLength);
+
+    /// <summary>The same surface, its own layers replaced: its grid length read again from its images.</summary>
+    public SurfaceState WithLayers(GridLayers layers) => new(
+        this.Cells, this.Layout, this.Borders, this.BordersOn, this.Seams, this.SeamsOn, this.Cascade, this.CascadeOn, layers, this.LayersOn, this.GridBackground, this.GridBackgroundOn, this.Duration);
 
     /// <summary>Every image it holds: its cells', its own layers', its Grid background's image, kept while it is off too.</summary>
     public IEnumerable<SourceImage> Images
@@ -125,7 +133,8 @@ internal sealed class SurfaceState(
     /// Its grid's loop — its longest playing content, its whole cell cascade while its Cascade is on, its layers' and
     /// background image's loops beside them —: what its Auto duration takes (§ Surface Duration).
     /// </summary>
-    public TimeSpan GridLength => Animation.GridLength(this.Cells.Select(c => c.Image), this.CascadeOn ? this.Cascade : null, this.PlayedBesideCells);
+    /// <remarks>As read when it was put aside, with its own looks, else from its images.</remarks>
+    public TimeSpan GridLength => this._gridLength ?? Animation.GridLength(this.Cells.Select(c => c.Image), this.CascadeOn ? this.Cascade : null, this.PlayedBesideCells);
 
     /// <summary>What it lasts in the surface cascade.</summary>
     public TimeSpan Length => this.Duration.Resolve(this.GridLength);
@@ -210,7 +219,10 @@ internal sealed class GridState(IReadOnlyList<CellState> cells, GridLayout? layo
         }
 
         // The surfaces whichever is active, and the multi-surface layers carried from one to the other.
-        return this.SharedLayers.SequenceEqual(other.SharedLayers) && this.AllSurfaces.SequenceEqual(other.AllSurfaces);
+        // On the same surface, the layers' whole order too: an own layer and a multi-surface one swapped is a step.
+        return this.SharedLayers.SequenceEqual(other.SharedLayers)
+            && (this.Deck.Active != other.Deck.Active || this.Global.Layers.SameAs(other.Global.Layers))
+            && this.AllSurfaces.SequenceEqual(other.AllSurfaces);
     }
 
     public override bool Equals(object? obj) => this.Equals(obj as GridState);
