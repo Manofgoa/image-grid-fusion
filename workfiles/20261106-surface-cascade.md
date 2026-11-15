@@ -325,8 +325,8 @@ What the run decided on its own, the user away (the domain sections above descri
 - **Leaving the sequence**: a click on a surface's button, Add, Duplicate, Delete, a move, the checkbox, or an image
   arriving or leaving — not any edit: a zoom or an effect changed while the sequence plays edits the surface shown.
 - **Duplicate shares the images** of the active surface (each surface its own looks), rather than loading copies.
-- **The multi-surface layers** are drawn over each surface's own layers, where that surface's Layers are on; in the
-  preview an Animations motion on one is drawn at the surface's time (the export draws it at the grid's time).
+- **The multi-surface layers** are drawn over each surface's own layers, where that surface's Layers are on: an own
+  layer raised above a multi-surface one keeps that order on its surface until another surface is made the active one.
 - **With one surface and the effect on**, the export is a video of that surface's duration — 3 s for stills.
 - **The cut-outs and enlargements** are waited for on the active surface only.
 - **Test Impact**: the canvas and the windowed voice tests were not written — they need `GridExport`'s private sizing
@@ -335,14 +335,35 @@ What the run decided on its own, the user away (the domain sections above descri
   history names a surfaces change *Surfaces*; icons 🗂️ ➕ 📋 🗑️ ◀️ ▶️.
 - **Review**: a Fable 5.1 subagent read the diff cold for defects; what it found is in Iteration 8.
 
+### Iteration 8 — 2026-11-15 — 🧭 Implementation choices — review fixes
+
+The cold review (Fable 5.1) found six defects; five fixed in the run, the rest kept as known limits:
+
+- **Fixed** — the sequence never switches the surface under a gesture, a button held, a color dialog or an edit view
+  (`MainForm.FollowSurface`): the player's next tick asks again.
+- **Fixed** — a waiting surface keeps the grid length read when it was put aside, with its own looks
+  (`SurfaceState` `gridLength`, `MainForm.ActiveGridLength`): a duplicated surface's shared images showing the other
+  surface's trim or speed no longer change its span, in the preview nor in the export.
+- **Fixed** — the multi-surface layers' Animations motions are drawn on the grid's clock in the preview too
+  (`AnimationPlayer.MotionTime(layer.Image)`), as in the export — the cached grid drawn by `Compositor.Draw` aside,
+  which takes one time for all.
+- **Fixed** — a layer checked *On every surface* leaves the waiting surfaces' own layers holding the same content (a
+  duplicated surface's): one layer, never two.
+- **Fixed** — on the same surface, an own layer and a multi-surface one swapped is a step (`GridState.Equals` compares
+  the layers' whole order while the active surface is the same).
+- **Known limit** — the cut-outs and enlargements of a surface other than the active one are not waited for: a
+  duplicated surface whose shared image has another Cutout or Upscale setting may be exported uncut.
+- **Known limit** — in the Free format, the ratio is computed from the active surface (`OutputFormats.FreeRatio`):
+  the exported canvas follows whichever surface is active at export.
+
 ---
 
 ## Implementation Log
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | 6 | 2026-11-15 | Model, preview, export, Surfaces tab — four commits on `feature/surface-cascade` |
-| Unit tests | 6 | 2026-11-15 | `SurfaceScheduleTests` (11), `GridStateSurfacesTests` (6): 17 green; two rows of Test Impact not written (Iteration 7) |
+| Code | 6, 8 | 2026-11-15 | Model, preview, export, Surfaces tab — four commits on `feature/surface-cascade`; the review's fixes |
+| Unit tests | 6, 8 | 2026-11-15 | `SurfaceScheduleTests` (11), `GridStateSurfacesTests` (8): 19 green; two rows of Test Impact not written (Iteration 7) |
 | README | 6 | 2026-11-15 | § Surfaces and the Global tabs list, EN + FR |
 | GLOSSARY | 6 | 2026-11-15 | Surface, Surfaces, Active surface, Surface duration, Multi-surface layer; the Global effect row — EN + FR |
 | RULES.md | 6 | 2026-11-15 | § Video Length › Surface Cascade |
