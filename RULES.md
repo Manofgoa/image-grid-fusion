@@ -889,6 +889,36 @@ of playing at once (origin: `workfiles/20261008-video-cascade.md`), one definiti
   (`GridExport.Job.ContentTime`) and its sound (`MixedSound.TurnAt` / `Cycle`) all read the schedule. A
   new consumer of a content's time reads it there too.
 
+### Surface Cascade
+
+While the Surfaces global effect is on, several **surfaces** — each a whole grid: its layout, cells, layers, Borders,
+Seams, cell Cascade and Grid background — play **one after the other** (origin: `workfiles/20261106-surface-cascade.md`),
+the format, the Soundtrack, the Fade and the range shared:
+
+- **The active surface is the live grid**; the others wait as `SurfaceState`s in `MainForm._surfaces`, the active one's
+  slot `null`. A new piece of per-surface state joins `SurfaceState`, `MainForm.CaptureActiveSurface`, `ApplySurface` and
+  `GridState.ActiveSurface`; a shared one stays out of them.
+- **Switching surfaces is no step** of the undo history: `GridState.Equals` compares every surface whichever is active
+  (`AllSurfaces`), the multi-surface layers apart (`SharedLayers`), and `GridState.Images` holds every surface's images.
+  An image leaving the live grid goes through `MainForm.ReleaseLeavingImage`, which keeps it while a surface holds it —
+  a duplicated surface shares its images, each surface keeping its own looks.
+- **One schedule**, `Composition/SurfaceSchedule`: each surface's `SurfaceDuration` — Auto, its own grid length
+  (`SurfaceState.GridLength`, its cell cascade included, the soundtrack and the multi-surface layers left out), 3 s for
+  stills; or fixed —, the grid time mapped to a surface and the time inside it, the sequence starting over past its end.
+  With the effect on, its total is the grid length the natural length is computed from (`MainForm.ActiveSchedule`,
+  `NaturalVideoLength`, `VideoLengthNow`): the range stands on the whole sequence.
+- **The preview** plays a `SurfacePlan` (`AnimationPlayer.SetSurfaces`): the active surface looping alone on its span, or
+  the sequence — Play, a click on the timeline —, the player raising `SurfaceReached` so the window makes the surface the
+  clock reaches the active one. A surface's contents are timed from its start (`AnimationPlayer.SurfaceOrigin`), the
+  motions drawn at `MotionTime`; a multi-surface layer's content on the grid's clock. A new reader of a content's time
+  in the preview reads them there.
+- **The export** (`GridExport.RenderSequence`): one `Job` per surface, captured with each image's look in that surface; a
+  surface's readers open during its span only; one canvas, the largest surface's; a surface's sounds windowed on its span
+  (`MixedSound.WindowStart` / `WindowLength` / `WindowPeriod`), starting over at each, the soundtrack across all. A PNG
+  gives the active surface.
+- **Layer.OnEverySurface**: one layer carried from surface to surface over its own layers (`GridLayers.Own`,
+  `GridLayers.Joined`), shown where the surface's Layers are on.
+
 ### Played Part
 
 What a content plays has **one definition** too (origin: `workfiles/20261008-video-trim.md`): the
