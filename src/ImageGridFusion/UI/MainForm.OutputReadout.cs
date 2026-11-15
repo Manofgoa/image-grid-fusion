@@ -116,7 +116,7 @@ internal sealed partial class MainForm
         }
 
         var size = Animation.EvenSize(canvas);
-        var length = Animation.VideoLength(this._preview.Images, this.ActiveSoundtrack, this.ActiveCascade, this.ActiveBesideCells, this._range);
+        var length = this.VideoLengthNow;
         if (length <= TimeSpan.Zero)
         {
             return null;

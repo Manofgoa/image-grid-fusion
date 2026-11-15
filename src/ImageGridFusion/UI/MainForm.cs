@@ -558,7 +558,7 @@ internal sealed partial class MainForm : Form
         _startupFiles = args;
         this._savesWindowSize = savesWindowSize;
         this._history = new GridHistory(this.CaptureState, () => this._preview.InGesture);
-        this._preview.ReleaseImage = this._history.Release;
+        this._preview.ReleaseImage = this.ReleaseLeavingImage;
         this._colorDialog = new SharedColorDialog(message => this.ShowStatus(Texts.Format(Strings.MainCustomColorsNotSaved, message), error: true));
         this.WriteMaxZoom();
 
@@ -740,6 +740,7 @@ internal sealed partial class MainForm : Form
         this.BuildGridBackgroundOptions();
         this._globalOptions[GlobalEffect.Cascade].Controls.AddRange([this._cascadePause, this._cascadePauseLabel]);
         this.BuildLayerOptions();
+        this.BuildSurfaceOptions();
         foreach (var lines in this._options.Values.Concat(this._globalOptions.Values).OfType<FeatureLinesPanel>())
         {
             lines.PreferredHeightChanged += (_, _) => this.FitEffectRows();
@@ -812,6 +813,7 @@ internal sealed partial class MainForm : Form
         this._timeline.SeekStarted += (_, _) => this._preview.HoldPlayback();
         this._timeline.Seeking += (_, time) =>
         {
+            this.EnterSequence();
             this._preview.SeekPlayback(time, scrub: true);
             this.RefreshTransportPosition();
         };
@@ -1593,7 +1595,9 @@ internal sealed partial class MainForm : Form
         this._globalTabs.SetIcon(GlobalEffect.GridBackground, UiIcons.GridBackground.Copy(size));
         this._globalTabs.SetIcon(GlobalEffect.Cascade, UiIcons.Cascade.Copy(size));
         this._globalTabs.SetIcon(GlobalEffect.Layers, UiIcons.Layers.Copy(size));
+        this._globalTabs.SetIcon(GlobalEffect.Surfaces, UiIcons.Surfaces.Copy(size));
         this.UpdateLayerIcons(size);
+        this.UpdateSurfaceIcons(size);
         _resetButton.Image = UiIcons.Reset.Copy(size);
         _effectResetButton.Image = UiIcons.Reset.Copy(size);
         _globalResetButton.Image = UiIcons.Reset.Copy(size);
@@ -2400,7 +2404,8 @@ internal sealed partial class MainForm : Form
             this._gridBackgroundOn,
             this._range,
             this._keepRangeOn),
-        this._explorer.PeopleState);
+        this._explorer.PeopleState,
+        this.CaptureDeck());
 
     /// <summary>
     /// Ctrl+Z (<paramref name="undo"/>) or Ctrl+Y / Ctrl+Shift+Z: the grid one step back or forward, the
@@ -2452,6 +2457,7 @@ internal sealed partial class MainForm : Form
     private void RestoreStateAs(GridState from, GridState to)
     {
         var global = to.Global;
+        this.RestoreDeck(to.Deck);
         this._range = global.Range;
         this._keepRangeOn = global.KeepRange;
         this._soundtrack = global.Soundtrack;
@@ -2473,7 +2479,8 @@ internal sealed partial class MainForm : Form
         this._preview.Soundtrack = this.ActiveSoundtrack;
         this._preview.Fade = this.ActiveFade;
         this._preview.Cascade = this.ActiveCascade;
-        this._preview.Restore(to.Cells, to.Layout, to.Format, to.Custom, RestoredSelection(from, to, this._preview.SelectedImage));
+        this._preview.Surfaces = this.CurrentPlan;
+        this._preview.Restore(to.Cells, to.Layout, to.Format, to.Custom, RestoredSelection(from.SurfaceAt(to.Deck.Active).Cells, to, this._preview.SelectedImage));
 
         // After the format, which tells whether the Twitter corners apply.
         this._preview.Borders = this.ActiveBorders;
@@ -2506,15 +2513,15 @@ internal sealed partial class MainForm : Form
     /// exactly one — none if it ends up empty —, else the cell of <paramref name="selected"/> as it is,
     /// none if that cell ends up empty.
     /// </summary>
-    private static int RestoredSelection(GridState from, GridState to, SourceImage? selected)
+    private static int RestoredSelection(IReadOnlyList<CellState> from, GridState to, SourceImage? selected)
     {
-        int count = Math.Max(from.Cells.Count, to.Cells.Count);
+        int count = Math.Max(from.Count, to.Cells.Count);
         var touched = Enumerable.Range(0, count)
-            .Where(i => i >= from.Cells.Count || i >= to.Cells.Count || from.Cells[i] != to.Cells[i])
+            .Where(i => i >= from.Count || i >= to.Cells.Count || from[i] != to.Cells[i])
             .ToList();
         int cell = touched.Count == 1 ? touched[0]
             : selected is null ? -1
-            : from.Cells.ToList().FindIndex(c => c.Image == selected);
+            : from.ToList().FindIndex(c => c.Image == selected);
         return cell < to.Cells.Count ? cell : -1;
     }
 
@@ -2538,7 +2545,8 @@ internal sealed partial class MainForm : Form
         bool format = !FormatInitial;
         bool range = !this.RangeInitial;
         bool soundtrackInitial = SoundtrackInitial;
-        if (count == 0 && soundtrackInitial && !borders && !fade && !seams && !gridBackground && !cascade && !layersSet && !format && !range)
+        int surfaces = this._surfaces.Count;
+        if (count == 0 && soundtrackInitial && !borders && !fade && !seams && !gridBackground && !cascade && !layersSet && !format && !range && this.SurfacesInitial)
         {
             return;
         }
@@ -2560,6 +2568,11 @@ internal sealed partial class MainForm : Form
         if (layers > 0)
         {
             removed.Add(Texts.Format(layers == 1 ? Strings.MainLayerCountOne : Strings.MainLayerCountMany, layers));
+        }
+
+        if (surfaces > 1)
+        {
+            removed.Add(Texts.Format(Strings.MainSurfaceCountMany, surfaces - 1));
         }
 
         // What was only set, not removed: a soundtrack level without a file, the borders, the fade, the format.
@@ -2930,12 +2943,17 @@ internal sealed partial class MainForm : Form
         var soundtrack = ActiveSoundtrack;
         var natural = this.NaturalVideoLength;
         this.FollowLoop(natural);
-        var length = !this.HasContent ? TimeSpan.Zero : Animation.VideoLength(images, soundtrack, this.ActiveCascade, this.ActiveBesideCells, this._range);
+        var length = this.VideoLengthNow;
         var start = Animation.VideoStart(natural, this._range);
+        var schedule = this.ActiveSchedule;
         _lengthReadout.Text = length > TimeSpan.Zero ? $"⏱ {Seconds(length)}" : "⏱ —";
         // As wide as a length under 1000 s: the digits change without moving the gear.
         _lengthReadout.MinimumSize = new Size(TextRenderer.MeasureText("⏱ 000.0 s", _lengthReadout.Font).Width, 0);
         string detail = LengthDetail(images, soundtrack, natural, this.ActiveCascade);
+        if (schedule is not null)
+        {
+            detail = this.SurfacesDetail(schedule, natural) + Environment.NewLine + detail;
+        }
         if (length > TimeSpan.Zero && this._range is not null)
         {
             detail = Texts.Format(Strings.MainLengthRange, Seconds(start), Seconds(start + length), Seconds(natural)) + Environment.NewLine + detail;
@@ -2950,7 +2968,7 @@ internal sealed partial class MainForm : Form
         this._timeline.Loop = natural;
         this._timeline.RangeStart = start;
         this._timeline.RangeEnd = start + length;
-        this._timeline.Marks = CascadeMarks(images, this.ActiveCascade, extent);
+        this._timeline.Marks = schedule is not null ? this.SurfaceMarks(schedule, extent) : CascadeMarks(images, this.ActiveCascade, extent);
         this._timeline.Enabled = length > TimeSpan.Zero && !this.IsExporting;
         this.ShowRangeControls(start, length);
         this.ShowRangeGap(natural, length);
@@ -2961,8 +2979,17 @@ internal sealed partial class MainForm : Form
     /// What the video lasts without a range — the grid's loop, else the soundtrack's part over stills —, zero for a
     /// still: the loop the range is set on (workfiles/20261106-video-range.md § State).
     /// </summary>
+    /// <remarks>With the surface cascade on, the whole sequence (workfiles/20261106-surface-cascade.md § With the Video Range).</remarks>
     private TimeSpan NaturalVideoLength =>
-        !this.HasContent ? TimeSpan.Zero : Animation.VideoLength(this._preview.Images, this.ActiveSoundtrack, this.ActiveCascade, this.ActiveBesideCells);
+        !this.HasContent ? TimeSpan.Zero
+        : this.ActiveSchedule is { } schedule ? Animation.NaturalLength(schedule.Total, this.ActiveSoundtrack)
+        : Animation.VideoLength(this._preview.Images, this.ActiveSoundtrack, this.ActiveCascade, this.ActiveBesideCells);
+
+    /// <summary>What the video lasts as the grid stands — the range's, else the natural length —, zero for a still.</summary>
+    private TimeSpan VideoLengthNow =>
+        !this.HasContent ? TimeSpan.Zero
+        : this.ActiveSchedule is { } schedule ? Animation.VideoLength(schedule.Total, this.ActiveSoundtrack, this._range)
+        : Animation.VideoLength(this._preview.Images, this.ActiveSoundtrack, this.ActiveCascade, this.ActiveBesideCells, this._range);
 
     /// <summary>The range set, or the whole loop: what a handle or a field moves from.</summary>
     private VideoRange CurrentRange => this._range ?? VideoRange.Whole(this.NaturalVideoLength);
@@ -2972,7 +2999,8 @@ internal sealed partial class MainForm : Form
     /// keeps the range it holds (Iteration 15).</summary>
     private void FollowLoop(TimeSpan natural)
     {
-        if (natural != this._rangeLoop)
+        // Another surface being put in place, the loop read meanwhile is half the old surface's, half the new one's.
+        if (natural != this._rangeLoop && !this._switchingSurface)
         {
             if (!this._restoringState && this._range is not null)
             {
@@ -3008,6 +3036,7 @@ internal sealed partial class MainForm : Form
     /// <summary>A range handle dragged to <paramref name="time"/>: the range follows, the grid shown where the handle stands.</summary>
     private void MoveRangeHandle(TimelineHandle handle, TimeSpan time)
     {
+        this.EnterSequence();
         var range = handle == TimelineHandle.Start ? this.CurrentRange.WithStart(time) : this.CurrentRange.WithEnd(time);
         this.SetRange(range);
         this._preview.SeekPlayback(handle == TimelineHandle.Start ? range.Start : range.End - TimeSpan.FromTicks(1), scrub: true);
@@ -3079,7 +3108,16 @@ internal sealed partial class MainForm : Form
     }
 
     /// <summary>Pauses the grid, or plays it again, from the transport's button or Space.</summary>
-    private void TogglePlayback() => this._preview.PlaybackPaused = !this._preview.PlaybackPaused;
+    /// <remarks>Play with several surfaces plays the sequence (workfiles/20261106-surface-cascade.md § Activation and Preview).</remarks>
+    private void TogglePlayback()
+    {
+        if (this._preview.PlaybackPaused)
+        {
+            this.EnterSequence();
+        }
+
+        this._preview.PlaybackPaused = !this._preview.PlaybackPaused;
+    }
 
     /// <summary>The Play / Pause button shows what a click does, enabled with the timeline; the thumb and the grid's time follow.</summary>
     private void RefreshTransport()
@@ -3400,7 +3438,7 @@ internal sealed partial class MainForm : Form
     /// Whether the grid gives an image: cells, or layers alone over a transparent canvas
     /// (workfiles/20261029-layers.md, Iteration 12).
     /// </summary>
-    private bool HasContent => this._preview.Images.Count > 0 || this.ActiveLayers is not null || this.ActiveBackgroundImage is not null;
+    private bool HasContent => this._preview.Images.Count > 0 || this.ActiveLayers is not null || this.ActiveBackgroundImage is not null || this.SurfacesHaveContent;
 
     /// <summary>The soundtrack mixed into the preview and the MP4 export; <c>null</c> while off.</summary>
     private Soundtrack? ActiveSoundtrack => _soundtrackOn ? _soundtrack : null;
@@ -3608,7 +3646,8 @@ internal sealed partial class MainForm : Form
         this._preview.Images.Any(CascadeSchedule.TakesPart) ? null : Strings.MainCascadeUnavailable;
 
     /// <summary>A video to export: content that plays, or a soundtrack over stills.</summary>
-    private bool ProducesVideo => HasAnimation || ActiveSoundtrack is not null;
+    /// <remarks>With the surface cascade on, the sequence of surfaces: a video, its stills lasting their duration.</remarks>
+    private bool ProducesVideo => HasAnimation || ActiveSoundtrack is not null || (this._surfacesOn && this.HasContent);
 
     /// <summary>What Copy and Save produce without a format picked from their menu: an MP4 video while a content plays or a soundtrack is on, else a PNG (null).</summary>
     private GridExport.Format? AdaptedFormat => ProducesVideo ? GridExport.Format.Mp4 : null;
@@ -3707,6 +3746,13 @@ internal sealed partial class MainForm : Form
         }
 
         await this.WaitForCutoutsAsync();
+
+        // With the surface cascade on, the surfaces one after the other (workfiles/20261106-surface-cascade.md § Export).
+        if (this._surfacesOn)
+        {
+            return await this.ExportSequenceAsync(path, format);
+        }
+
         // The stills are copied here, on the UI thread: a copy failing for want of memory fails like the export.
         GridExport.Job job;
         try
@@ -4219,6 +4265,7 @@ internal sealed partial class MainForm : Form
         GlobalEffect.GridBackground => Strings.MainGlobalGridBackground,
         GlobalEffect.Cascade => Strings.MainGlobalCascade,
         GlobalEffect.Layers => Strings.MainGlobalLayers,
+        GlobalEffect.Surfaces => Strings.MainGlobalSurfaces,
         _ => effect.ToString(),
     };
 
@@ -5342,6 +5389,9 @@ internal sealed partial class MainForm : Form
             case GlobalEffect.Layers:
                 this.ToggleLayers();
                 break;
+            case GlobalEffect.Surfaces:
+                this.ToggleSurfaces();
+                break;
             default:
                 // The Format's tab has no checkbox.
                 break;
@@ -5445,6 +5495,12 @@ internal sealed partial class MainForm : Form
             this._layersOn = false;
             this._preview.SetLayers(GridLayers.Initial, -1);
             this._preview.LayersShown = false;
+        }
+
+        // One surface left, the active one, the effect off (workfiles/20261106-surface-cascade.md, Q&A 15).
+        if (effect is null or GlobalEffect.Surfaces)
+        {
+            this.ResetSurfaces();
         }
 
         // The video range belongs to no tab: the Global toolbar's Reset and Clear all give the whole loop back.
@@ -5603,9 +5659,10 @@ internal sealed partial class MainForm : Form
         this._globalTabs.SetState(GlobalEffect.GridBackground, this.ActiveGridBackground is not null, unavailable: null);
         this._globalTabs.SetState(GlobalEffect.Cascade, this.ActiveCascade is not null, cascadeUnavailable);
         this._globalTabs.SetState(GlobalEffect.Layers, this._layersOn, unavailable: null);
+        this._globalTabs.SetState(GlobalEffect.Surfaces, this._surfacesOn, unavailable: null);
         _globalTabs.Selected = _selectedGlobalEffect;
         _globalTabs.Enabled = enabled;
-        _globalResetButton.Enabled = enabled && !(SoundtrackInitial && BordersInitial && FadeInitial && this.SeamsInitial && this.GridBackgroundInitial && this.CascadeInitial && this.LayersInitial && FormatInitial && this.RangeInitial);
+        _globalResetButton.Enabled = enabled && !(SoundtrackInitial && BordersInitial && FadeInitial && this.SeamsInitial && this.GridBackgroundInitial && this.CascadeInitial && this.LayersInitial && FormatInitial && this.RangeInitial && this.SurfacesInitial);
 
         // The layers take the mouse only while their tab is selected; never during an export.
         this._preview.LayersActive = this._selectedGlobalEffect == GlobalEffect.Layers && enabled;
@@ -5636,12 +5693,14 @@ internal sealed partial class MainForm : Form
             GlobalEffect.GridBackground => !this.GridBackgroundInitial,
             GlobalEffect.Cascade => !this.CascadeInitial,
             GlobalEffect.Layers => !this.LayersInitial,
+            GlobalEffect.Surfaces => !this.SurfacesInitial,
             GlobalEffect.Format => !FormatInitial,
             _ => false,
         };
         UpdateBorders();
         this.UpdateLayerOptions();
         this.ShowGridBackgroundOptions();
+        this.ShowSurfaceOptions();
 
         // A long name is cut, the whole path in its tooltip; the file is kept while the soundtrack is off.
         const int MaxName = 32;

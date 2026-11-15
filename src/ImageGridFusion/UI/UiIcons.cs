@@ -286,6 +286,14 @@ internal static class UiIcons
     public static readonly UiIcon GridBackground = UiIcon.Emoji("\U0001F304");
     public static readonly UiIcon Cascade = UiIcon.Emoji("⏭️");
     public static readonly UiIcon Layers = UiIcon.Emoji("\U0001F4D1");
+
+    // The Surfaces tab and its buttons (workfiles/20261106-surface-cascade.md § UI).
+    public static readonly UiIcon Surfaces = UiIcon.Emoji("\U0001F5C2️");
+    public static readonly UiIcon AddSurface = UiIcon.Emoji("➕");
+    public static readonly UiIcon DuplicateSurface = UiIcon.Emoji("\U0001F4CB");
+    public static readonly UiIcon DeleteSurface = UiIcon.Emoji("\U0001F5D1️");
+    public static readonly UiIcon SurfaceEarlier = UiIcon.Emoji("◀️");
+    public static readonly UiIcon SurfaceLater = UiIcon.Emoji("▶️");
     public static readonly UiIcon Preset = UiIcon.Emoji("⭐");
     public static readonly UiIcon Reset = UiIcon.Emoji("↩️");
 
