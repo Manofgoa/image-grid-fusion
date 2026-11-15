@@ -93,6 +93,29 @@ public sealed class GridStateSurfacesTests
     }
 
     [TestMethod]
+    public void AWaitingSurfaceKeepsTheLengthReadWhenPutAside()
+    {
+        using var still = new SourceImage(new Bitmap(4, 4), null);
+        var put = new SurfaceState([new CellState(still, still.Look)], null, Borders, false, SeamFade.Initial, false, VideoCascade.Initial, false, GridLayers.Initial, false, GridBackground.Initial, false, SurfaceDuration.Initial, TimeSpan.FromSeconds(7));
+
+        Assert.AreEqual(TimeSpan.FromSeconds(7), put.Length);
+        Assert.AreEqual(SurfaceDuration.StillsLength, Surface(still).Length);
+        Assert.AreEqual(TimeSpan.FromSeconds(7), put.WithDuration(SurfaceDuration.Initial.WithAuto(true)).Length);
+    }
+
+    [TestMethod]
+    public void AnOwnLayerSwappedWithAMultiSurfaceOneIsAStep()
+    {
+        using var own = new SourceImage(new Bitmap(4, 4), null);
+        using var shared = new SourceImage(new Bitmap(4, 4), null);
+        var place = new LayerPlacement(0.5, 0.5, 0.4, 0);
+        var ownLayer = new Layer(own, Layer.DefaultLook, place);
+        var sharedLayer = new Layer(shared, Layer.DefaultLook, place) { OnEverySurface = true };
+
+        Assert.AreNotEqual(Step([Surface()], 0, layers: new GridLayers([ownLayer, sharedLayer])), Step([Surface()], 0, layers: new GridLayers([sharedLayer, ownLayer])));
+    }
+
+    [TestMethod]
     public void MultiSurfaceLayersAreCarriedApart()
     {
         using var own = new SourceImage(new Bitmap(4, 4), null);
