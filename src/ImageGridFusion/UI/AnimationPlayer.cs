@@ -67,6 +67,12 @@ internal sealed class AnimationPlayer : IDisposable
     // The part of the timeline played, looping on it; null for the whole loop (workfiles/20261106-video-range.md).
     private VideoRange? _range;
 
+    // The surface cascade: the surfaces' lengths, the active one and whether the sequence plays; null while it is off
+    // (workfiles/20261106-surface-cascade.md). The multi-surface layers' contents play on the grid's clock, the others
+    // on their surface's.
+    private SurfacePlan? _plan;
+    private IReadOnlyCollection<SourceImage> _shared = [];
+
     public AnimationPlayer()
     {
         _soundtrackTimer.Tick += (_, _) => SyncSoundtrack();
@@ -81,6 +87,12 @@ internal sealed class AnimationPlayer : IDisposable
 
     /// <summary>Raised on the UI thread when the grid is paused, resumes, is held or released, or its time jumps.</summary>
     public event EventHandler? PlaybackChanged;
+
+    /// <summary>
+    /// Raised on the UI thread while the sequence plays, once the grid's time stands in another surface than the active
+    /// one: the window makes it the active surface (workfiles/20261106-surface-cascade.md § Activation and Preview).
+    /// </summary>
+    public event EventHandler<int>? SurfaceReached;
 
     /// <summary>Paused by the user: the clock stands still, the sound is silent, until unpaused.</summary>
     public bool Paused
@@ -103,13 +115,102 @@ internal sealed class AnimationPlayer : IDisposable
     /// What the preview loops on — the video length (RULES.md § Video Length), the Cascade, the soundtrack
     /// and the range included — or zero without one.
     /// </summary>
-    public TimeSpan LoopLength => this._images.Count == 0 && this._layers.Count == 0 ? TimeSpan.Zero : Animation.VideoLength(this._images, this._soundtrack, this._cascade, this._layers, this._range);
+    /// <remarks>
+    /// With the surface cascade on: the sequence — its range included — while it plays, else the active surface's span
+    /// (workfiles/20261106-surface-cascade.md § Activation and Preview).
+    /// </remarks>
+    public TimeSpan LoopLength => this.Schedule is { } schedule
+        ? this._plan!.Sequence ? Animation.VideoLength(schedule.Total, this._soundtrack, this._range) : schedule.Durations[this._plan.Active]
+        : this._images.Count == 0 && this._layers.Count == 0 ? TimeSpan.Zero : Animation.VideoLength(this._images, this._soundtrack, this._cascade, this._layers, this._range);
 
-    /// <summary>The grid's loop without the range: what a range is set on.</summary>
-    public TimeSpan NaturalLength => this._images.Count == 0 && this._layers.Count == 0 ? TimeSpan.Zero : Animation.VideoLength(this._images, this._soundtrack, this._cascade, this._layers);
+    /// <summary>The grid's loop without the range: what a range is set on — the whole sequence with the surface cascade on.</summary>
+    public TimeSpan NaturalLength => this.Schedule is { } schedule
+        ? Animation.NaturalLength(schedule.Total, this._soundtrack)
+        : this._images.Count == 0 && this._layers.Count == 0 ? TimeSpan.Zero : Animation.VideoLength(this._images, this._soundtrack, this._cascade, this._layers);
 
-    /// <summary>Where the loop begins on the grid's timeline: the range's start, else 0.</summary>
-    public TimeSpan LoopStart => Animation.VideoStart(this.NaturalLength, this._range);
+    /// <summary>Where the loop begins on the grid's timeline: the range's start, else 0; the active surface's start while it loops alone.</summary>
+    public TimeSpan LoopStart => this.Schedule is { } schedule && !this._plan!.Sequence
+        ? schedule.StartOf(this._plan.Active)
+        : Animation.VideoStart(this.NaturalLength, this._range);
+
+    /// <summary>
+    /// The surfaces one after the other — the active one's length computed from what it plays now —, <c>null</c> while
+    /// the surface cascade is off.
+    /// </summary>
+    public SurfaceSchedule? Schedule
+    {
+        get
+        {
+            if (this._plan is not { } plan)
+            {
+                return null;
+            }
+
+            var own = this._layers.Where(i => !this._shared.Contains(i));
+            var active = plan.ActiveDuration.Resolve(Animation.GridLength(this._images, this._cascade, own));
+            return new SurfaceSchedule(plan.Lengths.Select((length, i) => i == plan.Active ? active : length ?? SurfaceDuration.StillsLength));
+        }
+    }
+
+    /// <summary>Whether the sequence plays, the active surface following the clock; <c>false</c> while it loops alone or without surfaces.</summary>
+    public bool PlaysSequence => this._plan is { Sequence: true };
+
+    /// <summary>
+    /// Plays the surfaces of <paramref name="plan"/> — the active one alone, or the sequence —, or the grid alone when
+    /// <c>null</c>: a grid standing outside what it loops on goes to its start; else the contents keep their place, counted
+    /// from the active surface's start (workfiles/20261106-surface-cascade.md § Timing and Sound).
+    /// </summary>
+    public void SetSurfaces(SurfacePlan? plan)
+    {
+        if (plan == this._plan)
+        {
+            return;
+        }
+
+        var origin = this.SurfaceOrigin;
+        this._plan = plan;
+        var start = this.LoopStart;
+        var length = this.LoopLength;
+        if (length > TimeSpan.Zero && (this.GridTime < start || this.GridTime >= start + length))
+        {
+            this.Seek(start);
+            return;
+        }
+
+        if (this.SurfaceOrigin != origin)
+        {
+            this.Seek(this.GridTime);
+            return;
+        }
+
+        this.SyncSoundtrack();
+        this.SyncFade();
+        this.PlaybackChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Where the play of the active surface began on the grid's timeline, its contents' time counted from there: the
+    /// start of its span in the lap of the sequence the clock stands in. Zero while the surface cascade is off.
+    /// </summary>
+    private TimeSpan SurfaceOrigin
+    {
+        get
+        {
+            if (this.Schedule is not { } schedule)
+            {
+                return TimeSpan.Zero;
+            }
+
+            var lap = this._plan!.Sequence ? TimeSpan.FromTicks(this.GridTime.Ticks / schedule.Total.Ticks * schedule.Total.Ticks) : TimeSpan.Zero;
+            return lap + schedule.StartOf(this._plan.Active);
+        }
+    }
+
+    /// <summary>The time inside the active surface: what its cells' cascade and motions read.</summary>
+    private TimeSpan LocalTime => this.GridTime - this.SurfaceOrigin;
+
+    /// <summary>Whether <paramref name="image"/> is a multi-surface layer's content, playing on the grid's clock.</summary>
+    private bool IsShared(SourceImage image) => this._shared.Contains(image);
 
     /// <summary>
     /// Where the grid stands on its timeline, within the part it loops on: the time the exported video shows the
@@ -230,11 +331,13 @@ internal sealed class AnimationPlayer : IDisposable
     public void Seek(TimeSpan time)
     {
         this._clock.Set(time < TimeSpan.Zero ? TimeSpan.Zero : time);
+        var origin = this.SurfaceOrigin;
         foreach (var playback in this._playbacks.Values)
         {
             if (playback.PausedAt is null)
             {
-                playback.Offset = -playback.Image.StartTime;
+                // A surface's contents from its start, the multi-surface layers' on the grid's clock.
+                playback.Offset = (this.IsShared(playback.Image) ? TimeSpan.Zero : origin) - playback.Image.StartTime;
             }
 
             playback.Pending = true;
@@ -277,9 +380,14 @@ internal sealed class AnimationPlayer : IDisposable
     /// Plays the animated images not playing yet — the cells' <paramref name="images"/> and the contents of the
     /// <paramref name="layers"/> —, stops the ones gone or shown still, and mixes the sounds of the videos.
     /// </summary>
-    public void Sync(IReadOnlyList<SourceImage> images, IReadOnlyList<SourceImage>? layers = null)
+    /// <remarks>
+    /// The <paramref name="shared"/> contents, the multi-surface layers', play on the grid's clock across the surfaces
+    /// (workfiles/20261106-surface-cascade.md § What a Surface Holds).
+    /// </remarks>
+    public void Sync(IReadOnlyList<SourceImage> images, IReadOnlyList<SourceImage>? layers = null, IReadOnlyCollection<SourceImage>? shared = null)
     {
         this._layers = layers ?? [];
+        this._shared = shared ?? [];
         var all = images.Concat(this._layers).ToList();
         foreach (var (image, playback) in _playbacks.ToList())
         {
@@ -392,6 +500,12 @@ internal sealed class AnimationPlayer : IDisposable
     public TimeSpan GridTime => this._clock.Elapsed;
 
     /// <summary>
+    /// The time the motions of <paramref name="image"/> are drawn at: inside the active surface for its contents, on the
+    /// grid's clock for a multi-surface layer's — the grid's time while the surface cascade is off.
+    /// </summary>
+    public TimeSpan MotionTime(SourceImage? image) => image is not null && this.IsShared(image) ? this.GridTime : this.LocalTime;
+
+    /// <summary>
     /// Share of its loop <paramref name="image"/> has played, from 0 up to 1 excluded, read from the
     /// clock at the moment of the call — the preview's progress line samples it at each paint. A still,
     /// or a frozen image, moved by its Animations effect plays the motion's cycle on the grid's clock.
@@ -404,8 +518,8 @@ internal sealed class AnimationPlayer : IDisposable
             // In the cascade, the line shows the turn being played only.
             if (this.TurnOf(image) is var (schedule, index))
             {
-                return schedule.Plays(index, this.GridTime)
-                    ? Animation.Progress(schedule.Played(index, this.GridTime), image.LoopLength)
+                return schedule.Plays(index, this.LocalTime)
+                    ? Animation.Progress(schedule.Played(index, this.LocalTime), image.LoopLength)
                     : null;
             }
 
@@ -413,7 +527,7 @@ internal sealed class AnimationPlayer : IDisposable
         }
 
         return image.Look.Motion is { } motion && (this._images.Contains(image) || this._layers.Contains(image))
-            ? Animation.Progress(this.GridTime, motion.Cycle)
+            ? Animation.Progress(this.MotionTime(image), motion.Cycle)
             : null;
     }
 
@@ -522,6 +636,12 @@ internal sealed class AnimationPlayer : IDisposable
         {
             this.Seek(start + Animation.LoopTime(this.GridTime - start, loop));
         }
+
+        // The sequence playing, the surface the grid's time stands in becomes the active one.
+        if (this._plan is { Sequence: true } plan && this.Schedule is { } schedule && schedule.IndexAt(this.GridTime) is var index && index != plan.Active)
+        {
+            this.SurfaceReached?.Invoke(this, index);
+        }
     }
 
     /// <summary>A scrub snippet ramps in, holds, then ramps out and stops its sounds.</summary>
@@ -628,6 +748,16 @@ internal sealed class AnimationPlayer : IDisposable
             return;
         }
 
+        // With the surface cascade, the fade of the video's start and end, whichever surface loops (Q&A 13).
+        if (this.Schedule is { } schedule)
+        {
+            var natural = Animation.NaturalLength(schedule.Total, this._soundtrack);
+            var length = Animation.VideoLength(schedule.Total, this._soundtrack, this._range);
+            var begin = Animation.VideoStart(natural, this._range);
+            this._sound.MasterGain = fade.GainAt(Animation.LoopTime(this._clock.Elapsed - begin, length), length);
+            return;
+        }
+
         var loop = this.LoopLength;
         var origin = (Animation.GridLength(_images, this._cascade, this._layers) > TimeSpan.Zero ? TimeSpan.Zero : _soundtrackStart ?? TimeSpan.Zero) + this.LoopStart;
         _sound.MasterGain = fade.GainAt(Animation.LoopTime(_clock.Elapsed - origin, loop), loop);
@@ -645,7 +775,7 @@ internal sealed class AnimationPlayer : IDisposable
         }
 
         return this.TurnOf(playback.Image) is var (schedule, index)
-            ? playback.Image.StartTime + schedule.Played(index, this.GridTime)
+            ? playback.Image.StartTime + schedule.Played(index, this.LocalTime)
             : this._clock.Elapsed - playback.Offset;
     }
 
@@ -671,7 +801,7 @@ internal sealed class AnimationPlayer : IDisposable
 
     /// <summary>Whether <paramref name="image"/> is heard now: always on its own, during its turn only in the cascade.</summary>
     private bool InTurn(SourceImage image) =>
-        this.TurnOf(image) is not var (schedule, index) || schedule.Plays(index, this.GridTime);
+        this.TurnOf(image) is not var (schedule, index) || schedule.Plays(index, this.LocalTime);
 
     private static void StandAtStart(Playback playback)
     {
@@ -811,3 +941,11 @@ internal sealed class AnimationPlayer : IDisposable
         public void Stop() => Cancellation.Cancel();
     }
 }
+
+/// <summary>
+/// The surface cascade as the player plays it (workfiles/20261106-surface-cascade.md § Activation and Preview): each
+/// surface's length in their order — the active one's <c>null</c>, computed from what it plays now with
+/// <paramref name="ActiveDuration"/> —, which one is active, and whether the sequence plays rather than the active
+/// surface alone.
+/// </summary>
+internal sealed record SurfacePlan(IReadOnlyList<TimeSpan?> Lengths, int Active, SurfaceDuration ActiveDuration, bool Sequence);

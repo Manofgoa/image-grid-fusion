@@ -173,6 +173,9 @@ internal sealed partial class GridPreview
     /// <summary>The contents the player plays beside the cells: the shown layers'.</summary>
     private IReadOnlyList<SourceImage> ShownLayerImages => this.ShownLayers?.Items.Select(l => l.Image).ToList() ?? [];
 
+    /// <summary>The shown multi-surface layers' contents: they play on the grid's clock across the surfaces (workfiles/20261106-surface-cascade.md).</summary>
+    private IReadOnlyCollection<SourceImage> SharedLayerImages => this.ShownLayers?.Items.Where(l => l.OnEverySurface).Select(l => l.Image).ToHashSet() ?? [];
+
     /// <summary>Whether the layers take the mouse now: their tab selected, their effect on, no export running.</summary>
     private bool LayersTakeMouse => this._layersActive && this._layersShown && !this._locked && this._edit is null && this._layers.Count > 0;
 
@@ -433,7 +436,7 @@ internal sealed partial class GridPreview
         {
             var canvas = this.CanvasBounds();
             return this.SelectedLayer is { } layer && !canvas.IsEmpty
-                ? Compositor.LayerCell(new LayerFrame(layer.FrameAt(this._player.GridTime), layer.Place), canvas.Size)
+                ? Compositor.LayerCell(new LayerFrame(layer.FrameAt(this._player.MotionTime(null)), layer.Place), canvas.Size)
                 : null;
         }
     }
@@ -1104,7 +1107,7 @@ internal sealed partial class GridPreview
     {
         if (this.ShownLayers is { } layers)
         {
-            Compositor.DrawLayers(g, [.. layers.Items.Select(l => new LayerFrame(l.FrameAt(this._player.GridTime), l.Place))], canvas, fast);
+            Compositor.DrawLayers(g, [.. layers.Items.Select(l => new LayerFrame(l.FrameAt(this._player.MotionTime(null)), l.Place))], canvas, fast);
         }
     }
 
