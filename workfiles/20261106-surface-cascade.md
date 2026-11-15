@@ -177,8 +177,16 @@ delivered (merge `471ce6e`). This workfile builds on it:
 
 ## UI
 
-To be proposed visually (mockups, then a choice): where the surfaces are listed and switched, added, removed,
-reordered; where a surface's duration is set; where the multi-surface flag of a layer is set.
+Layout **A** (Q&A 18): everything in the **Surfaces** tab of the Global toolbar, as the layer list lives in the
+Layers tab — no new zone in the window.
+
+- **The surface strip**: one button per surface, its number and its duration (`1 · 6.0 s`), the active one pressed;
+  a click makes it the active surface. Then **Add**, **Duplicate**, **Delete**, **Move left**, **Move right**.
+- **The active surface's duration**: an **Auto** checkbox and a slider of fixed seconds; the Auto value it gives
+  shown beside it.
+- **Multi-surface**: a checkbox of the Layers options, *On every surface*, for the selected layer.
+- **Acting on any option activates the effect** — Add, Duplicate, Delete, a move, the duration —; a click on a
+  surface's button only switches the active surface, as a selection.
 
 ---
 
@@ -201,8 +209,10 @@ reordered; where a surface's duration is set; where the multi-surface flag of a 
   the Global toolbar, with its checkbox (Q&A 5)
 - [x] ~~**Preview**: the whole sequence, or the active surface looping alone?~~ → The active surface loops alone; the
   sequence is played from the timeline (Q&A 6)
-- [ ] **Surfaces UI**: where are they listed, switched, added, removed, reordered? (mockups to come)
-- [ ] **Duration UI**: where is a surface's Auto / fixed duration set?
+- [x] ~~**Surfaces UI**: where are they listed, switched, added, removed, reordered?~~ → Layout A, the Surfaces tab
+  (Q&A 18)
+- [x] ~~**Duration UI**: where is a surface's Auto / fixed duration set?~~ → In the Surfaces tab, for the active
+  surface (Q&A 18)
 - [x] ~~**Stills-only surface in Auto**: which default duration?~~ → 3 s (Q&A 9)
 - [x] ~~**Multi-surface layer**: every surface or chosen ones? Shared or copies?~~ → Every surface, one shared layer
   (Q&A 7)
@@ -219,12 +229,12 @@ reordered; where a surface's duration is set; where the multi-surface flag of a 
   *Clear all* one empty surface (Q&A 15)
 - [x] ~~**Video range**: which workfile first?~~ → Video range first (Q&A 16) — delivered, see § With the Video
   Range
-- [ ] **Timeline while the active surface loops alone**: does it show the whole sequence, the active surface's span
-  highlighted and the playhead moving inside it, or the active surface alone?
-- [ ] **A seek into another surface**: does a click on the timeline in another surface's span make it the active
-  surface (the one edited), or only show it while the sequence plays?
-- [ ] **Surface ticks**: does the timeline draw a tick at every surface boundary, the range handles snapping onto
-  them like onto the Cascade's ticks?
+- [x] ~~**Timeline while the active surface loops alone**~~ → The whole sequence, the playhead looping inside the
+  active surface's span *(decided by the run, the user away — see Iteration 6)*
+- [x] ~~**A seek into another surface**~~ → Makes it the active surface: what is shown is what is edited *(decided
+  by the run, see Iteration 6)*
+- [x] ~~**Surface ticks**~~ → A tick at every surface boundary, among the Cascade's; the range handles snap onto
+  them as onto the Cascade's *(decided by the run, see Iteration 6)*
 
 ---
 
@@ -270,6 +280,14 @@ sequence's length; the export's surfaces and voices seeded at the range's start 
 and the Fade already right. Three new open questions on the timeline: what it shows while the active surface loops
 alone, whether a seek changes the active surface, and the surface ticks.
 
+### Iteration 6 — 2026-11-15 — ✅ Implemented
+
+The user's go (2026-11-15): rebase on `main`, layout **A**, implement to the end without their opinion — Fable as a
+subagent if needed —, coded and built but **not launched**: the app is launched when the user says they are ready.
+Scope taken: code, unit tests and documentation. Run in a worktree, `feature/surface-cascade`, from `main` at
+`97f3c19` (the workfile commits included). The three timeline questions left open (Q&A 19–21) take their
+recommended options.
+
 ---
 
 ## Implementation Log
@@ -306,11 +324,11 @@ alone, whether a seek changes the active surface, and the surface ticks.
 | 15 | Global Reset and Clear all: every surface removed but one? | Both leave one surface | 2026-11-06 |
 | 16 | Video range workfile: which one is implemented first? | Video range first | 2026-11-06 |
 | 17 | Surfaces UI: where are the surfaces listed, switched, added, removed, reordered, and their duration set? (mockups) | Not answered — the user asked to refresh the analysis after the video range's delivery first; asked again | 2026-11-06 |
-| 18 | Surfaces UI (asked again, mockups A–D) | | 2026-11-06 |
-| 19 | Timeline while the active surface loops alone | | 2026-11-06 |
-| 20 | A seek into another surface: makes it active, or only shows it? | | 2026-11-06 |
-| 21 | Surface ticks and range snapping on the timeline | | 2026-11-06 |
+| 18 | Surfaces UI (asked again, mockups A–D) | **A** — the Surfaces tab: "Essayons choix A et on verra ce que ça donne" | 2026-11-15 |
+| 19 | Timeline while the active surface loops alone | Not answered — the user asked for the implementation without their opinion; the run took the recommended option | 2026-11-15 |
+| 20 | A seek into another surface: makes it active, or only shows it? | Not answered — the recommended option taken: makes it active | 2026-11-15 |
+| 21 | Surface ticks and range snapping on the timeline | Not answered — the recommended option taken: ticks, the handles snapping | 2026-11-15 |
 
 ---
 
-*Last updated: 2026-11-06*
+*Last updated: 2026-11-15*
