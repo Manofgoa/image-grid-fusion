@@ -1,0 +1,164 @@
+# Suno Content Download
+
+> Working document — the URL zone loads a Suno song's video from its share link.
+> This file is the source of truth for the planned work until implemented,
+> then the log of every adjustment made to it afterwards.
+
+---
+
+## Overview
+
+The URL zone (`UI/UrlZone.cs`, RULES.md § Content From a URL) loads the media behind a URL through one resolver chain,
+`Web/UrlResolver`: the X / Twitter post, the direct link to a media, then yt-dlp. A **Suno** song link —
+`https://suno.com/s/p9jBzxuwKLCPGNJO`, the example given — loads nothing useful today: **yt-dlp has no Suno extractor**
+(none on master; PR yt-dlp/yt-dlp#11456 unmerged; its generic extractor gives a 30 s silent placeholder, per issue
+yt-dlp/yt-dlp#10368).
+
+The request: a Suno song link loads the song's **MP4 video** — the cover animated over its sound — which then goes where
+any loaded media goes: dragged into a cell, or onto the Soundtrack tab (RULES.md § Global Toolbar, `GlobalDrop`).
+
+No row of `workfiles/TODO-FEATURES.md` matches this request.
+
+---
+
+## Scope
+
+| In | Out |
+|---|---|
+| Song links: the short share link `suno.com/s/<code>` and the song page `suno.com/song/<uuid>`, with or without `www.` | Playlists, profiles, any other Suno page |
+| The song's MP4 video | The MP3 alone, the cover alone, a choice between them (see Open Questions for the no-video case) |
+| The media loaded like any other: previewed in the zone, dragged into a cell or onto the Soundtrack | Set as the Soundtrack by itself |
+
+---
+
+## How Suno Answers (scout pass, 2026-11-17)
+
+Observed over plain HTTP with a browser User-Agent, on the example link only:
+
+| Request | Answer |
+|---|---|
+| `GET https://suno.com/s/<code>` | `307`, `Location: /song/<uuid>?sh=<code>` (relative). Cloudflare in front, no challenge |
+| `GET https://suno.com/song/<uuid>?sh=<code>` | `200 text/html`, ~205 KB, server-rendered (Next.js) |
+| `https://cdn2.suno.ai/image_large_<uuid>.jpeg` | `200 image/jpeg` — the cover, anonymous |
+| `https://cdn1.suno.ai/<uuid>.mp4` / `.mp3` (and `cdn2`) | `403`, *Missing Key-Pair-Id* — CloudFront signed URLs |
+
+The page holds:
+
+- `<title>`: `<song title> by <handle> | Suno`; `og:title`: the title alone; `meta description`:
+  `<title> by <display name> (@<handle>). …`; `og:image`: the cover above; `og:type` `music.song`. No `og:video`, no
+  `og:audio`.
+- In the escaped Next.js JSON (`\"key\":`): `handle`, `display_name`, `is_public`, `is_trashed`, `duration`,
+  `video_url`, `audio_url`.
+- For the example song: `is_public` **false**, `video_url` **empty**, `audio_url` `…/api/forbidden`. Whether a public
+  song's `video_url` is a downloadable address, and whether the share code (`sh`) opens a private song's media, is
+  **not verified** (Open Questions).
+
+---
+
+## Resolver
+
+A new `Web/SunoResolver`, shaped like the others — a static class, `TryLoadAsync(Uri, IProgress<UrlLoadStep>,
+CancellationToken)` returning `UrlLoadResult?`, `null` when the URL is not a Suno song link so the chain moves on:
+
+1. **Recognition** (pure, tested): host `suno.com` or `www.suno.com`, path `/s/<code>` or `/song/<uuid>`.
+2. **Page**: `GET` the link through `Downloader.Client` (redirects followed), the uuid read from the final URL's
+   `/song/<uuid>`, else from `og:image`'s file name.
+3. **Parsing** (pure, tested): the title (`og:title`), the display name and handle (`meta description`, else
+   `<title>`'s ` by <handle>`), `video_url` and `is_public` from the page JSON.
+4. **Preview**: the cover (`og:image`) reported as a `PosterStep` while the video downloads, as the X post does.
+5. **Download**: `video_url` through `Downloader.DownloadAsync` into `UrlDownloads.PathOf(stem, ".mp4")`, reused when
+   already there (`XPostResolver`'s pattern).
+6. **No video** — `video_url` empty or forbidden: see Open Questions.
+
+**Its place in the chain** (`UrlResolver.LoadAsync`): after the X post, **before** `DirectMediaResolver` — a Suno page
+is HTML, which the direct resolver refuses, and yt-dlp would then answer with its silent placeholder.
+
+**Its file's name** (RULES.md § Content From a URL › *A downloaded file is named after its source*): `StemOf` — see Open
+Questions — within `UrlDownloads.MaxStemLength`, the uuid's tag keeping two songs apart.
+
+**Its errors**: thrown as `UrlLoadException` with a text of `Strings.resx` / `Strings.fr.resx` (RULES.md § UI Language).
+
+---
+
+## Documentation
+
+- RULES.md § Content From a URL: the chain gains the Suno resolver; the naming bullet gains Suno's stem.
+- GLOSSARY.md / GLOSSARY.fr.md: the *Resolver* row lists it; the *URL zone* row's list of what it downloads.
+- README.md / README.fr.md: wherever the URL zone's sources are listed (checked at implementation).
+- The zone's title and tooltip (`CompUrlTitleSources`, `CompUrlTitleTip`): see Open Questions.
+
+---
+
+## Test Impact
+
+| Behaviour to pin | Test file | Create / Update |
+|---|---|---|
+| A short link and a song page are recognised, with or without `www.`; another host, a playlist, a profile are not | `tests/ImageGridFusion.Tests/Web/SunoResolverTests.cs` | Create |
+| The uuid is read from the final URL, else from `og:image` | same | Create |
+| The title, display name and handle are read from the page's meta tags | same | Create |
+| `video_url` and `is_public` are read from the escaped JSON; an empty or forbidden address is no video | same | Create |
+| The file's stem follows the agreed naming, cut within `MaxStemLength`, its tag kept | same | Create |
+
+---
+
+## Open Questions
+
+- [ ] Feasibility: does a **public** song's page give a `video_url` an anonymous request can download, and does a
+  private song's **share link** (`?sh=`, the example) open its media — as a browser playing it would show? Not verified
+  by the scout pass.
+- [ ] A song with **no downloadable video** (empty `video_url`, private, forbidden): an error message only, or a
+  fallback?
+- [ ] The **file's name**: which parts, in which order?
+- [ ] **Suno named** in the zone's title list `(X / Twitter, YouTube, Instagram, TikTok, Reddit…)`, its tooltip, both,
+  or neither?
+
+---
+
+## Design Iterations
+
+Chronological log of design refinements, of the choices the implementation run
+took on its own — flagged `🧭 Implementation choices` — and of every adjustment
+requested afterwards — flagged `⚙️ Post-implementation`. One entry per request,
+in the order the requests were made.
+
+### Iteration 1 — 2026-11-17
+
+Scope settled with the user (Q&A 1–4): the MP4 video, loaded like any media, song links only, a simple exploration.
+One scout pass over the resolver chain and over Suno's answers: yt-dlp cannot serve it, so a dedicated
+`Web/SunoResolver` before the direct resolver, reading the song page's meta tags and JSON. The example song turned out
+private, its video address empty and the CDN signed: feasibility on a public song left open.
+
+---
+
+## Implementation Log
+
+Which delivery steps are done, and in which iteration. A step that does not apply
+says so rather than staying blank.
+
+| Step | Iteration | Date | Notes |
+|---|---|---|---|
+| Code | | | |
+| Unit tests | | | |
+| README | | | |
+| RULES.md, GLOSSARY.md (+ `.fr.md`) | | | |
+
+---
+
+## Q&A Log
+
+Questions asked by the agent during design, with user responses.
+
+| # | Question | Answer | Date |
+|---|---|---|---|
+| 1 | What should the URL zone load for a Suno song link — the MP4, the MP3, the cover, or a choice? | The MP4 video | 2026-11-17 |
+| 2 | Where does the loaded content go? | Like any loaded media: previewed, dragged into a cell or onto the Soundtrack | 2026-11-17 |
+| 3 | Which Suno links are recognised? | Songs only (`/s/…`, `/song/<uuid>`); playlists and profiles out | 2026-11-17 |
+| 4 | Exploration depth? | Straightforward: a single scout pass | 2026-11-17 |
+| 5 | Feasibility on a public song and on a private song's share link: verify now, or at implementation? | | |
+| 6 | A song with no downloadable video: an error, or a fallback? | | |
+| 7 | The downloaded file's name? | | |
+| 8 | Suno named in the zone's title list, its tooltip, both, or neither? | | |
+
+---
+
+*Last updated: 2026-11-17*
