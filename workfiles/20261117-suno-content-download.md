@@ -68,13 +68,17 @@ CancellationToken)` returning `UrlLoadResult?`, `null` when the URL is not a Sun
 4. **Preview**: the cover (`og:image`) reported as a `PosterStep` while the video downloads, as the X post does.
 5. **Download**: `video_url` through `Downloader.DownloadAsync` into `UrlDownloads.PathOf(stem, ".mp4")`, reused when
    already there (`XPostResolver`'s pattern).
-6. **No video** — `video_url` empty or forbidden: see Open Questions.
+6. **No video** — `video_url` empty or forbidden: **falls back to the MP3** (`audio_url`) when it can be downloaded,
+   into `UrlDownloads.PathOf(stem, ".mp3")`, the cover kept as the zone's preview; it then goes where an audio file
+   goes today — the Soundtrack tab, or a cell as an MP3 dropped from the Explorer. Neither downloadable: a
+   `UrlLoadException` saying why — a private song, a song with no media.
 
 **Its place in the chain** (`UrlResolver.LoadAsync`): after the X post, **before** `DirectMediaResolver` — a Suno page
 is HTML, which the direct resolver refuses, and yt-dlp would then answer with its silent placeholder.
 
-**Its file's name** (RULES.md § Content From a URL › *A downloaded file is named after its source*): `StemOf` — see Open
-Questions — within `UrlDownloads.MaxStemLength`, the uuid's tag keeping two songs apart.
+**Its file's name** (RULES.md § Content From a URL › *A downloaded file is named after its source*): `StemOf` gives the
+artist's **display name** (else the `@handle`), the song's **title**, then the **uuid's tag** keeping two songs apart —
+as an X post's author, text and id — within `UrlDownloads.MaxStemLength`, the title cut first.
 
 **Its errors**: thrown as `UrlLoadException` with a text of `Strings.resx` / `Strings.fr.resx` (RULES.md § UI Language).
 
@@ -85,7 +89,8 @@ Questions — within `UrlDownloads.MaxStemLength`, the uuid's tag keeping two so
 - RULES.md § Content From a URL: the chain gains the Suno resolver; the naming bullet gains Suno's stem.
 - GLOSSARY.md / GLOSSARY.fr.md: the *Resolver* row lists it; the *URL zone* row's list of what it downloads.
 - README.md / README.fr.md: wherever the URL zone's sources are listed (checked at implementation).
-- The zone's title and tooltip (`CompUrlTitleSources`, `CompUrlTitleTip`): see Open Questions.
+- The zone's **tooltip** (`CompUrlTitleTip`, both `.resx`) says a Suno song link loads its video; the title's list of
+  sites (`CompUrlTitleSources`) is unchanged.
 
 ---
 
@@ -96,7 +101,8 @@ Questions — within `UrlDownloads.MaxStemLength`, the uuid's tag keeping two so
 | A short link and a song page are recognised, with or without `www.`; another host, a playlist, a profile are not | `tests/ImageGridFusion.Tests/Web/SunoResolverTests.cs` | Create |
 | The uuid is read from the final URL, else from `og:image` | same | Create |
 | The title, display name and handle are read from the page's meta tags | same | Create |
-| `video_url` and `is_public` are read from the escaped JSON; an empty or forbidden address is no video | same | Create |
+| `video_url`, `audio_url` and `is_public` are read from the escaped JSON; an empty or forbidden address is none | same | Create |
+| The media chosen: the video when there is one, else the MP3, else none | same | Create |
 | The file's stem follows the agreed naming, cut within `MaxStemLength`, its tag kept | same | Create |
 
 ---
@@ -105,12 +111,13 @@ Questions — within `UrlDownloads.MaxStemLength`, the uuid's tag keeping two so
 
 - [ ] Feasibility: does a **public** song's page give a `video_url` an anonymous request can download, and does a
   private song's **share link** (`?sh=`, the example) open its media — as a browser playing it would show? Not verified
-  by the scout pass.
-- [ ] A song with **no downloadable video** (empty `video_url`, private, forbidden): an error message only, or a
-  fallback?
-- [ ] The **file's name**: which parts, in which order?
-- [ ] **Suno named** in the zone's title list `(X / Twitter, YouTube, Instagram, TikTok, Reddit…)`, its tooltip, both,
-  or neither?
+  by the scout pass. → To verify now, by a targeted deepening (Q&A 5).
+- [x] ~~A song with **no downloadable video** (empty `video_url`, private, forbidden): an error message only, or a
+  fallback?~~ → Fall back to the MP3 when it can be downloaded, else an error saying why (§ Resolver, step 6)
+- [x] ~~The **file's name**: which parts, in which order?~~ → The artist's display name (else the handle), the title,
+  then the uuid's tag (§ Resolver)
+- [x] ~~**Suno named** in the zone's title list `(X / Twitter, YouTube, Instagram, TikTok, Reddit…)`, its tooltip, both,
+  or neither?~~ → The tooltip only (§ Documentation)
 
 ---
 
@@ -127,6 +134,11 @@ Scope settled with the user (Q&A 1–4): the MP4 video, loaded like any media, s
 One scout pass over the resolver chain and over Suno's answers: yt-dlp cannot serve it, so a dedicated
 `Web/SunoResolver` before the direct resolver, reading the song page's meta tags and JSON. The example song turned out
 private, its video address empty and the CDN signed: feasibility on a public song left open.
+
+### Iteration 2 — 2026-11-17
+
+Open questions answered (Q&A 5–8): no video → the MP3 as a fallback, else an error; the file named artist, title,
+then id; Suno named in the zone's tooltip only; the feasibility verified now, by a targeted deepening, before the go.
 
 ---
 
@@ -154,10 +166,10 @@ Questions asked by the agent during design, with user responses.
 | 2 | Where does the loaded content go? | Like any loaded media: previewed, dragged into a cell or onto the Soundtrack | 2026-11-17 |
 | 3 | Which Suno links are recognised? | Songs only (`/s/…`, `/song/<uuid>`); playlists and profiles out | 2026-11-17 |
 | 4 | Exploration depth? | Straightforward: a single scout pass | 2026-11-17 |
-| 5 | Feasibility on a public song and on a private song's share link: verify now, or at implementation? | | |
-| 6 | A song with no downloadable video: an error, or a fallback? | | |
-| 7 | The downloaded file's name? | | |
-| 8 | Suno named in the zone's title list, its tooltip, both, or neither? | | |
+| 5 | Feasibility on a public song and on a private song's share link: verify now, or at implementation? | Now, a targeted deepening before the go | 2026-11-17 |
+| 6 | A song with no downloadable video: an error, or a fallback? | Fall back to the MP3 | 2026-11-17 |
+| 7 | The downloaded file's name? | Artist, title, then the id | 2026-11-17 |
+| 8 | Suno named in the zone's title list, its tooltip, both, or neither? | The tooltip only | 2026-11-17 |
 
 ---
 
