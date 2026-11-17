@@ -212,6 +212,14 @@ decided:
   phone, Microsoft or Discord sign-in would be the ones to use there.
 - Moot for Suno as things stand: an account does not unlock a readable file (Iteration 6).
 
+### Iteration 8 — 2026-11-17
+
+The user points to an online service that gets a song's MP3 from its link, `usesuno.com/tools/downloader/`. Its own
+page says how: *decryption and optional conversion complete in your browser* — it fetches the encrypted
+`…/1/clip/<uuid>.m4a` (Iteration 5) and decrypts it, then converts it to MP3 or WAV; it states it neither signs in nor
+uses Suno's download allowance. That confirms Iteration 5: a readable audio means **decrypting Suno's protected file**,
+which the agent does not propose for the app. The route for the app stays the public song's MP4.
+
 ---
 
 ## Implementation Log
