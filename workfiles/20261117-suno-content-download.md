@@ -183,6 +183,35 @@ Decrypting it would mean working around a protection Suno puts on its audio: the
 route stays: a song's **MP4** when its page gives a `video_url` (public songs), else nothing to load (Q&A 9 asked
 again, the MP3 fallback being impossible).
 
+### Iteration 6 — 2026-11-17
+
+At the user's offer, the test **signed in** — the user signed in to Suno in the built-in browser; the agent only read.
+The user turns out to be the **owner** of both songs. Signed in:
+
+- The song pages still give `video_url` empty and `audio_url` forbidden; the source clip the song covers has an
+  `audio_url` (`cdn1.suno.ai/<uuid>.mp3`), which answers `403` to a request without the browser's session.
+- **The player reads the same encrypted `…/1/clip/<uuid>.m4a`**, decrypted into a `blob:` URL — signed in or not.
+- The only readable route is Suno's own **⋯ › Download**, **locked** for this account (a padlock: a paid plan). Not
+  clicked.
+
+So an account adds nothing readable unless its plan unlocks Download; anonymous public MP4s stay the only working route.
+
+### Iteration 7 — 2026-11-17
+
+The user asks whether, rather than a window asking for a login and password, the sign-in could happen in **Chrome** —
+the accounts already signed in there kept — Chrome then handing back to `image-grid-fusion://…`. Analysis, nothing
+decided:
+
+- That flow (a system browser, then a redirect to the app's own scheme or a loopback port — RFC 8252) needs the
+  **service** to offer it: an OAuth client registered for third-party apps, its redirect allowed to the app's address.
+  **Suno offers none** (no public API); its Google / Apple / Discord sign-in belong to Suno's own web client and
+  redirect to `suno.com` only. The same holds for X.
+- Reading the session out of Chrome instead (as yt-dlp's `--cookies-from-browser`) is blocked by Chrome's app-bound
+  cookie encryption since version 127, and would hand the app every site's session.
+- Worth knowing for a future sign-in window: Google refuses its sign-in inside embedded browsers such as WebView2; Suno's
+  phone, Microsoft or Discord sign-in would be the ones to use there.
+- Moot for Suno as things stand: an account does not unlock a readable file (Iteration 6).
+
 ---
 
 ## Implementation Log
