@@ -18,15 +18,15 @@ The **tags** are already bilingual — each concept writes its French and Englis
 **similarity tier** reads the query through SigLIP 2's text model, which needs no translation. The caption is the
 only English-only text the search reads.
 
-**Goal**: the query is **translated from French to English at search time**, and its English words are looked for in
-the caption beside the words typed. The caption itself stays as it is: nothing re-indexed, nothing new shown.
+**Goal**: the query is **translated from French to English at search time**, by an offline model, and its English
+words are looked for in the caption — and the OCR texts — beside the words typed. The caption itself stays as it is: nothing re-indexed, nothing new shown.
 
 **Out of scope** (decided with the user, Q&A 1–3):
 
 - Translating the caption at indexing time, or showing a French caption — the tooltip (💡) and the Details view keep
   the English sentence.
 - The false matches *inside* a word — `vin` found inside *giving*, grade `SeenInside` — stay as they are.
-- The name search (🔠), the OCR texts' own language, the similarity tier and *Find similar images*.
+- The name search (🔠), the similarity tier and *Find similar images*.
 
 ---
 
@@ -51,23 +51,45 @@ exe, both read by `VisionTags.Load` (text parsing only, no engine).
 
 ## Query Translation
 
-The proposed design, every point subject to § Open Questions.
+Agreed with the user (Q&A 5); the points still open are marked.
 
-- **One translation per query word** (`QueryTranslation`, new, `Explorer/`): the English words a French query word
-  stands for. A word with no translation keeps only itself.
-- **The source** *(Open Question 1)*: the vocabulary's concepts, the shipped one and the user's — a French word
-  folded (`FileSearch.Fold`) equal to a concept's French word gives that concept's English words. Built once from
-  `VisionTags.Load`, rebuilt when the user's file changes, available whether **Visual analysis** is on or not (the
-  Captions setting is independent of it).
-- **Matched against** *(Open Question 2)*: the Caption slot only — the Tags slot holds the French words already.
-- **A match by translation** *(Open Question 3)*: graded as the word found itself — `Seen` whole, `SeenInside` inside
-  a word — the query word counting as found.
-- **Phrases** *(Open Question 4)*: consecutive query words equal to a concept's French phrase (`vin rouge`,
-  `pomme de terre`) are translated as a whole.
-- **Inflection** *(Open Question 5)*: `vins`, `chevaux` find no concept as they are.
-- **The excerpt**: `WordsAround` returns the caption's words around the English word that matched, and the Details
-  view highlights it (`wine`), not the French word typed.
+- **The source is an offline model**, French → English (§ Translation Engine) — not the tags' vocabulary.
+- **Matched against the caption and the OCR texts**: the English words are looked for in every content slot but the
+  Tags (which hold the French words already) — `vin` finds *a bottle of wine* in the caption and `WINE` read on an
+  English label.
+- **A match by translation is graded as the word found itself**: `Seen` / `SeenInside` in the caption, `Sure`,
+  `Joined` or `Weak` in an OCR text, with its level (whole, word start, inside) — as if `wine` had been typed.
+- **Phrases are translated as a whole**: the model reads the query as one text — `pomme de terre` → *potato*,
+  `vin rouge` → *red wine* — never word by word.
+- **How the translated query combines with the typed one** *(Open Question 7)*.
+- **Inflection**: left to the model (`vins` → *wines*); an English plural matching a singular caption word
+  (*wines* / *wine*) is *(Open Question 8)*.
+- **The excerpt**: `WordsAround` returns the words around the English word that matched, and the Details view
+  highlights it (`wine`), not the French word typed.
 - **Direction**: French → English only, whatever the UI language — an English query already reads the caption.
+- **Off the UI thread**: the translation of a query runs in the background, the typed query's results shown at once
+  and the translation's merged in when it arrives; a query's translation kept for the session (a small cache by
+  folded query), so retyping or paging calls the model once.
+- **When it is on** *(Open Question 9)*, and **whether the translation used is shown** *(Open Question 10)*.
+
+---
+
+## Translation Engine
+
+The model and how it runs — proposed, the user's choice being an offline model (Q&A 5).
+
+- **Opus-MT fr-en** (Helsinki-NLP, MarianMT, CC-BY 4.0), its ONNX export quantized (`Xenova/opus-mt-fr-en`, about
+  100 MB with the decoder merged): an encoder, a decoder, its SentencePiece source model (`source.spm`) and its
+  vocabulary (`vocab.json`). A **component** like the others (§ Downloadable Components): never shipped, registered in
+  `ComponentRegistry`, its pinned files and SHA-256 in a `TranslationEngineFiles`, installed from the Component
+  updates window into **`translation-engine\` next to the exe**.
+- **Runs on the OCR engine's ONNX Runtime**, on the CPU, its row installed with it when missing, like the face and
+  vision engines.
+- **Tokenized with `Microsoft.ML.Tokenizers`'s `SentencePieceTokenizer`**, already used for SigLIP 2's text model
+  (`TextEncoder`); decoded greedily, the way `Captioner` decodes Florence-2, a few tokens for a query.
+- **Loaded at the first search needing it, released after 5 minutes unused**, like the text model; released by
+  `IComponentsHost.ReleaseAsync` before an update swaps its files.
+- **Without it**, the search works as today, the typed words only.
 
 ---
 
@@ -75,8 +97,10 @@ The proposed design, every point subject to § Open Questions.
 
 - `RULES.md` § Image Content Analysis: one bullet — the caption is read in French through the query's translation,
   one definition, `QueryTranslation`; a new English-only slot reads it the same way.
-- `GLOSSARY.md` / `GLOSSARY.fr.md`, the *Caption* row: *found under 💡 like the tags — in French too, the query
-  translated through the vocabulary*.
+- `RULES.md` § Downloadable Components / § Image Content Analysis: the translation engine, never shipped, in
+  `translation-engine\`.
+- `GLOSSARY.md` / `GLOSSARY.fr.md`: a *Translation engine* row; the *Caption* row — *found under 💡 like the tags, in
+  French too, the query translated*.
 - `README.md` / `README.fr.md`: the sentence on the 💡 search, if it describes the caption's language.
 
 ---
@@ -85,31 +109,37 @@ The proposed design, every point subject to § Open Questions.
 
 | Behaviour to pin | Test file | Create / Update |
 |---|---|---|
-| A French word of the vocabulary gives its English words (`vin` → `wine`), accents and case folded (`Chèvre`, `chevre` → `goat`) | `tests/ImageGridFusion.Tests/Explorer/QueryTranslationTests.cs` | Create |
-| A word with no concept gives nothing but itself | `QueryTranslationTests.cs` | Create |
-| A concept's several English words are all alternatives; a French word in two concepts gives both | `QueryTranslationTests.cs` | Create |
-| A phrase of the query matching a concept's French phrase is translated as a whole (`vin rouge` → `red wine`) — if Open Question 4 keeps it | `QueryTranslationTests.cs` | Create |
-| A caption holding `wine` is found by `vin`, at the grade `wine` would get; an OCR slot holding `wine` is not | `tests/ImageGridFusion.Tests/Explorer/ContentIndexTranslationTests.cs` | Create |
+| A content hit for a word found through its translation: `vin` with `wine` → the caption holding `wine` found at `Seen`, an OCR slot holding it at `Sure`, the Tags not read for it | `tests/ImageGridFusion.Tests/Explorer/ContentIndexTranslationTests.cs` | Create |
 | `WordsAround` points at the English word matched | `ContentIndexTranslationTests.cs` | Create |
+| The combination of the typed and translated queries (per Open Question 7): a file found by the translation alone is listed, ranked as the English word would be | `tests/ImageGridFusion.Tests/Explorer/FileSearchTranslationTests.cs` | Create |
+| The translator's decoding loop on a fake model — token ids in, text out, EOS stops it, a length cap — without the real model | `tests/ImageGridFusion.Tests/Explorer/QueryTranslatorTests.cs` | Create |
+| The translation cache: a folded query translated once per session | `QueryTranslatorTests.cs` | Create |
 
 ---
 
 ## Open Questions
 
-- [ ] 1. The translation's source: the vocabulary's bilingual concepts (no model, instant, extended by the user's
-  `vision-tags.txt`, limited to its ~1 000 concepts), or an offline FR→EN model (Opus-MT, a new component of the
-  Component updates window, any word but a model load and a cost per search), or the vocabulary first and the model
-  for the rest?
-- [ ] 2. Which slots the English words are looked for in: the Caption only, or the OCR texts too (a French query then
-  finding an English text read in the image)?
-- [ ] 3. The grade of a match by translation: the same as the word found itself, or a grade of its own ranked after
-  the caption's own matches?
-- [ ] 4. Multi-word concepts (`vin rouge`, `cochon d'inde`, `pomme de terre`): translated as a phrase when the query
-  holds it, or single words only?
-- [ ] 5. Inflected forms (`vins`, `chevaux`, `bouteilles`): looked up without a final `s` / `x` (and `-aux` → `-al`)
-  when the word itself has no concept, or as typed only?
-- [ ] 6. Words missing from the vocabulary that captions use often (`bottle`, `suit`, `speech`, `cake`…): add a
-  translation-only section to `VisionTags.txt` — never embedded as a tag — or leave the vocabulary as it is?
+Every question the design cannot settle on its own, listed before Iteration 1 —
+not only the blocking ones.
+
+- [x] ~~1. The translation's source: the vocabulary's bilingual concepts, an offline FR→EN model, or both?~~ → An
+  offline model (§ Translation Engine)
+- [x] ~~2. Which slots the English words are looked for in: the Caption only, or the OCR texts too?~~ → The caption
+  and the OCR texts
+- [x] ~~3. The grade of a match by translation: the same as the word itself, or a grade of its own after?~~ → The
+  same as the word itself
+- [x] ~~4. Multi-word concepts: translated as a phrase, or single words only?~~ → As a phrase — the model reads the
+  whole query
+- [x] ~~5. Inflected forms looked up without a final `s` / `x`?~~ → Moot: the model translates the inflected word;
+  what remains is Open Question 8
+- [x] ~~6. Add a translation-only section to `VisionTags.txt`?~~ → Moot: the vocabulary is not the source
+- [ ] 7. How the translated query combines with the typed one: searched as a second query — a file found by either,
+  each word of one side found — or word by word, each French word found itself or through its translation?
+- [ ] 8. An English plural from the model (*wines*) against a singular in the caption (*wine*): look the English
+  word up without its final `s` too, or as the model gives it?
+- [ ] 9. When the translation runs: an app setting of the ⚙ menu (off by default, opt-in like *Captions*, its engine
+  offered when turned on), tied to the *Captions* setting, or whenever the engine is installed?
+- [ ] 10. Whether the translation used is shown — on the breadcrumb line, `vin → wine` — or nothing shown?
 
 ---
 
@@ -127,6 +157,14 @@ Request: a French search under 💡 finds an image whose indexed caption is in E
 out; nothing new shown. Exploration: the caption is matched in `ContentIndex.Find` like any seen slot, and
 `VisionTags.txt` already holds a French ↔ English dictionary (`vin | wine` among ~1 000 concepts). First design:
 § Query Translation, its open points in § Open Questions.
+
+### Iteration 2 — 2026-11-17
+
+Open Questions 1–4 answered (Q&A 5): the source is an **offline model**, not the vocabulary; the English words are
+looked for in the **caption and the OCR texts**; a match by translation is **graded as the word itself**; phrases are
+translated **as a whole**. Questions 5 and 6 become moot with the model. § Query Translation rewritten, § Translation
+Engine added (Opus-MT fr-en, a component in `translation-engine\`, reusing `SentencePieceTokenizer` and `Captioner`'s
+greedy decoding); new Open Questions 7–10 on combining, plurals, activation and display.
 
 ---
 
@@ -149,7 +187,8 @@ out; nothing new shown. Exploration: the caption is matched in `ContentIndex.Fin
 | 2 | Treat the false matches inside a word (`vin` in *giving*, `SeenInside`) here? | No, out of scope | 2026-11-17 |
 | 3 | Show a French caption (tooltip, Details view) when the UI is French? | No, search only | 2026-11-17 |
 | 4 | Straightforward or tricky to explore? | Straightforward — a single scout pass | 2026-11-17 |
-| 5 | Open Questions 1–6 | | |
+| 5 | Open Questions 1–4: the translation's source, the slots read, the grade, phrases | An offline model; the caption and the OCR texts; graded as the word itself; as a phrase | 2026-11-17 |
+| 6 | Open Questions 7–10: combining, plurals, activation, display | | |
 
 ---
 
