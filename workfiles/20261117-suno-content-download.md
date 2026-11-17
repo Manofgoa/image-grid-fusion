@@ -156,6 +156,14 @@ Targeted deepening (Q&A 5): the example song is private — even a browser must 
 naming the song only; two public songs give their MP4 to an anonymous request (`video_url`, `cdn1.suno.ai/<uuid>.mp4`,
 H.264 + AAC), never their MP3 (`403`). The MP3 fallback of Iteration 2 cannot work: asked again (Q&A 9).
 
+### Iteration 4 — 2026-11-17
+
+The user corrects Iteration 3: **both** share links — the example and a second one, `https://suno.com/s/auvT2m8KRYgJ5teS`
+(another song, `16442b19-…`, its `video_url` empty, `audio_url` forbidden) — open and **download** in a private browser
+window. Not reproduced by the agent: in the built-in browser, signed out, Play, ⋯ and Share all open Suno's sign-in
+dialog, and every CDN address of both songs answers `403`. Iteration 3's conclusion on private songs is therefore
+**not reliable**: the route the user's download takes is to be identified (Q&A 10) before Q&A 9 is answered.
+
 ---
 
 ## Implementation Log
@@ -187,6 +195,7 @@ Questions asked by the agent during design, with user responses.
 | 7 | The downloaded file's name? | Artist, title, then the id | 2026-11-17 |
 | 8 | Suno named in the zone's title list, its tooltip, both, or neither? | The tooltip only | 2026-11-17 |
 | 9 | The MP3 is refused even for a public song: what does a song without a downloadable video do? | | |
+| 10 | Which button downloads the song in a private window, and which file comes out (MP3, MP4, WAV)? | | |
 
 ---
 
