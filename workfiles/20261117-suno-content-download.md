@@ -49,9 +49,16 @@ The page holds:
   `og:audio`.
 - In the escaped Next.js JSON (`\"key\":`): `handle`, `display_name`, `is_public`, `is_trashed`, `duration`,
   `video_url`, `audio_url`.
-- For the example song: `is_public` **false**, `video_url` **empty**, `audio_url` `…/api/forbidden`. Whether a public
-  song's `video_url` is a downloadable address, and whether the share code (`sh`) opens a private song's media, is
-  **not verified** (Open Questions).
+- For the example song: `is_public` **false**, `video_url` **empty**, `audio_url` `…/api/forbidden`.
+
+Deepening (Iteration 3), the example link in a browser and two public songs from *Explore* over plain HTTP:
+
+| Song | Page JSON | Anonymous download |
+|---|---|---|
+| **Private**, opened by its share link (the example) | `video_url` empty, `audio_url` forbidden | Nothing: the browser itself asks to **sign in** before playing it. The share link's API (`/a/api/share/code/<code>`) only names the song and its sharer |
+| **Public** (two tried) | `is_public` true, `video_url` `https://cdn1.suno.ai/<uuid>.mp4`, `audio_url` forbidden, `image_large_url` the cover (not always `image_large_<uuid>`) | The **MP4**: `200` / `206`, `video/mp4`, ~6.7 and 8.5 MB, H.264 + AAC. The **MP3**: `403`, at any address |
+
+So a public song's video is downloadable without an account; its MP3 is not, and a private song gives nothing.
 
 ---
 
@@ -109,9 +116,12 @@ as an X post's author, text and id — within `UrlDownloads.MaxStemLength`, the 
 
 ## Open Questions
 
-- [ ] Feasibility: does a **public** song's page give a `video_url` an anonymous request can download, and does a
+- [x] ~~Feasibility: does a **public** song's page give a `video_url` an anonymous request can download, and does a
   private song's **share link** (`?sh=`, the example) open its media — as a browser playing it would show? Not verified
-  by the scout pass. → To verify now, by a targeted deepening (Q&A 5).
+  by the scout pass.~~ → A public song's MP4 downloads anonymously; its MP3 never does; a private song gives nothing,
+  its share link included (§ How Suno Answers, Iteration 3)
+- [ ] The MP3 fallback cannot work (the MP3 is refused even for a public song): what does a song without a
+  downloadable video do — an error saying why, or the cover?
 - [x] ~~A song with **no downloadable video** (empty `video_url`, private, forbidden): an error message only, or a
   fallback?~~ → Fall back to the MP3 when it can be downloaded, else an error saying why (§ Resolver, step 6)
 - [x] ~~The **file's name**: which parts, in which order?~~ → The artist's display name (else the handle), the title,
@@ -139,6 +149,12 @@ private, its video address empty and the CDN signed: feasibility on a public son
 
 Open questions answered (Q&A 5–8): no video → the MP3 as a fallback, else an error; the file named artist, title,
 then id; Suno named in the zone's tooltip only; the feasibility verified now, by a targeted deepening, before the go.
+
+### Iteration 3 — 2026-11-17
+
+Targeted deepening (Q&A 5): the example song is private — even a browser must sign in to play it, its share link
+naming the song only; two public songs give their MP4 to an anonymous request (`video_url`, `cdn1.suno.ai/<uuid>.mp4`,
+H.264 + AAC), never their MP3 (`403`). The MP3 fallback of Iteration 2 cannot work: asked again (Q&A 9).
 
 ---
 
@@ -170,6 +186,7 @@ Questions asked by the agent during design, with user responses.
 | 6 | A song with no downloadable video: an error, or a fallback? | Fall back to the MP3 | 2026-11-17 |
 | 7 | The downloaded file's name? | Artist, title, then the id | 2026-11-17 |
 | 8 | Suno named in the zone's title list, its tooltip, both, or neither? | The tooltip only | 2026-11-17 |
+| 9 | The MP3 is refused even for a public song: what does a song without a downloadable video do? | | |
 
 ---
 
