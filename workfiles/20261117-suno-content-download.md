@@ -164,6 +164,25 @@ window. Not reproduced by the agent: in the built-in browser, signed out, Play, 
 dialog, and every CDN address of both songs answers `403`. Iteration 3's conclusion on private songs is therefore
 **not reliable**: the route the user's download takes is to be identified (Q&A 10) before Q&A 9 is answered.
 
+### Iteration 5 — 2026-11-17
+
+The user found, in the browser's developer tools, the address their private window plays:
+`https://d2lwuy8qc234o3.cloudfront.net/1/clip/<uuid>.m4a`. Checked by the agent:
+
+- It is in every song page's JSON, private ones included: `media_urls: [{ url: …/1/clip/<uuid>.m4a, content_type:
+  "m4a-opus", delivery: "progressive", encoding: "1.0.0" }]`, beside the empty `video_url` and the forbidden
+  `audio_url`.
+- An anonymous request gets it for **all three songs** — the two private share links and a public song — `200` /
+  `206`, `audio/mp4`, S3 behind CloudFront, the object set to expire on 2026-12-18 (`x-amz-expiration`). Only `.m4a`
+  answers there; `.mp3` and `.mp4` give `400`.
+- **The bytes are not a playable file**: no MP4 box (`ftyp`, `moov`, `mvhd`) anywhere, uniformly random-looking from
+  the first byte, where the public song's MP4 carries its `moov` and `mp4a`. With `encoding: "1.0.0"` and the player
+  reading a `blob:` URL, the audio looks **encrypted, decrypted by Suno's player in the browser**.
+
+Decrypting it would mean working around a protection Suno puts on its audio: the agent does not propose it. So the
+route stays: a song's **MP4** when its page gives a `video_url` (public songs), else nothing to load (Q&A 9 asked
+again, the MP3 fallback being impossible).
+
 ---
 
 ## Implementation Log
@@ -195,7 +214,7 @@ Questions asked by the agent during design, with user responses.
 | 7 | The downloaded file's name? | Artist, title, then the id | 2026-11-17 |
 | 8 | Suno named in the zone's title list, its tooltip, both, or neither? | The tooltip only | 2026-11-17 |
 | 9 | The MP3 is refused even for a public song: what does a song without a downloadable video do? | | |
-| 10 | Which button downloads the song in a private window, and which file comes out (MP3, MP4, WAV)? | | |
+| 10 | Which button downloads the song in a private window, and which file comes out (MP3, MP4, WAV)? | Found in the developer tools' network requests: `d2lwuy8qc234o3.cloudfront.net/1/clip/<uuid>.m4a` | 2026-11-17 |
 
 ---
 
