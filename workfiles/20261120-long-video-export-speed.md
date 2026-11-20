@@ -69,9 +69,13 @@ export, written to the Debug log `fusion-<stamp>.log` and to `GridExport.Result`
 | Choice | Effect |
 |---|---|
 | **Encoder** — **Auto** (the default), CPU or GPU | GPU: the hardware H.264 encoder (`MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS`, the D3D manager, NV12 input) — much faster, quality at equal bitrate a little different. CPU: today's software encoder. **Auto**: the GPU when there is one, the CPU otherwise — and the CPU when the GPU encoder fails to open |
-| **Speed / quality** — **Quality** (the default), **Balanced**, **Fast** | **Quality**: today's file. **Balanced** and **Fast** give up, step by step: the encoder's quality-vs-speed (`CODECAPI_AVEncCommonQualityVsSpeed`), then the composition's `fast` path (bilinear, `HighSpeed`) — the exact split, and the frame rate (Q5), set on the reference export's measures |
+| **Speed / quality** — **Quality** (the default), **Balanced**, **Fast** | **Quality**: today's file. **Balanced** and **Fast** give up, step by step: the encoder's quality-vs-speed (`CODECAPI_AVEncCommonQualityVsSpeed`), then the composition's `fast` path (bilinear, `HighSpeed`) — the exact split set on the reference export's measures. **Frame rate**: Quality keeps 30 fps; Balanced and Fast follow the source video's rate (a 25 fps source → a 25 fps file), 30 fps at most, 30 fps for a grid without a video |
 
-**Where**: in the **Copy ▾ and Save ▾ menus** (user, 2026-11-20) — how they hold them: Q8.
+**Where**: in the **Copy ▾ and Save ▾ menus** (user, 2026-11-20), as **checked settings** — an *Encoder*
+group (Auto, CPU, GPU) and a *Speed / quality* group (Quality, Balanced, Fast) — applied by the main Copy
+and Save buttons and the animated entries alike, **shared** by both menus (the same setting shown in
+each) and **remembered** between sessions in `settings.json` (§ App Settings). Out of the undo history;
+no Reset touches them.
 
 ### 4. The Estimate
 
@@ -83,7 +87,12 @@ The duration and the size the export will take with the choices made (Q4):
   measured on the previous exports — frames per second per encoder and level, scaled by the canvas's
   pixels, kept in the settings —, and, while there is no measure yet for a choice, a **trial render** of
   a few frames of the grid as it stands.
-- During the export, the **time left** is not shown today (the progress only): Q6.
+- **Shown** (user, 2026-11-20): on **each choice of the ▾ menus** — its estimated duration and size,
+  so the levels and encoders compare side by side —, in the **output readout** — the duration added,
+  `MP4 · ≈ 412 MB · ≈ 3 min · 1920 × 1080` — and the detail in its **tooltip** (the encoder actually used,
+  where the estimate comes from: measured exports or a trial render).
+- **During the export**: the elapsed time and the **time left**, recomputed as it goes, next to the
+  progress.
 
 ---
 
@@ -95,6 +104,7 @@ The duration and the size the export will take with the choices made (Q4):
 | The Background drawn from the reused intermediate image is pixel-identical to today's drawing (each extending fill) | `tests/ImageGridFusion.Tests/Composition/CompositorBackgroundTests.cs` | Create |
 | The encoder setting picks the GPU encoder when asked and available, the CPU one otherwise — and falls back to CPU when the GPU one fails to open | `tests/ImageGridFusion.Tests/Imaging/VideoEncoderTests.cs` | Create |
 | The duration estimate: from the kept throughput scaled by the canvas's pixels, the trial render used only without one | `tests/ImageGridFusion.Tests/Composition/ExportDurationEstimateTests.cs` | Create |
+| The frame rate per level: 30 fps for Quality, the source's (30 at most) for Balanced and Fast | `tests/ImageGridFusion.Tests/Composition/AnimationTests.cs` | Update |
 | The settings round-trip (`AppSettings`) | `tests/ImageGridFusion.Tests/UI/AppSettingsTests.cs` | Create |
 
 ---
@@ -111,14 +121,17 @@ The duration and the size the export will take with the choices made (Q4):
 - [x] ~~Q4 — How is the duration estimated: from the throughput measured on the previous exports (kept per
   choice in the settings, nothing before the first), from a short trial render of a few frames when
   asked, or both?~~ → Both: the kept throughput, the trial render while there is none
-- [ ] Q5 — Frame rate: keep a fixed 30 fps, or follow the source video's rate (a 25 fps source → 25 fps
-  file, fewer frames)? Always, or as part of a faster level?
-- [ ] Q6 — During the export, show the time left (and the elapsed time) next to the progress?
-- [ ] Q7 — Where is the estimate shown: the output readout (`PNG · ≈ 24.7 MB · …`) with a duration
-  added, its tooltip, the place of Q1, or several?
-- [ ] Q8 — How do the Copy ▾ / Save ▾ menus hold the choices: checked settings (encoder, level) applied by
+- [x] ~~Q5 — Frame rate: keep a fixed 30 fps, or follow the source video's rate (a 25 fps source → 25 fps
+  file, fewer frames)? Always, or as part of a faster level?~~ → By level: Quality keeps 30 fps, Balanced
+  and Fast follow the source
+- [x] ~~Q6 — During the export, show the time left (and the elapsed time) next to the progress?~~ → Yes,
+  elapsed and left
+- [x] ~~Q7 — Where is the estimate shown: the output readout (`PNG · ≈ 24.7 MB · …`) with a duration
+  added, its tooltip, the place of Q1, or several?~~ → All three: each ▾ choice, the output readout, its
+  tooltip
+- [x] ~~Q8 — How do the Copy ▾ / Save ▾ menus hold the choices: checked settings (encoder, level) applied by
   the main button, remembered and shared by both menus; or entries exporting at once with that choice,
-  as the PNG max size entries do?
+  as the PNG max size entries do?~~ → Checked settings, remembered, shared by both menus
 
 ---
 
@@ -145,6 +158,14 @@ Q1–Q4 answered: the choices live in the Copy ▾ / Save ▾ menus; three level
 default; the encoder Auto by default; the duration estimated from the previous exports' throughput, a
 trial render standing in while there is none. Q8 added: how the ▾ menus hold the choices.
 
+### Iteration 3 — 2026-11-20
+
+Q5–Q8 answered, every question settled: Quality keeps 30 fps, Balanced and Fast follow the source's rate;
+the elapsed time and the time left shown during the export; the estimate on each ▾ choice, in the output
+readout and its tooltip; the choices are checked settings of the ▾ menus, remembered and shared by Copy and
+Save. Delivery steps added for the docs these touch: SHORTCUTS untouched (no key), GLOSSARY, RULES
+(§ Output Readout, § Export Memory), the UI texts in both resource files.
+
 ---
 
 ## Implementation Log
@@ -153,9 +174,10 @@ trial render standing in while there is none. Q8 added: how the ▾ menus hold t
 |---|---|---|---|
 | Code | | | |
 | Unit tests | | | |
-| README | | | |
-| SHORTCUTS | | | |
-| GLOSSARY | | | |
+| README (+ `.fr`) | | | |
+| SHORTCUTS | | | Not applicable — no key or mouse gesture |
+| GLOSSARY (+ `.fr`) | | | |
+| RULES | | | |
 
 ---
 
@@ -171,10 +193,10 @@ trial render standing in while there is none. Q8 added: how the ▾ menus hold t
 | 6 | Q2 — Which speed / quality levels, and which default? | Three levels, Quality the default | 2026-11-20 |
 | 7 | Q3 — The encoder's default? | Auto | 2026-11-20 |
 | 8 | Q4 — How is the duration estimated? | Both: previous exports' throughput, a trial render without one | 2026-11-20 |
-| 9 | Q5 — Fixed 30 fps or the source's rate? | | |
-| 10 | Q6 — Show the time left during the export? | | |
-| 11 | Q7 — Where is the estimate shown? | | |
-| 12 | Q8 — How do the ▾ menus hold the choices? | | |
+| 9 | Q5 — Fixed 30 fps or the source's rate? | By level: Quality 30 fps, Balanced and Fast the source's | 2026-11-20 |
+| 10 | Q6 — Show the time left during the export? | Yes, elapsed and left | 2026-11-20 |
+| 11 | Q7 — Where is the estimate shown? | Each ▾ choice, the output readout, its tooltip | 2026-11-20 |
+| 12 | Q8 — How do the ▾ menus hold the choices? | Checked settings, remembered, shared by Copy and Save | 2026-11-20 |
 
 ---
 
