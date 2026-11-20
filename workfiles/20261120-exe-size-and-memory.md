@@ -102,12 +102,11 @@ rest), what is kept while the window is hidden (memory at rest).
 | **A** — Current: framework-dependent, ReadyToRun | 39.7 MB | .NET 10 Desktop Runtime | Fast | Reference |
 | **B** — Framework-dependent, IL only | 31.4 MB | Same | Slower: everything JIT-compiled at first use (to measure) | −8 MB for a slower start |
 | **C** — Self-contained, compressed | 82.3 MB | Nothing | Slower: the bundle decompressed into memory at each start | Twice the size; the only one without the runtime |
-| **D** — A + a WinRT projection of the eight namespaces | **≈ 15–20 MB** (estimated) | Same as A | Same as A | The size gain without a trade-off |
+| **D** — A + a WinRT projection of the namespaces used, kept out of ReadyToRun | **29.1 MB** (measured) | Same as A | Same as A; the projection compiled at its first WinRT call | **Implemented**: −10.6 MB |
 
-**D is the proposal**: the 24.9 MB projection replaced by one generated for the namespaces the app uses and what they
-depend on (`Windows.Foundation`, `Windows.Media.Core`, `Windows.Media.MediaProperties`, `Windows.Devices.Enumeration`
-for the AudioGraph…), compiled into the app's assembly. Its exact size is only known once built — the run measures it
-before going further (§ WinRT Projection).
+**D is implemented**: the 24.9 MB projection replaced by one generated for the namespaces the app uses and every
+namespace their types reach — 105 of the SDK's 339 —, in an assembly of its own kept out of ReadyToRun (§ WinRT
+Projection). Compiled into the app's assembly and precompiled with it, as first designed, the exe grew to 47.5 MB.
 
 ---
 
@@ -121,17 +120,22 @@ ships one projection covering **all of Windows** — Bluetooth, maps, sensors, X
 descriptions only: the features themselves live in Windows. A projection restricted to the eight namespaces the app
 calls does the same work for those, in a fraction of the bytes; the app's code calling them is unchanged.
 
-- The target becomes **`net10.0-windows`** (no SDK version), which drops `Microsoft.Windows.SDK.NET.dll`; the
-  supported OS stays Windows 10 2004 (`SupportedOSPlatformVersion` 10.0.19041.0).
-- **`Microsoft.Windows.CsWinRT`** generates the projection at build time from the Windows SDK's metadata,
-  restricted by **`CsWinRTIncludes`** to the namespaces used — listed in the csproj, one per line, each with the file
-  that needs it. A new WinRT type used outside them fails the build: its namespace is added there.
-- **Its closure** is what CsWinRT needs to compile the eight namespaces; the list grows until the build passes,
-  no wider.
-- **Spike first**: the projection is built and measured before anything else. If the exe does not drop by at least
-  **10 MB**, or a namespace cannot be projected (the AudioGraph is the risk), the run stops this part, keeps option
-  A, and reports the measurement.
-- Checked by hand after it: a PDF page and a video frame shown, a video heard (AudioGraph), the Windows OCR pass run.
+- The target keeps **`net10.0-windows10.0.19041.0`** — the output folder, where the Debug build's data lives, does
+  not move — and **`IncludeWindowsSDKRefFrameworkReferences` false** drops `Microsoft.Windows.SDK.NET.dll`, in the
+  app and the tests.
+- **`src/ImageGridFusion.WinRT`**, a library of generated code only: **`Microsoft.Windows.CsWinRT`** generates the
+  projection at build time from the Windows SDK's metadata — `Microsoft.Windows.SDK.Contracts` 10.0.19041.1, its winmd
+  files read, nothing referenced. The app references it and keeps it out of ReadyToRun (`PublishReadyToRunExclude`):
+  IL in the exe, compiled at its first call — a PDF, a video, the OCR, a sound —, never on the start-up's path. No pdb.
+- **`WinRTSeedNamespaces`**, in its csproj, lists the namespaces the code calls, each with the files needing it.
+  **`tools/winrt-closure.py`** generates a full projection into a temp folder, follows every `global::Windows.…` type
+  each namespace reaches, and writes between the `winrt-closure` markers: the namespaces included (105), the types an
+  exclude's prefix would shadow (CsWinRT compares plain strings: excluding `Windows.System.Power` excludes the type
+  `Windows.System.PowerState`), and the namespaces below an included one left out (163).
+- A new WinRT type of a namespace not projected fails the build: its namespace joins the seeds, the script runs again.
+- **Spike passed**: −10.6 MB, over the 10 MB floor. Checked at run time by tests: a PDF opened and rendered, an image
+  read by Windows OCR — and, once, by a throwaway test: a video's frame rendered and its sound found, an AudioGraph and
+  its device output created.
 
 ---
 
@@ -142,8 +146,10 @@ Every index stays loaded at start-up, as today: with every option on, each is ne
 - **The vision embeddings are kept as `Half`** in memory (`VisionIndex`): half the weight, the file unchanged on
   disk — read as `float`, converted at load, converted back at write. The dot products convert on the fly; a
   similarity differing by ~1e-3 keeps the same ranking in practice (pinned by a test).
-- **In one flat array per root** rather than one `float[]` per file: one object instead of thousands, no per-array
-  header, the dot products running over a contiguous block.
+- **In blocks of 48 embeddings** shared by the images of a root rather than one `float[]` per file (`ImageEmbedding`:
+  a block, an offset): a block never moves, so an embedding handed out keeps reading it, and stays under the large
+  object heap's threshold; a slot given back — a file dropped or analysed again — is reused. Its spread over the
+  concepts is kept with it (`ImageEmbedding.SpreadOver`), replacing the weak table keyed by the `float[]`.
 - **The face embeddings stay `float`**: 512 bytes a face, and the grouping compares them to thresholds a rounding
   could tip.
 - `files.content` stays as it is: its word boxes are already decoded on demand.
@@ -152,10 +158,13 @@ Every index stays loaded at start-up, as today: with every option on, each is ne
 
 ## Memory While Hidden
 
-When the window is **hidden in the tray** (closed to the tray, or minimised), the app gives back what it can rebuild:
+When the window is **hidden in the tray** (closed to the tray) or **minimised**, the app gives back what it can
+rebuild (`MainForm.ReleaseWhileHidden`, from `OnVisibleChanged` and `OnResize`):
 
-- the file explorer's thumbnail cache (up to 64 MB) and the online thumbnails;
-- the preview's draw cache (`GridPreview._cache`) and the reduced copies (`SourceImage.ShownBitmap`);
+- the file explorer's thumbnail caches — the tiles' and the Details view's strips — and the GIPHY thumbnails
+  (`FileExplorerPanel.ReleaseThumbnails`);
+- the preview's composed canvas (`GridPreview._cache`) and the reduced copies of the cells', the layers', the
+  background's and the edit view's contents (`GridPreview.ReleaseDrawn`, `SourceImage.ReleaseShown`);
 - then one compacting GC (`GCSettings.LargeObjectHeapCompactionMode` once), as *Unload engines* does.
 
 Shown again, they are rebuilt as they are drawn. The grid's images, their enlargements and cut-outs are kept: they
@@ -197,10 +206,11 @@ Before the first change and after each part, the same three numbers, kept in `##
 | Behaviour to pin | Test file | Create / Update |
 |---|---|---|
 | An embedding stored as `Half` gives a dot product within 1e-3 of the `float` one, and the same ranking over a set of embeddings | `tests/ImageGridFusion.Tests/Explorer/VisionIndexHalfTests.cs` | Create |
-| `files.vision` written then read keeps its embeddings (format unchanged on disk), each file's found in the flat array | `tests/ImageGridFusion.Tests/Explorer/VisionIndexHalfTests.cs` | Create |
+| `files.vision` written then read keeps its embeddings (format unchanged on disk), each file's found in its block | `tests/ImageGridFusion.Tests/Explorer/VisionIndexHalfTests.cs` | Create |
+| A file analysed again keeps its new embedding only; a slot given back is reused | `tests/ImageGridFusion.Tests/Explorer/VisionIndexHalfTests.cs` | Create |
+| The projection reaches Windows at run time: a PDF opened and rendered, an image read by Windows OCR | `tests/ImageGridFusion.Tests/Imaging/WinRtProjectionTests.cs` | Create |
 
-The WinRT projection, the release while hidden and the GC setting are checked by measurement and by hand, not by unit
-tests.
+The release while hidden and the GC setting are checked by measurement and by hand, not by unit tests.
 
 ---
 
