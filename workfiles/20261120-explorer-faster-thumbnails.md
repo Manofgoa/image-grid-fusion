@@ -1,0 +1,152 @@
+# Explorer Faster Thumbnails
+
+> Working document — the file explorer's tiles given a picture at once from a thumbnail cache of the app's own, on
+> disk, filled as the tiles show and by a background pass.
+> This file is the source of truth for the planned work until implemented,
+> then the log of every adjustment made to it afterwards.
+
+---
+
+## Overview
+
+`workfiles/20261120-explorer-progressive-thumbnails.md` made the tiles climb **steps** (5 to 50 % of the tile, then
+100 %), the steps below 100 % read from **Windows' thumbnail cache only**. It is still not fast enough: a file Windows
+has no thumbnail of skips every low step and waits for a full Shell extraction — costly for a video, and the base folder
+holds many (3 110 files indexed on 2026-11-20, a large share of MP4s).
+
+The goal: **a picture for every tile at once, whatever Windows' cache holds**, from a **thumbnail cache of the app's
+own**, on disk — small, even barely legible, then sharper — read on demand and never held in memory beyond the picture
+a tile shows.
+
+Components: `UI/ThumbnailCache.cs` (`Run`, `Store`, the lowest steps' cache), `Explorer/ThumbnailSteps.cs`,
+`Imaging/ShellThumbnail.cs`, `Explorer/ContentPass.cs` and `UI/FileExplorerPanel.cs` (`Extract`, the passes),
+`Explorer/SecondarySources.cs` (`IndexFiles`), `Explorer/PassFiles.cs`.
+
+---
+
+## The Disk Cache
+
+- **Fixed sizes in pixels, never percentages** (discussion, 2026-11-20): the steps are shares of the tile, which goes
+  from 100 to 1 000 px — a cache in percentages would be invalid at each move of the tile size slider. The cache holds
+  **levels** of fixed longer sides, powers of two: **16, 32, 64, 128 px** (the user's choice, 2026-11-20: 128 at most).
+- **A step reads the level at or below its size**: the largest level not above the step's side; a step above 128 px
+  reads 128 px, then the steps the cache does not cover come from the Shell as today.
+- **The aspect ratio is kept**: a level is the thumbnail fitted within N × N, the tile fitting it as it fits the Shell's.
+- **Barely legible is fine** (the user, 2026-11-20): the 16 px level is the instant first picture, nothing more.
+- **Disk space is no concern, memory is** (the user, 2026-11-20): the cache files are **read on demand**, a tile's entry
+  at a time — never loaded whole, never kept in the app's memory. What the operating system caches of them is its own.
+- **Packed, never one file per thumbnail**: thousands of small files cost an open and a close each (the antivirus
+  scanning), a cluster each, and a slow cleanup.
+  - **16 px**: raw pixels in **fixed-size cells**, one per file — a sprite without a decode: a tile reads its cell
+    directly.
+  - **32, 64, 128 px**: one pack per level, a table of offsets then the compressed thumbnails.
+  - **Keyed** like the index: the file's relative path, its size and its last write (`IndexEntry.Stamp`); a changed file
+    is written again; the entries of files gone are dropped when the pack is compacted.
+- **One cache per index**: in the index's folder (`IndexFiles`) — the base folder's in `index\`, each secondary source's
+  in `index\secondary-sources\<id>\` — its file names in one constant each, kebab-case (`../CLAUDE.md` § Folder Names,
+  § Config Files).
+
+Estimated sizes (not measured): 16 px ≈ 0.6 KB, 32 px ≈ 1 KB, 64 px ≈ 2.5 KB, 128 px ≈ 6 KB a file — ≈ 32 MB for the
+3 110 files of the base folder, ≈ 100 MB for 10 000.
+
+---
+
+## Filling
+
+Two routes, both kept (the user's choice, 2026-11-20):
+
+| Route | When | What |
+|---|---|---|
+| **At display** | A Shell thumbnail obtained for a tile, at any step | Reduced to every level at or below its size not held yet, and written — no extra Shell call |
+| **The Thumbnails pass** | In the background, as an indexing pass | Every file of the index lacking its levels: one Shell thumbnail at 128 px, reduced to every level |
+
+- **The pass is a value of `ContentPass`** with its own bar (RULES.md § Content OCR Passes: one pause rule, one save
+  cadence), its files from `PassFiles.Of`.
+
+---
+
+## Memory
+
+- **A tile holds one picture**: the step shown. A sharper one arriving **replaces and releases** it (the user,
+  2026-11-20: unloaded once the real thumbnail is there).
+- **The lowest steps' own memory cache goes** (`ThumbnailCache`'s `_lowEntries`, up to 32 MB): it kept every tile's
+  lowest step so an evicted tile showed it at once — the disk cache now gives it back as fast. *Revises*
+  `workfiles/20261120-explorer-progressive-thumbnails.md` § Memory.
+
+---
+
+## Test Impact
+
+| Behaviour to pin | Test file | Create / Update |
+|---|---|---|
+| A step reads the largest level not above its side; above 128 px, none | `tests/ImageGridFusion.Tests/Explorer/ThumbnailDiskCacheTests.cs` | Create |
+| A thumbnail written then read back at each level, its aspect ratio kept | `tests/ImageGridFusion.Tests/Explorer/ThumbnailDiskCacheTests.cs` | Create |
+| A file changed (size or last write) misses its entry; written again, it hits | `tests/ImageGridFusion.Tests/Explorer/ThumbnailDiskCacheTests.cs` | Create |
+| Compaction drops the entries of files no longer in the index, keeps the others | `tests/ImageGridFusion.Tests/Explorer/ThumbnailDiskCacheTests.cs` | Create |
+| A corrupt or truncated pack reads as misses, never throws | `tests/ImageGridFusion.Tests/Explorer/ThumbnailDiskCacheTests.cs` | Create |
+| The schedule with the disk cache: the lowest step served from it, the Shell asked only past it | `tests/ImageGridFusion.Tests/Explorer/ThumbnailScheduleTests.cs` | Update |
+
+---
+
+## Open Questions
+
+- [ ] The Thumbnails pass: always on, or an app setting of the ⚙ menu (off / on by default)?
+- [ ] Its place among the passes: first, before the Windows OCR pass, so the tiles fill before the texts?
+- [ ] A file Windows' cache lacks during the pass: extracted by the Shell (a video costly), or left for its display?
+- [ ] Cloud files: the pass takes Windows' cached thumbnail only, or leaves them out like the other passes?
+- [ ] Folder tiles and People faces: in the disk cache too, or files only?
+- [ ] A thumbnail with transparency (a PNG, a sticker): kept with its alpha (larger), or flattened over white?
+- [ ] A ⚙ entry to forget the thumbnail cache (delete its files), as *Forget faces…*?
+- [ ] Secondary sources: their cache filled by their 🔄 run only, like their other passes?
+
+---
+
+## Design Iterations
+
+Chronological log of design refinements, of the choices the implementation run
+took on its own — flagged `🧭 Implementation choices` — and of every adjustment
+requested afterwards — flagged `⚙️ Post-implementation`. One entry per request,
+in the order the requests were made.
+
+### Iteration 1 — 2026-11-20
+
+The user found the progressive thumbnails still too slow and asked for leads, suggesting a cache of 16 × 16 thumbnails.
+Leads offered: a disk cache of small thumbnails, a background pass filling it, fast decoders for Windows' cache misses
+(EXIF thumbnail, WIC scaled decode), a dominant color or blurhash in the index, a timing probe. Discussed: fixed pixel
+levels rather than percentages, packed files rather than one per thumbnail, unloaded once sharper; disk space no concern,
+memory is. Chosen: levels 16 to 128 px, filled at display and by a pass, no timing probe, a straightforward subject.
+
+---
+
+## Implementation Log
+
+Which delivery steps are done, and in which iteration. A step that does not apply
+says so rather than staying blank.
+
+| Step | Iteration | Date | Notes |
+|---|---|---|---|
+| Code | | | |
+| Unit tests | | | |
+| README | | | |
+
+---
+
+## Q&A Log
+
+Questions asked by the agent during design, with user responses.
+
+| # | Question | Answer | Date |
+|---|---|---|---|
+| 1 | Which leads to keep? | Discussed instead: the cache's resolution, sprite or one file per thumbnail; ≈ 10 MB fine; unloaded once the real thumbnail is loaded; barely legible first is fine; every step stored | 2026-11-20 |
+| 2 | Up to which size are the levels stored? | 128 px (disk space no concern, as long as nothing stays in memory) | 2026-11-20 |
+| 3 | How is the cache filled? | At display and by a background pass | 2026-11-20 |
+| 4 | Measure where the time goes first? | No measurement | 2026-11-20 |
+| 5 | Straightforward or tricky? | Straightforward | 2026-11-20 |
+| 6 | The pass: always on, or a setting? | | 2026-11-20 |
+| 7 | The pass's place: first? | | 2026-11-20 |
+| 8 | Windows' cache missed during the pass: extract, or leave? | | 2026-11-20 |
+| 9 | Cloud files in the pass? | | 2026-11-20 |
+
+---
+
+*Last updated: 2026-11-20*
