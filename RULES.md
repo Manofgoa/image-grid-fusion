@@ -247,6 +247,14 @@ pages of its own (origin: `workfiles/20261029-image-upscale.md`):
   disabled.
 - The **selected tab** belongs to the toolbar, not to the cell: it **stays selected** when another
   cell is selected, or none. No tab is selected at startup.
+- **Every tab has an access key** (origin: `workfiles/20261120-effect-tab-shortcuts.md`), one definition,
+  `UI/TabAccessKeys`: a letter A to Z of its label **in each UI language**, unique within its toolbar, kept in the
+  resources beside the label (`MainEffectCropKey`) — never an `&` in the label. **Alt + the letter** selects a cell
+  effect's tab, **Alt + Shift + the letter** a Global tab (`MainForm.SelectTabByKey`, first in `ProcessCmdKey`): the
+  same route as a click outside the checkbox, activating nothing; a text field focused included; nothing while the
+  toolbar is disabled, the key still taken. The letter is **underlined** — its first occurrence, case- and
+  accent-insensitive — while Windows shows the keyboard cues, and the tab's **tooltip** names the shortcut, after a
+  disabled checkbox's reason. A new tab gets its letter there, in both resource files, and its row in `SHORTCUTS.md`.
 
 ### Options Toolbar
 
