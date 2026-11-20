@@ -13,10 +13,11 @@ internal enum GiphyKind
 }
 
 /// <summary>
-/// One result of GIPHY: its id, its title, its kind, the small animated rendition its tile plays, and the
-/// rendition brought into the grid — a GIF's MP4, a sticker's GIF, the only one keeping its transparency.
+/// One result of GIPHY: its id, its title, its kind, the small animated rendition its tile plays, the
+/// rendition brought into the grid — a GIF's MP4, a sticker's GIF, the only one keeping its transparency — and
+/// the still its tile shows first, when GIPHY gives one.
 /// </summary>
-internal sealed record GiphyItem(string Id, string Title, GiphyKind Kind, Uri Preview, Uri Media, string Extension);
+internal sealed record GiphyItem(string Id, string Title, GiphyKind Kind, Uri Preview, Uri Media, string Extension, Uri? Still = null);
 
 /// <summary>A page of results: the items, and whether GIPHY holds more after them.</summary>
 internal sealed record GiphyPage(IReadOnlyList<GiphyItem> Items, bool HasMore);
@@ -134,8 +135,11 @@ internal static class Giphy
             return null;
         }
 
+        // A still first, the lightest GIPHY has, shown while the animated one comes
+        // (workfiles/20261120-explorer-progressive-thumbnails.md § Per Kind of Tile).
+        var still = Rendition(images, "fixed_width_small_still", "url") ?? Rendition(images, "fixed_width_still", "url");
         string title = Text(entry, "title")?.Trim() is { Length: > 0 } named ? named : id;
-        return new GiphyItem(id, title, kind, preview, media, extension);
+        return new GiphyItem(id, title, kind, preview, media, extension, still);
     }
 
     private static Uri? Rendition(JsonElement images, string name, string field) =>

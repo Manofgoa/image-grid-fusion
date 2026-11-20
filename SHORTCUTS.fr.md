@@ -21,10 +21,12 @@ L'application montre cette liste quand sa langue est le français (menu **⚙** 
 | <kbd>Ctrl</kbd>+<kbd>N</kbd> | Tout effacer, sans confirmation |
 | <kbd>Ctrl</kbd>+<kbd>R</kbd> | Tourner l'image sous la souris — sinon l'image sélectionnée — jusqu'au quart de tour suivant dans le sens horaire : +37° vers 90°, 90° vers 180° |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> | La même chose, dans le sens antihoraire : +37° vers 0°, 0° vers -90° |
-| <kbd>Ctrl</kbd>+<kbd>F</kbd> | Aller dans la zone de recherche de l'explorateur de fichiers, en l'ouvrant s'il est replié ; pressé de nouveau là, la vue suivante — le premier appui d'un cycle donnant la vue dossiers, quelle que soit la vue affichée, le cycle prenant fin quand la zone de recherche perd le focus ou que son texte change ; la vue dossiers atteinte ainsi s'ouvrant au dossier de base, les vues GIPHY sautées tant qu'aucune clé n'est saisie, et quand elles sont masquées depuis le menu ⚙ |
+| <kbd>Ctrl</kbd>+<kbd>F</kbd> | Aller dans la zone de recherche de l'explorateur de fichiers, en l'ouvrant s'il est replié ; pressé de nouveau là, la vue suivante — le premier appui d'un cycle donnant la vue dossiers, quelle que soit la vue affichée, le cycle prenant fin quand la zone de recherche perd le focus ou que son texte change ; la vue dossiers atteinte ainsi s'ouvrant au dossier de base, les vues GIPHY sautées tant qu'aucune clé n'est saisie, et quand elles sont masquées depuis le sous-menu **Services en ligne › GIPHY** du menu ⚙ |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | Dans la zone de recherche, la vue précédente — le premier appui d'un cycle donnant la vue dossiers aussi ; la vue dossiers, au dossier de base aussi |
 | <kbd>Ctrl</kbd>+<kbd>L</kbd> | Aller dans le champ de la zone URL, son texte sélectionné, en ouvrant l'explorateur de fichiers s'il est replié |
 | <kbd>Space</kbd> | Lecture / pause de la grille — pas dans un champ de texte |
+| <kbd>Alt</kbd>+<kbd>←</kbd>, le bouton <kbd>Précédent</kbd> de la souris | Revenir à l'endroit que l'explorateur de fichiers montrait avant — un dossier, une vue, un groupe, une recherche, des images similaires, une liste GIPHY — tel qu'on l'a quitté, sa tuile sélectionnée et sa liste défilée ; pas dans un champ de texte des options, rien tant que l'explorateur est replié |
+| <kbd>Alt</kbd>+<kbd>→</kbd>, le bouton <kbd>Suivant</kbd> de la souris | Aller à l'endroit que Précédent a quitté |
 
 Dans un champ de texte, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>Z</kbd>,
 <kbd>Ctrl</kbd>+<kbd>Y</kbd>, <kbd>Delete</kbd> et <kbd>Escape</kbd> agissent sur son texte.
@@ -53,6 +55,7 @@ Dans un champ de texte, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kb
 | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> | Sélectionner l'onglet Fond de grille |
 | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> | Sélectionner l'onglet Cascade |
 | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> | Sélectionner l'onglet Calques |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> | Sélectionner l'onglet Surfaces |
 
 Un raccourci sélectionne son onglet comme un clic hors de sa case à cocher : l'effet n'est ni allumé ni éteint. Il
 marche aussi dans un champ de texte, et ne fait rien tant que sa barre est désactivée. Tenir <kbd>Alt</kbd> souligne
@@ -158,7 +161,8 @@ Tant que ses tuiles ont le focus.
 | <kbd>PageUp</kbd> <kbd>PageDown</kbd> | Avancer d'une page |
 | <kbd>Home</kbd> <kbd>End</kbd> | Première / dernière tuile |
 | <kbd>Enter</kbd>, <kbd>Double-clic</kbd> | Ajouter le fichier à la grille — un résultat GIPHY téléchargé d'abord — ou ouvrir le dossier ou le groupe |
-| <kbd>Backspace</kbd>, <kbd>Alt</kbd>+<kbd>↑</kbd> | Aller au dossier parent ; dans une vue GIPHY, revenir aux tendances |
+| <kbd>Backspace</kbd> | Revenir à l'endroit montré avant, comme <kbd>Alt</kbd>+<kbd>←</kbd> |
+| <kbd>Alt</kbd>+<kbd>↑</kbd> | Aller au dossier parent ; dans une vue GIPHY, revenir aux tendances |
 | <kbd>F2</kbd> | Renommer le groupe sélectionné, dans la vue Personnes |
 | <kbd>Ctrl</kbd>+<kbd>C</kbd> | Copier le fichier sélectionné |
 | <kbd>Ctrl</kbd>+<kbd>Molette</kbd> | Tuiles plus grandes ou plus petites, 15 % par cran |

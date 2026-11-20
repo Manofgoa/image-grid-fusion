@@ -47,6 +47,7 @@ internal static class TabAccessKeys
         GlobalEffect.GridBackground => Strings.MainGlobalGridBackgroundKey,
         GlobalEffect.Cascade => Strings.MainGlobalCascadeKey,
         GlobalEffect.Layers => Strings.MainGlobalLayersKey,
+        GlobalEffect.Surfaces => Strings.MainGlobalSurfacesKey,
         _ => "",
     });
 

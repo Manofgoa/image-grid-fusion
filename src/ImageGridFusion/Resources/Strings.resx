@@ -203,7 +203,9 @@ The features needing them are offered them again.</value></data>
   <data name="ExplorerAllCounts" xml:space="preserve"><value>All: {0}, {1}</value></data>
   <data name="ExplorerAllFiles" xml:space="preserve"><value>All files ({0:N0})</value></data>
   <data name="ExplorerBreadcrumbOpen" xml:space="preserve"><value>Open {0}</value></data>
-  <data name="ExplorerBreadcrumbUp" xml:space="preserve"><value>Up to the parent folder (Backspace, Alt+↑)</value></data>
+  <data name="ExplorerBreadcrumbUp" xml:space="preserve"><value>Up to the parent folder (Alt+↑)</value></data>
+  <data name="ExplorerBreadcrumbBack" xml:space="preserve"><value>Back (Backspace, Alt+←, the mouse's Back button)</value></data>
+  <data name="ExplorerBreadcrumbForward" xml:space="preserve"><value>Forward (Alt+→, the mouse's Forward button)</value></data>
   <data name="ExplorerCancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="ExplorerCaptionEngineFailed" xml:space="preserve"><value>The caption engine could not start: {0}</value></data>
   <data name="ExplorerChooseFolder" xml:space="preserve"><value>Choose folder…</value></data>
@@ -598,7 +600,9 @@ The engines and your tags file (vision-tags.txt) stay.</value></data>
   <data name="MainGlobalSeams" xml:space="preserve"><value>Seams</value></data>
   <data name="MainGlobalSeamsKey" xml:space="preserve"><value>E</value></data>
   <data name="MainGlobalSoundtrack" xml:space="preserve"><value>Soundtrack</value></data>
+  <data name="MainGlobalSurfaces" xml:space="preserve"><value>Surfaces</value></data>
   <data name="MainGlobalSoundtrackKey" xml:space="preserve"><value>S</value></data>
+  <data name="MainGlobalSurfacesKey" xml:space="preserve"><value>U</value></data>
   <data name="MainGroupTipAi" xml:space="preserve"><value>Images and videos an AI made: OIG1 (10), grok_video_…, ChatGPT Image …, High_Performance_…</value></data>
   <data name="MainGroupTipCamera" xml:space="preserve"><value>Files named by a camera or a phone: IMG_20220321_132643, PXL_…, DSC_0042</value></data>
   <data name="MainGroupTipDateStamps" xml:space="preserve"><value>A date and a time, digits only: 20230809_212344</value></data>
@@ -654,6 +658,8 @@ Restart the app now?</value></data>
   <data name="MainLastVideoGridChanged" xml:space="preserve"><value>the grid has changed since</value></data>
   <data name="MainLayerCountMany" xml:space="preserve"><value>{0} layers</value></data>
   <data name="MainLayerCountOne" xml:space="preserve"><value>1 layer</value></data>
+  <data name="MainLayerOnEverySurface" xml:space="preserve"><value>On every surface</value></data>
+  <data name="MainLayerOnEverySurfaceTip" xml:space="preserve"><value>Shows the selected layer on every surface of the Surfaces effect: one layer, an edit changing it everywhere, its content playing on across them</value></data>
   <data name="MainLengthCascade" xml:space="preserve"><value>MP4 video of {0}: the cascade, {1} one after the other{2}</value></data>
   <data name="MainLengthCascadePause" xml:space="preserve"><value>, {0} of pause after each</value></data>
   <data name="MainLengthCellName" xml:space="preserve"><value>cell {0}</value></data>
@@ -670,6 +676,8 @@ Restart the app now?</value></data>
   <data name="MainLengthSoundtrackCut" xml:space="preserve"><value>Soundtrack {0} — {1}, cut at {2}</value></data>
   <data name="MainLengthSoundtrackOnce" xml:space="preserve"><value>Soundtrack {0} — {1}, plays once, then silence</value></data>
   <data name="MainLengthSoundtrackPlays" xml:space="preserve"><value>Soundtrack {0} — {1}, plays {2}</value></data>
+  <data name="MainLengthSurfaceLine" xml:space="preserve"><value>Surface {0}: {1}</value></data>
+  <data name="MainLengthSurfaces" xml:space="preserve"><value>MP4 video of {0}: {1} surfaces one after the other</value></data>
   <data name="MainLengthTurn" xml:space="preserve"><value>{0} — turn of {1}, from {2}</value></data>
   <data name="MainLineAlign" xml:space="preserve"><value>Align</value></data>
   <data name="MainLineColor" xml:space="preserve"><value>Color</value></data>
@@ -780,23 +788,32 @@ Restart the app now?</value></data>
   <data name="MainSeamsDepthTip" xml:space="preserve"><value>How far the backgrounds of neighbour cells fade into each other from the edges they share, as a share of the smallest cell's shorter side</value></data>
   <data name="MainSeamsUnavailable" xml:space="preserve"><value>The borders leave a gap between the cells: they no longer touch</value></data>
   <data name="MainSettings" xml:space="preserve"><value>Settings</value></data>
+  <data name="MainSettingsAnalysis" xml:space="preserve"><value>Analysis</value></data>
   <data name="MainSettingsCaptions" xml:space="preserve"><value>Captions</value></data>
   <data name="MainSettingsCaptionsTip" xml:space="preserve"><value>Whether the file explorer writes a sentence in English saying what every image shows, found by the search and shown in the Details view — slow: a few seconds an image; off until turned on, remembered between sessions</value></data>
   <data name="MainSettingsComponentUpdates" xml:space="preserve"><value>Component updates…</value></data>
   <data name="MainSettingsComponentUpdatesTip" xml:space="preserve"><value>Lists every component the app downloads — engines, runtimes, web tools, emoji fonts — with their versions, to install, update or put back one or all of them</value></data>
-  <data name="MainSettingsContentSearch" xml:space="preserve"><value>Search file contents (OCR)</value></data>
+  <data name="MainSettingsContentSearch" xml:space="preserve"><value>Search file contents</value></data>
   <data name="MainSettingsContentSearchTip" xml:space="preserve"><value>Whether the file explorer's search also finds files by the text inside them — recognised in images and a PDF's first page, read in text and HTML files — extracted in the background after the files are indexed; remembered between sessions</value></data>
-  <data name="MainSettingsExplorerFolder" xml:space="preserve"><value>File explorer folder…</value></data>
+  <data name="MainSettingsExplorer" xml:space="preserve"><value>File explorer</value></data>
+  <data name="MainSettingsExplorerFolder" xml:space="preserve"><value>Base folder…</value></data>
   <data name="MainSettingsExplorerFolderTip" xml:space="preserve"><value>The folder the file explorer searches, with its subfolders; remembered between sessions</value></data>
-  <data name="MainSettingsExplorerGroups" xml:space="preserve"><value>File explorer groups</value></data>
+  <data name="MainSettingsExplorerGroups" xml:space="preserve"><value>Groups</value></data>
   <data name="MainSettingsExplorerGroupsTip" xml:space="preserve"><value>The groups of files named by a machine the folder view sets apart, each after the named files; a file of a group turned off goes to the next group it fits, else among the named files; remembered between sessions</value></data>
-  <data name="MainSettingsExplorerPages" xml:space="preserve"><value>File explorer pages per load</value></data>
+  <data name="MainSettingsExplorerPages" xml:space="preserve"><value>Pages per load</value></data>
   <data name="MainSettingsExplorerPagesTip" xml:space="preserve"><value>How many screens of tiles the file explorer loads at a time, the next ones as the list scrolls; remembered between sessions</value></data>
+  <data name="MainSettingsGrid" xml:space="preserve"><value>Grid</value></data>
+  <data name="MainSettingsOnline" xml:space="preserve"><value>Online services</value></data>
+  <data name="MainSettingsTextOcr" xml:space="preserve"><value>Text (OCR)</value></data>
+  <data name="MainSettingsThumbnailSteps" xml:space="preserve"><value>Thumbnail steps</value></data>
+  <data name="MainSettingsThumbnailStepsTip" xml:space="preserve"><value>The resolutions the file explorer's thumbnails show in before they are sharp, as shares of the tile's size: a rough picture of every tile at once, the visible ones sharpened first; 100 % is always the last; remembered between sessions</value></data>
+  <data name="MainSettingsThumbnailStepPercent" xml:space="preserve"><value>{0} %</value></data>
+  <data name="MainSettingsThumbnailWorkers" xml:space="preserve"><value>Thumbnails loaded at once</value></data>
+  <data name="MainSettingsThumbnailWorkersTip" xml:space="preserve"><value>How many of the file explorer's thumbnails load at once — fewer for a network drive or a NAS; remembered between sessions</value></data>
   <data name="MainSettingsFaceAnalysis" xml:space="preserve"><value>Face analysis</value></data>
   <data name="MainSettingsFaceAnalysisTip" xml:space="preserve"><value>Whether the file explorer looks for the faces in the base folder's images and PDFs and groups them into people, for its People view — on this computer only; off until turned on, remembered between sessions</value></data>
   <data name="MainSettingsFaceGrouping" xml:space="preserve"><value>Face grouping</value></data>
   <data name="MainSettingsFaceGroupingTip" xml:space="preserve"><value>How alike faces must be to be grouped as one person in the People view — stricter mixes fewer people, looser splits fewer; your names, merges and removed faces are kept; remembered between sessions</value></data>
-  <data name="MainSettingsFileContents" xml:space="preserve"><value>File contents</value></data>
   <data name="MainSettingsForgetFaces" xml:space="preserve"><value>Forget faces…</value></data>
   <data name="MainSettingsForgetFacesTip" xml:space="preserve"><value>Deletes every face found and every person named, hidden or merged — files.faces and people.json — and turns the face analysis off</value></data>
   <data name="MainSettingsForgetVisual" xml:space="preserve"><value>Forget visual analysis…</value></data>
@@ -819,6 +836,35 @@ Restart the app now?</value></data>
   <data name="MainStatusExportingVideoElapsed" xml:space="preserve"><value>Exporting the video… {0:P0} · {1} elapsed</value></data>
   <data name="MainStatusExportingVideoTimed" xml:space="preserve"><value>Exporting the video… {0:P0} · {1} elapsed · {2} left</value></data>
   <data name="MainStatusNotSavedExportChoice" xml:space="preserve"><value>Export choice not remembered: {0}</value></data>
+  <data name="MainStatusSurface" xml:space="preserve"><value>Surface {0} of {1}</value></data>
+  <data name="MainSurfaceAdd" xml:space="preserve"><value>Add</value></data>
+  <data name="MainSurfaceAddTip" xml:space="preserve"><value>Adds an empty surface after the active one, and makes it the surface edited</value></data>
+  <data name="MainSurfaceAuto" xml:space="preserve"><value>Auto duration</value></data>
+  <data name="MainSurfaceAutoTip" xml:space="preserve"><value>The active surface lasts its longest content — its whole cascade while its Cascade is on —, 3 s for a surface of stills</value></data>
+  <data name="MainSurfaceAutoValue" xml:space="preserve"><value>Auto: {0}</value></data>
+  <data name="MainSurfaceButton" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="SurfaceTipTitle" xml:space="preserve"><value>Surface {0} · {1}</value></data>
+  <data name="SurfaceTipTitleAuto" xml:space="preserve"><value>Surface {0} · {1} (Auto)</value></data>
+  <data name="SurfaceTipNoImage" xml:space="preserve"><value>No image</value></data>
+  <data name="SurfaceTipOneImage" xml:space="preserve"><value>1 image</value></data>
+  <data name="SurfaceTipImages" xml:space="preserve"><value>{0} images</value></data>
+  <data name="SurfaceTipOneLayer" xml:space="preserve"><value>1 layer</value></data>
+  <data name="SurfaceTipLayers" xml:space="preserve"><value>{0} layers</value></data>
+  <data name="SurfaceTipMoreNames" xml:space="preserve"><value>+{0}</value></data>
+  <data name="SurfaceTipClick" xml:space="preserve"><value>A click makes it the surface edited; a right click sets the previews' animation</value></data>
+  <data name="SurfaceMenuAnimation" xml:space="preserve"><value>Preview animation</value></data>
+  <data name="SurfaceMenuEvery" xml:space="preserve"><value>Every {0} s</value></data>
+  <data name="SurfaceMenuNotAnimated" xml:space="preserve"><value>Not animated</value></data>
+  <data name="MainSurfaceCountMany" xml:space="preserve"><value>{0} surfaces</value></data>
+  <data name="MainSurfaceDelete" xml:space="preserve"><value>Delete</value></data>
+  <data name="MainSurfaceDeleteTip" xml:space="preserve"><value>Removes the active surface and everything it holds; the one before it becomes the surface edited</value></data>
+  <data name="MainSurfaceDuplicate" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="MainSurfaceDuplicateTip" xml:space="preserve"><value>Adds a copy of the active surface after it — its cells, its layers and their effects —, and makes it the surface edited</value></data>
+  <data name="MainSurfaceDurationTip" xml:space="preserve"><value>How long the active surface plays before the next one, once Auto duration is unchecked</value></data>
+  <data name="MainSurfaceMoveEarlier" xml:space="preserve"><value>Move earlier</value></data>
+  <data name="MainSurfaceMoveEarlierTip" xml:space="preserve"><value>Plays the active surface one place earlier in the sequence</value></data>
+  <data name="MainSurfaceMoveLater" xml:space="preserve"><value>Move later</value></data>
+  <data name="MainSurfaceMoveLaterTip" xml:space="preserve"><value>Plays the active surface one place later in the sequence</value></data>
   <data name="MainStatusNotSavedFrenchSearch" xml:space="preserve"><value>French search not remembered: {0}</value></data>
   <data name="MainSummaryEncoder" xml:space="preserve"><value>{0} encoder</value></data>
   <data name="MainSummaryFrameRate" xml:space="preserve"><value>{0} fps</value></data>
@@ -922,6 +968,8 @@ Restart the app now?</value></data>
   <data name="MainStatusNotSavedExplorerGroups" xml:space="preserve"><value>File explorer groups not remembered: {0}</value></data>
   <data name="MainStatusNotSavedExplorerOrder" xml:space="preserve"><value>File explorer order not remembered: {0}</value></data>
   <data name="MainStatusNotSavedExplorerPages" xml:space="preserve"><value>File explorer pages per load not remembered: {0}</value></data>
+  <data name="MainStatusNotSavedThumbnailSteps" xml:space="preserve"><value>Thumbnail steps not remembered: {0}</value></data>
+  <data name="MainStatusNotSavedThumbnailWorkers" xml:space="preserve"><value>Thumbnails loaded at once not remembered: {0}</value></data>
   <data name="MainStatusNotSavedExplorerPanel" xml:space="preserve"><value>File explorer panel state not remembered: {0}</value></data>
   <data name="MainStatusNotSavedExplorerTileSize" xml:space="preserve"><value>File explorer tile size not remembered: {0}</value></data>
   <data name="MainStatusNotSavedExplorerView" xml:space="preserve"><value>File explorer view not remembered: {0}</value></data>
@@ -934,6 +982,7 @@ Restart the app now?</value></data>
   <data name="MainStatusNotSavedGiphyRating" xml:space="preserve"><value>GIPHY content rating not remembered: {0}</value></data>
   <data name="MainStatusNotSavedGiphyViews" xml:space="preserve"><value>GIPHY views shown not remembered: {0}</value></data>
   <data name="MainStatusNotSavedGuideApproach" xml:space="preserve"><value>Guides distance not remembered: {0}</value></data>
+  <data name="MainStatusNotSavedSurfacePreview" xml:space="preserve"><value>Preview animation not remembered: {0}</value></data>
   <data name="MainStatusNotSavedOcrResultStyle" xml:space="preserve"><value>OCR result style not remembered: {0}</value></data>
   <data name="MainStatusNotSavedSecondarySources" xml:space="preserve"><value>Secondary sources not saved: {0}</value></data>
   <data name="MainStatusNotSavedSimilarImages" xml:space="preserve"><value>Similar images not remembered: {0}</value></data>
@@ -1148,9 +1197,10 @@ Restart the app now?</value></data>
   <data name="SourcesBaseOverlaps" xml:space="preserve"><value>{0} cannot be the file explorer's folder: it overlaps the secondary source {1}. Remove the source first (⚙ menu, Secondary sources…).</value></data>
   <data name="SourcesClose" xml:space="preserve"><value>Close</value></data>
   <data name="SourcesEmpty" xml:space="preserve"><value>No secondary source yet</value></data>
-  <data name="SourcesIndexNotDeleted" xml:space="preserve"><value>The index of {0} could not be deleted: {1}</value></data>
+  <data name="SourcesIndexNotDeleted" xml:space="preserve"><value>The index of {0} could not be deleted: {1} — the next start tries again</value></data>
   <data name="SourcesNotFoundTip" xml:space="preserve"><value>Not found — an unplugged drive, a folder moved or deleted?</value></data>
   <data name="SourcesNothingToAnalyse" xml:space="preserve"><value>Read again — no analysis is turned on in the ⚙ menu</value></data>
+  <data name="SourcesOrphansDeleted" xml:space="preserve"><value>Indexes of removed secondary sources deleted: {0}</value></data>
   <data name="SourcesPickerDescription" xml:space="preserve"><value>Folder to add as a secondary source</value></data>
   <data name="SourcesRefusedBase" xml:space="preserve"><value>it is the file explorer's folder itself</value></data>
   <data name="SourcesRefusedHoldsBase" xml:space="preserve"><value>it holds the file explorer's folder</value></data>
@@ -1163,6 +1213,9 @@ Restart the app now?</value></data>
   <data name="SourcesRemovePrompt" xml:space="preserve"><value>Remove the secondary source {0}?
 
 Its index — the files listed, the texts read, the faces and the visual analysis — is deleted. The folder itself is not touched.</value></data>
+  <data name="SourcesRemovePromptSize" xml:space="preserve"><value>Remove the secondary source {0}?
+
+Its index — the files listed, the texts read, the faces and the visual analysis — is deleted, freeing {1}. The folder itself is not touched.</value></data>
   <data name="SourcesRemoveTitle" xml:space="preserve"><value>Remove a secondary source</value></data>
   <data name="SourcesSection" xml:space="preserve"><value>Secondary sources</value></data>
   <data name="SourcesTipRescan" xml:space="preserve"><value>Read this secondary source again and analyse its content — OCR, faces, visual analysis, captions, as the ⚙ menu turns them on; leaving the source pauses the analysis, 🔄 here again picks it up</value></data>
@@ -1329,6 +1382,7 @@ Its index — the files listed, the texts read, the faces and the visual analysi
   <data name="UiHistRange" xml:space="preserve"><value>Video range</value></data>
   <data name="UiHistSeparators" xml:space="preserve"><value>separators</value></data>
   <data name="UiHistSeveral" xml:space="preserve"><value>several changes</value></data>
+  <data name="UiHistSurfaces" xml:space="preserve"><value>Surfaces</value></data>
   <data name="UiLayoutAutoColumnNone" xml:space="preserve"><value>↕ Auto (no stacked cells in this layout)</value></data>
   <data name="UiLayoutAutoColumnTip" xml:space="preserve"><value>↕ Auto — resize the stacked cells so their images, shown whole, get the same width</value></data>
   <data name="UiLayoutAutoRowNone" xml:space="preserve"><value>↔ Auto (no cells side by side in this layout)</value></data>

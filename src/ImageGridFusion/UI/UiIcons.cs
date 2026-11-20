@@ -229,11 +229,21 @@ internal static class UiIcons
     public static readonly UiIcon GapBars = UiIcon.Emoji("\U0001F4D0");
     public static readonly UiIcon Folder = UiIcon.Emoji("\U0001F4C1");
 
+    // The ⚙ menu's subject submenus (RULES.md § Settings Menu); File explorer takes Folder, the base folder its own.
+    public static readonly UiIcon SettingsGrid = UiIcon.Emoji("\U0001F5BC️");
+    public static readonly UiIcon BaseFolder = UiIcon.Emoji("\U0001F3E0");
+    public static readonly UiIcon Analysis = UiIcon.Emoji("\U0001F50E");
+    public static readonly UiIcon OnlineServices = UiIcon.Emoji("\U0001F4E1");
+
     // The secondary sources (workfiles/20261105-secondary-file-sources.md): the ⚙ menu's entry, its window's buttons.
     public static readonly UiIcon SecondarySources = UiIcon.Emoji("\U0001F5C4️");
     public static readonly UiIcon AddSource = UiIcon.Emoji("➕");
     public static readonly UiIcon RemoveSource = UiIcon.Emoji("➖");
     public static readonly UiIcon Pages = UiIcon.Emoji("\U0001F4C4");
+
+    // The tiles' progressive pictures (workfiles/20261120-explorer-progressive-thumbnails.md): their steps, their workers.
+    public static readonly UiIcon ThumbnailSteps = UiIcon.Emoji("\U0001FA9C");
+    public static readonly UiIcon ThumbnailWorkers = UiIcon.Emoji("\U0001F477");
     public static readonly UiIcon Download = UiIcon.Emoji("⬇️");
     public static readonly UiIcon ComponentUpdates = UiIcon.Emoji("\U0001F4E6");
 
@@ -295,6 +305,15 @@ internal static class UiIcons
     public static readonly UiIcon GridBackground = UiIcon.Emoji("\U0001F304");
     public static readonly UiIcon Cascade = UiIcon.Emoji("⏭️");
     public static readonly UiIcon Layers = UiIcon.Emoji("\U0001F4D1");
+
+    // The Surfaces tab and its buttons (workfiles/20261106-surface-cascade.md § UI).
+    public static readonly UiIcon Surfaces = UiIcon.Emoji("\U0001F5C2️");
+    public static readonly UiIcon AddSurface = UiIcon.Emoji("➕");
+    public static readonly UiIcon DuplicateSurface = UiIcon.Emoji("\U0001F4CB");
+    public static readonly UiIcon DeleteSurface = UiIcon.Emoji("\U0001F5D1️");
+    public static readonly UiIcon SurfaceEarlier = UiIcon.Emoji("◀️");
+    public static readonly UiIcon SurfaceLater = UiIcon.Emoji("▶️");
+    public static readonly UiIcon SurfacePreviewAnimation = UiIcon.Emoji("\U0001F39E️");
     public static readonly UiIcon Preset = UiIcon.Emoji("⭐");
     public static readonly UiIcon Reset = UiIcon.Emoji("↩️");
 

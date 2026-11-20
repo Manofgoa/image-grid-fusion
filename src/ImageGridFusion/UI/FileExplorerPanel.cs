@@ -318,7 +318,6 @@ internal sealed partial class FileExplorerPanel : Panel
     private bool _visualAnalysis;
     private int _similarImages = VisionSimilarity.DefaultLevel;
     private IReadOnlyList<float[]>? _concepts;
-    private readonly ConditionalWeakTable<float[], StrongBox<VisionSimilarity.Spread>> _spreads = new();
     private bool _captions;
     private readonly object _textEncoderLock = new();
     private TextEncoder? _textEncoder;
@@ -517,6 +516,8 @@ internal sealed partial class FileExplorerPanel : Panel
         this._byName.Click += (_, _) => this.ToggleCriterion(this._byName, this._byContent);
         this._byContent.Click += (_, _) => this.ToggleCriterion(this._byContent, this._byName);
         _breadcrumb.UpRequested += (_, _) => GoUp();
+        this._breadcrumb.BackRequested += (_, _) => this.GoBack();
+        this._breadcrumb.ForwardRequested += (_, _) => this.GoForward();
         _breadcrumb.SegmentClicked += (_, depth) => OpenFolderAtDepth(depth);
         _grid.HeartClicked += (_, row) => ToggleFavorite(row);
         _grid.RowActivated += (_, row) => Activate(row);
@@ -527,6 +528,7 @@ internal sealed partial class FileExplorerPanel : Panel
         this._urlZone.SignInRequested += (_, request) => this.XSignInRequested?.Invoke(this, request);
         _grid.MoreRequested += (_, _) => LoadMore();
         _grid.UpRequested += (_, _) => GoUp();
+        this._grid.BackRequested += (_, _) => this.GoBack();
         this._grid.RenameRequested += (_, row) => this.RenameGroup(row);
         _menu.Opening += (_, e) =>
         {
@@ -843,6 +845,12 @@ internal sealed partial class FileExplorerPanel : Panel
     }
 
     /// <summary>
+    /// The steps below 100 % the tiles' pictures climb, in percent, and how many load at once — the ⚙ menu's: every
+    /// tile climbs again, its picture kept meanwhile. See workfiles/20261120-explorer-progressive-thumbnails.md.
+    /// </summary>
+    public void SetThumbnailSteps(IReadOnlyList<int> steps, int workers) => this._grid.SetThumbnailSteps(steps, workers);
+
+    /// <summary>
     /// The sort drop-down's order of the files: inside each relevance tier of a search, alone for
     /// <c>*</c> and a browsed folder; the list shown is ordered again at once. Setting it raises nothing.
     /// </summary>
@@ -970,6 +978,16 @@ internal sealed partial class FileExplorerPanel : Panel
         this.StopExtraction();
         this.ReleaseTextEncoder(force: true);
         this._translator.Release(force: true);
+    }
+
+    /// <summary>
+    /// The thumbnails kept — the tiles', the GIPHY results' — given back, the window hidden: asked again as the list is
+    /// drawn (workfiles/20261120-exe-size-and-memory.md § Memory While Hidden).
+    /// </summary>
+    public void ReleaseThumbnails()
+    {
+        this._grid.ReleaseThumbnails();
+        this._giphyThumbnails?.Clear();
     }
 
     /// <summary>
@@ -2331,7 +2349,7 @@ internal sealed partial class FileExplorerPanel : Panel
                 foreach (var (relative, stamp, embedding) in vision.WithEmbeddings())
                 {
                     cancellation.ThrowIfCancellationRequested();
-                    contents.Set(relative, stamp, ContentPass.Vision, [new ContentResult(tags.TagsOf(embedding), null)]);
+                    contents.Set(relative, stamp, ContentPass.Vision, [new ContentResult(tags.TagsOf(embedding.ToArray()), null)]);
                 }
 
                 vision.TagsKey = tags.Key;
@@ -2345,7 +2363,7 @@ internal sealed partial class FileExplorerPanel : Panel
                 // computed again from the embeddings, no image read.
                 foreach (var entry in visionRead.Where(e => vision.IsCurrent(e) && !contents.IsCurrent(e, ContentPass.Vision)))
                 {
-                    contents.Set(entry.RelativePath, entry.Stamp!.Value, ContentPass.Vision, [new ContentResult(vision.EmbeddingOf(entry.RelativePath) is { } embedding ? tags.TagsOf(embedding) : "", null)]);
+                    contents.Set(entry.RelativePath, entry.Stamp!.Value, ContentPass.Vision, [new ContentResult(vision.EmbeddingOf(entry.RelativePath) is { } embedding ? tags.TagsOf(embedding.ToArray()) : "", null)]);
                     changed = true;
                 }
             }
@@ -3569,7 +3587,7 @@ internal sealed partial class FileExplorerPanel : Panel
         FolderViewChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>↑, Backspace or Alt+↑: the parent folder, the folder just left selected.</summary>
+    /// <summary>↑ or Alt+↑: the parent folder, the folder just left selected.</summary>
     private void GoUp()
     {
         if (this._giphyView)
@@ -3681,7 +3699,16 @@ internal sealed partial class FileExplorerPanel : Panel
         // Every list goes through here: inside a secondary source, on its pastel; anywhere else, on white
         // (workfiles/20261110-secondary-source-subfolder-colors.md § Pastel Background).
         this._grid.BackColor = this.ViewSource?.Colors.Pastel ?? SystemColors.Window;
+
+        // Every list goes through here: the place it shows recorded in the history, the one it replaces left with its
+        // selection and scroll (workfiles/20261120-explorer-back-navigation.md § History).
+        if (!keepPlace)
+        {
+            this.KeepLeftPlace();
+        }
+
         _grid.SetRows(rows, hasMore, keepPlace);
+        this.PostPlace();
     }
 
     /// <summary>The tiles loaded, the Loading… slot aside.</summary>

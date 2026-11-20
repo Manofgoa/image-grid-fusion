@@ -496,8 +496,23 @@ internal sealed class VideoEncoder : IFrameEncoder
         private long _cycleFrames;
         private long _cyclePosition;
 
+        // In the surface cascade: the surface's span in each lap of the sequence, on the video's clock, then in frames of
+        // the mix with the frame of the lap the next mixed frame stands at; and the starting point in frames.
+        private readonly long _windowStart;
+        private readonly long _windowLength;
+        private readonly long _windowPeriod;
+        private long _windowStartFrame;
+        private long _windowLengthFrames;
+        private long _windowPeriodFrames;
+        private long _windowPosition;
+        private long _startFrames;
+        private int _mixRate;
+
         public Voice(MixedSound sound)
         {
+            this._windowStart = sound.WindowStart.Ticks;
+            this._windowLength = sound.WindowLength.Ticks;
+            this._windowPeriod = sound.WindowPeriod.Ticks;
             Path = sound.Path;
             _loop = sound.Loop.Ticks;
             _start = sound.Start.Ticks;
@@ -578,10 +593,37 @@ internal sealed class VideoEncoder : IFrameEncoder
 
             // The first loop is cut short: the grid's time 0 is the sound's time start, and the video begins at the
             // grid's time _at (workfiles/20261106-video-range.md) — in the cascade, its turn counted from there.
-            long start = _start * rate / TimeSpan.TicksPerSecond;
+            this._mixRate = rate;
+            this._startFrames = _start * rate / TimeSpan.TicksPerSecond;
             long at = this._at * rate / TimeSpan.TicksPerSecond;
             this._turnFrame = this._turnAt * rate / TimeSpan.TicksPerSecond;
             this._cycleFrames = this._cycle * rate / TimeSpan.TicksPerSecond;
+
+            // A surface's sound: placed where the video begins in the surface's span, else when its span begins.
+            this._windowStartFrame = this._windowStart * rate / TimeSpan.TicksPerSecond;
+            this._windowLengthFrames = this._windowLength * rate / TimeSpan.TicksPerSecond;
+            this._windowPeriodFrames = this._windowPeriod * rate / TimeSpan.TicksPerSecond;
+            if (this._windowPeriodFrames > 0)
+            {
+                this._windowPosition = at % this._windowPeriodFrames;
+                if (this._windowPosition > this._windowStartFrame && this._windowPosition < this._windowStartFrame + this._windowLengthFrames)
+                {
+                    this.PlaceAt(this._windowPosition - this._windowStartFrame, initial: true);
+                }
+
+                return;
+            }
+
+            this.PlaceAt(at, initial: true);
+        }
+
+        /// <summary>
+        /// Places the sound where it stands <paramref name="at"/> frames after its grid's time 0 — its cascade's turn
+        /// included — and seeks the file there; anew, the decoded frames dropped, unless <paramref name="initial"/>.
+        /// </summary>
+        private void PlaceAt(long at, bool initial)
+        {
+            long start = this._startFrames;
             if (this._cycleFrames > 0)
             {
                 this._cyclePosition = at % this._cycleFrames;
@@ -594,13 +636,20 @@ internal sealed class VideoEncoder : IFrameEncoder
                 _position = this._once ? Math.Min(start + at, _loopFrames) : (start + at) % _loopFrames;
             }
 
+            if (!initial)
+            {
+                this._ended = false;
+                this._pendingCount = 0;
+                this._pendingFrame = 0;
+            }
+
             if (_position >= _loopFrames)
             {
                 return;
             }
 
-            long seek = this._from + (long)(_position * TimeSpan.TicksPerSecond / rate * this._speed);
-            if (seek > 0)
+            long seek = this._from + (long)(_position * TimeSpan.TicksPerSecond / this._mixRate * this._speed);
+            if (seek > 0 || !initial)
             {
                 this._reader.SetCurrentPosition(Guid.Empty, PropVariant.FromLong(seek));
             }
@@ -613,9 +662,49 @@ internal sealed class VideoEncoder : IFrameEncoder
         /// </summary>
         public void MixInto(int[] mix, int frames)
         {
+            if (this._windowPeriodFrames <= 0)
+            {
+                this.MixContent(mix, 0, frames);
+                return;
+            }
+
+            // A surface's sound: mixed during its span only, from its starting point at each span's beginning.
+            int done = 0;
+            while (done < frames)
+            {
+                if (this._windowPosition >= this._windowPeriodFrames)
+                {
+                    this._windowPosition = 0;
+                }
+
+                long end = this._windowStartFrame + this._windowLengthFrames;
+                bool inside = this._windowPosition >= this._windowStartFrame && this._windowPosition < end;
+                long until = inside ? end : this._windowPosition < this._windowStartFrame ? this._windowStartFrame : this._windowPeriodFrames;
+                int count = (int)Math.Min(frames - done, Math.Max(1, Math.Min(until, this._windowPeriodFrames) - this._windowPosition));
+                if (this._windowPosition == this._windowStartFrame)
+                {
+                    this.PlaceAt(0, initial: false);
+                }
+
+                if (inside)
+                {
+                    this.MixContent(mix, done, count);
+                }
+
+                done += count;
+                this._windowPosition += count;
+            }
+        }
+
+        /// <summary>
+        /// Adds the next <paramref name="frames"/> frames of the sound to <paramref name="mix"/> from frame
+        /// <paramref name="offset"/> of it; in the cascade, only those falling in its turn.
+        /// </summary>
+        private void MixContent(int[] mix, int offset, int frames)
+        {
             if (this._cycleFrames <= 0)
             {
-                this.MixLoop(mix, 0, frames);
+                this.MixLoop(mix, offset, frames);
                 return;
             }
 
@@ -635,7 +724,7 @@ internal sealed class VideoEncoder : IFrameEncoder
                 int count = (int)Math.Min(frames - done, Math.Max(1, Math.Min(until, this._cycleFrames) - this._cyclePosition));
                 if (inTurn)
                 {
-                    this.MixLoop(mix, done, count);
+                    this.MixLoop(mix, offset + done, count);
                 }
 
                 done += count;
@@ -795,8 +884,18 @@ internal sealed class VideoEncoder : IFrameEncoder
 /// the sound plays at <paramref name="Speed"/>, its frames effect's (workfiles/20260926-frames-speed.md).
 /// The video begins at the grid's time <paramref name="At"/>, its range's start; <paramref name="Once"/>, the loop
 /// plays once from the grid's time 0, silence following — a soundtrack not looped (workfiles/20261106-video-range.md).
+/// A <see cref="WindowPeriod"/> above zero: a surface's sound in the surface cascade, heard from
+/// <see cref="WindowStart"/> for <see cref="WindowLength"/> in every lap of that length, starting over from its starting
+/// point — its turn counted from there — at each (workfiles/20261106-surface-cascade.md § Export).
 /// </summary>
-internal sealed record MixedSound(string Path, TimeSpan Loop, TimeSpan Start, double Gain, TimeSpan From = default, TimeSpan TurnAt = default, TimeSpan Cycle = default, double Speed = 1, TimeSpan At = default, bool Once = false);
+internal sealed record MixedSound(string Path, TimeSpan Loop, TimeSpan Start, double Gain, TimeSpan From = default, TimeSpan TurnAt = default, TimeSpan Cycle = default, double Speed = 1, TimeSpan At = default, bool Once = false)
+{
+    public TimeSpan WindowStart { get; init; }
+
+    public TimeSpan WindowLength { get; init; }
+
+    public TimeSpan WindowPeriod { get; init; }
+}
 
 /// <summary>
 /// How an MP4's video is encoded (workfiles/20261120-long-video-export-speed.md § Choices): on the GPU when asked and

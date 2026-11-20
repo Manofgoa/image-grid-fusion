@@ -55,7 +55,7 @@ internal sealed partial class GridPreview
             return;
         }
 
-        var time = this._player.GridTime;
+        var time = this._player.MotionTime(null);
         var frame = background.ShownFrameAt(time);
         var key = (background, frame.Frame.Bitmap, canvas, background.Look.Motion is null ? TimeSpan.Zero : time, fast);
         if (this._backgroundImageCache is null || this._backgroundImageKey != key)
@@ -98,7 +98,7 @@ internal sealed partial class GridPreview
         using (var g = Graphics.FromImage(this._cache))
         {
             g.Clear(Color.Transparent);
-            Compositor.Draw(g, this._images, this._layout, canvas.Size, this._borders, this._player.GridTime, this._seams, fast, this.ShownLayers, this._gridBackground);
+            Compositor.Draw(g, this._images, this._layout, canvas.Size, this._borders, this._player.MotionTime(null), this._seams, fast, this.ShownLayers, this._gridBackground);
         }
 
         this._borders?.CutCorners(this._cache);

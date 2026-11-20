@@ -123,7 +123,7 @@ internal sealed partial class MainForm
             return null;
         }
 
-        var length = Animation.VideoLength(this._preview.Images, this.ActiveSoundtrack, this.ActiveCascade, this.ActiveBesideCells, this._range);
+        var length = this.VideoLengthNow;
 
         // The export carries a sound track with the soundtrack or a heard content, the cells' and those beside them.
         bool sound = this.ActiveSoundtrack is not null || Animation.Heard(this._preview.Images.Concat(this.ActiveBesideCells)).Count > 0;

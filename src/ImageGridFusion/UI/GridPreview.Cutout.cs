@@ -193,7 +193,7 @@ internal sealed partial class GridPreview
         var cell = cells[this._selected];
         var look = image.DrawnLook;
         var shown = look.Shown(image.Bitmap.Size);
-        var time = this._player.GridTime;
+        var time = this._player.MotionTime(null);
         var spot = FitCalculator.ImagePointAt(cell, shown, look.ZoomAt(time, cell, shown), look.FocusAt(time, cell, shown), look.FineAngle, location);
         var loaded = look.LoadedPoint(spot, image.Bitmap.Size);
         var point = new CutoutPoint(Math.Clamp(loaded.X, 0, 1), Math.Clamp(loaded.Y, 0, 1), Included: (ModifierKeys & Keys.Control) == 0);
@@ -398,7 +398,7 @@ internal sealed partial class GridPreview
             {
                 bg.TranslateTransform(-cell.X, -cell.Y);
                 var look = image.DrawnLook.WithBackground(null);
-                Compositor.DrawCell(bg, new Frame(image.Bitmap, image.BandColor, look, this._player.GridTime, image.Sharpening), cell);
+                Compositor.DrawCell(bg, new Frame(image.Bitmap, image.BandColor, look, this._player.MotionTime(null), image.Sharpening), cell);
             }
 
             view = (image, image.Look, cell, bitmap);
@@ -415,7 +415,7 @@ internal sealed partial class GridPreview
     {
         var state = g.Save();
         var look = image.DrawnLook.WithBackground(null).WithColors(null).WithBlur(null).WithCutout(null);
-        Compositor.DrawCell(g, new Frame(edge, image.BandColor, look, this._player.GridTime), cell, fast: true);
+        Compositor.DrawCell(g, new Frame(edge, image.BandColor, look, this._player.MotionTime(null)), cell, fast: true);
         g.Restore(state);
     }
 
@@ -453,7 +453,7 @@ internal sealed partial class GridPreview
     {
         var look = image.DrawnLook;
         var shown = look.Shown(image.Bitmap.Size);
-        var time = this._player.GridTime;
+        var time = this._player.MotionTime(null);
         double zoom = look.ZoomAt(time, cell, shown);
         var focus = look.FocusAt(time, cell, shown);
         var smoothing = g.SmoothingMode;

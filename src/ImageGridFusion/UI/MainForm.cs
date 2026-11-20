@@ -42,21 +42,32 @@ internal sealed partial class MainForm : Form
     private readonly Splitter _explorerSplitter = new() { Dock = DockStyle.Right, Width = 6, Cursor = Cursors.SizeWE };
     private readonly ToolStripMenuItem _explorerFolder = new(Strings.MainSettingsExplorerFolder);
     private readonly ToolStripMenuItem _secondarySources = new(Strings.MainSettingsSecondarySources);
+
+    // The start-up cleanup of the orphan source indexes, its count said once the window shows.
+    private Task<int>? _orphanIndexes;
     // How many pages of tiles the explorer loads at a time: a submenu of exclusive choices, remembered between sessions.
     private readonly ToolStripMenuItem _explorerPages = new(Strings.MainSettingsExplorerPages);
+    private readonly ToolStripMenuItem _thumbnailSteps = new(Strings.MainSettingsThumbnailSteps);
+    private readonly ToolStripMenuItem _thumbnailWorkers = new(Strings.MainSettingsThumbnailWorkers);
     private readonly ToolStripMenuItem _explorerGroups = new(Strings.MainSettingsExplorerGroups);
-    // The file contents' group of the ⚙ menu: a caption, grey and inert, over its entries.
-    private readonly ToolStripMenuItem _contentCaption = new(Strings.MainSettingsFileContents) { Enabled = false };
+    // The ⚙ menu grouped by meaning (workfiles/20261120-settings-menu-semantic-grouping.md, RULES.md § Settings Menu):
+    // a submenu per subject, its name saying it — no greyed caption.
+    private readonly ToolStripMenuItem _gridSettings = new(Strings.MainSettingsGrid);
+    private readonly ToolStripMenuItem _explorerSettings = new(Strings.MainSettingsExplorer);
+    private readonly ToolStripMenuItem _analysisSettings = new(Strings.MainSettingsAnalysis);
+    private readonly ToolStripMenuItem _onlineSettings = new(Strings.MainSettingsOnline);
+    // The text read in the files: Analysis' first submenu.
+    private readonly ToolStripMenuItem _textSettings = new(Strings.MainSettingsTextOcr);
     private readonly ToolStripMenuItem _explorerContentSearch = new(Strings.MainSettingsContentSearch);
     private readonly ToolStripMenuItem _rebuildContent = new(Strings.MainSettingsRebuildContent);
-    // The faces' group of the ⚙ menu (workfiles/20261027-face-detection.md § Privacy): a caption, then its entries.
-    private readonly ToolStripMenuItem _facesCaption = new(Strings.MainSettingsPeople) { Enabled = false };
+    // The faces' submenu of Analysis (workfiles/20261027-face-detection.md § Privacy).
+    private readonly ToolStripMenuItem _facesSettings = new(Strings.MainSettingsPeople);
     private readonly ToolStripMenuItem _faceAnalysis = new(Strings.MainSettingsFaceAnalysis);
     // How strictly the faces are grouped (workfiles/20261028-face-grouping-accuracy.md): a submenu of exclusive levels.
     private readonly ToolStripMenuItem _faceGrouping = new(Strings.MainSettingsFaceGrouping);
     private readonly ToolStripMenuItem _forgetFaces = new(Strings.MainSettingsForgetFaces);
-    // The image content analysis' group of the ⚙ menu (workfiles/20261027-image-content-analysis.md § Engine Offer).
-    private readonly ToolStripMenuItem _visualCaption = new(Strings.MainSettingsImageContent) { Enabled = false };
+    // The image content analysis' submenu of Analysis (workfiles/20261027-image-content-analysis.md § Engine Offer).
+    private readonly ToolStripMenuItem _visualSettings = new(Strings.MainSettingsImageContent);
     private readonly ToolStripMenuItem _visualAnalysis = new(Strings.MainSettingsVisualAnalysis);
     // How far an image found by its similarity must stand out (workfiles/20261029-similar-images-accuracy.md): a submenu of exclusive levels.
     private readonly ToolStripMenuItem _similarImages = new(Strings.MainSettingsSimilarImages);
@@ -568,7 +579,7 @@ internal sealed partial class MainForm : Form
         _startupFiles = args;
         this._savesWindowSize = savesWindowSize;
         this._history = new GridHistory(this.CaptureState, () => this._preview.InGesture);
-        this._preview.ReleaseImage = this._history.Release;
+        this._preview.ReleaseImage = this.ReleaseLeavingImage;
         this._colorDialog = new SharedColorDialog(message => this.ShowStatus(Texts.Format(Strings.MainCustomColorsNotSaved, message), error: true));
         this.WriteMaxZoom();
 
@@ -752,6 +763,7 @@ internal sealed partial class MainForm : Form
         this.BuildGridBackgroundOptions();
         this._globalOptions[GlobalEffect.Cascade].Controls.AddRange([this._cascadePause, this._cascadePauseLabel]);
         this.BuildLayerOptions();
+        this.BuildSurfaceOptions();
         foreach (var lines in this._options.Values.Concat(this._globalOptions.Values).OfType<FeatureLinesPanel>())
         {
             lines.PreferredHeightChanged += (_, _) => this.FitEffectRows();
@@ -767,6 +779,7 @@ internal sealed partial class MainForm : Form
         _explorer.OpenWidth = AppSettings.ExplorerWidth;
         _explorer.TileSize = AppSettings.ExplorerTileSize;
         _explorer.PagesPerLoad = AppSettings.ExplorerPagesPerLoad;
+        this._explorer.SetThumbnailSteps(AppSettings.ThumbnailStepPercents, AppSettings.ThumbnailWorkers);
         this._preview.GuideApproach = AppSettings.GuideApproach;
         this._preview.GapBarsFromEdges = AppSettings.GapBarsFromEdges;
         _explorer.ContentSearch = AppSettings.ExplorerContentSearch;
@@ -825,6 +838,7 @@ internal sealed partial class MainForm : Form
         this._timeline.SeekStarted += (_, _) => this._preview.HoldPlayback();
         this._timeline.Seeking += (_, time) =>
         {
+            this.EnterSequence();
             this._preview.SeekPlayback(time, scrub: true);
             this.RefreshTransportPosition();
         };
@@ -894,7 +908,24 @@ internal sealed partial class MainForm : Form
         this._transportTimer.Tick += (_, _) => this.RefreshTransportPosition();
         this._transportTimer.Start();
         this._toolTip.SetToolTip(this._clearButton, Strings.MainClearAllTip);
-        _settingsMenu.Items.AddRange([this._language, _startWithWindows, _twitterCornersDefault, this._videoSize, this._guideApproach, this._gapBarsFrom, _explorerFolder, this._secondarySources, _explorerPages, this._explorerGroups, this._giphyMenu, this._xAccountMenu, new ToolStripSeparator(), this._contentCaption, this._explorerContentSearch, this._rebuildContent, this._ocrResultStyle, new ToolStripSeparator(), this._facesCaption, this._faceAnalysis, this._faceGrouping, this._forgetFaces, new ToolStripSeparator(), this._visualCaption, this._visualAnalysis, this._similarImages, this._captions, this._frenchSearch, this._forgetVisual, new ToolStripSeparator(), this._memoryMenu, new ToolStripSeparator(), this._componentUpdates, this._keyboardShortcuts, this._openAppFolder]);
+        // Grouped by meaning, a submenu per subject (RULES.md § Settings Menu): the toggle turning a feature on first,
+        // its settings after it, a destructive action last after a separator.
+        this._gridSettings.DropDownItems.AddRange([this._twitterCornersDefault, this._videoSize, this._guideApproach, this._gapBarsFrom]);
+        this._explorerSettings.DropDownItems.AddRange(
+            [this._explorerFolder, this._secondarySources, new ToolStripSeparator(), this._explorerGroups, this._explorerPages, this._thumbnailSteps, this._thumbnailWorkers]);
+        this._textSettings.DropDownItems.AddRange([this._explorerContentSearch, this._ocrResultStyle, this._rebuildContent]);
+        this._facesSettings.DropDownItems.AddRange([this._faceAnalysis, this._faceGrouping, new ToolStripSeparator(), this._forgetFaces]);
+        this._visualSettings.DropDownItems.AddRange(
+            [this._visualAnalysis, this._similarImages, this._captions, this._frenchSearch, new ToolStripSeparator(), this._forgetVisual]);
+        this._analysisSettings.DropDownItems.AddRange([this._textSettings, this._facesSettings, this._visualSettings]);
+        this._onlineSettings.DropDownItems.AddRange([this._giphyMenu, this._xAccountMenu]);
+        this._settingsMenu.Items.AddRange(
+        [
+            this._language, this._startWithWindows, new ToolStripSeparator(),
+            this._gridSettings, this._explorerSettings, this._analysisSettings, this._onlineSettings, new ToolStripSeparator(),
+            this._memoryMenu, this._componentUpdates, new ToolStripSeparator(),
+            this._keyboardShortcuts, this._openAppFolder,
+        ]);
         // An icon per action and toggle, never on a caption nor a submenu's values (RULES.md § Icons).
         UiIcons.Set(this._language, UiIcons.Language);
         UiIcons.Set(this._startWithWindows, UiIcons.StartWithWindows);
@@ -902,9 +933,18 @@ internal sealed partial class MainForm : Form
         UiIcons.Set(this._videoSize, UiIcons.Video);
         UiIcons.Set(this._guideApproach, UiIcons.Guides);
         UiIcons.Set(this._gapBarsFrom, UiIcons.GapBars);
-        UiIcons.Set(this._explorerFolder, UiIcons.Folder);
+        UiIcons.Set(this._gridSettings, UiIcons.SettingsGrid);
+        UiIcons.Set(this._explorerSettings, UiIcons.Folder);
+        UiIcons.Set(this._analysisSettings, UiIcons.Analysis);
+        UiIcons.Set(this._textSettings, UiIcons.TextRead);
+        UiIcons.Set(this._facesSettings, UiIcons.People);
+        UiIcons.Set(this._visualSettings, UiIcons.Tags);
+        UiIcons.Set(this._onlineSettings, UiIcons.OnlineServices);
+        UiIcons.Set(this._explorerFolder, UiIcons.BaseFolder);
         UiIcons.Set(this._secondarySources, UiIcons.SecondarySources);
         UiIcons.Set(this._explorerPages, UiIcons.Pages);
+        UiIcons.Set(this._thumbnailSteps, UiIcons.ThumbnailSteps);
+        UiIcons.Set(this._thumbnailWorkers, UiIcons.ThumbnailWorkers);
         UiIcons.Set(this._explorerGroups, UiIcons.FolderGroups);
         UiIcons.Set(this._explorerContentSearch, UiIcons.TextRead);
         UiIcons.Set(this._rebuildContent, UiIcons.Rebuild);
@@ -931,6 +971,25 @@ internal sealed partial class MainForm : Form
             var item = new ToolStripMenuItem(choice.ToString()) { Tag = choice };
             item.Click += (_, _) => SetExplorerPagesPerLoad(choice);
             _explorerPages.DropDownItems.Add(item);
+        }
+
+        // The tiles' steps below 100 %, each checked on or off, then 100 %, always the last step
+        // (workfiles/20261120-explorer-progressive-thumbnails.md § Steps).
+        foreach (int percent in ThumbnailSteps.Choices)
+        {
+            int choice = percent;
+            var item = new ToolStripMenuItem(Texts.Format(Strings.MainSettingsThumbnailStepPercent, choice)) { Tag = choice };
+            item.Click += (_, _) => this.ToggleThumbnailStep(choice);
+            this._thumbnailSteps.DropDownItems.Add(item);
+        }
+
+        this._thumbnailSteps.DropDownItems.Add(new ToolStripMenuItem(Texts.Format(Strings.MainSettingsThumbnailStepPercent, ThumbnailSteps.Full)) { Checked = true, Enabled = false });
+        for (int workers = ThumbnailSteps.MinWorkers; workers <= ThumbnailSteps.MaxWorkers; workers++)
+        {
+            int choice = workers;
+            var item = new ToolStripMenuItem(choice.ToString()) { Tag = choice };
+            item.Click += (_, _) => this.SetThumbnailWorkers(choice);
+            this._thumbnailWorkers.DropDownItems.Add(item);
         }
 
         // Series first, then the name groups, the known sources in a submenu of their own after AI with the
@@ -1019,6 +1078,8 @@ internal sealed partial class MainForm : Form
         this._guideApproach.ToolTipText = Strings.MainSettingsGuideApproachTip;
         this._gapBarsFrom.ToolTipText = Strings.MainSettingsGapBarsFromTip;
         _explorerPages.ToolTipText = Strings.MainSettingsExplorerPagesTip;
+        this._thumbnailSteps.ToolTipText = Strings.MainSettingsThumbnailStepsTip;
+        this._thumbnailWorkers.ToolTipText = Strings.MainSettingsThumbnailWorkersTip;
         this._explorerGroups.ToolTipText = Strings.MainSettingsExplorerGroupsTip;
         this._explorerContentSearch.ToolTipText = Strings.MainSettingsContentSearchTip;
         this._explorerContentSearch.Click += (_, _) => this.ToggleExplorerContentSearch();
@@ -1511,6 +1572,9 @@ internal sealed partial class MainForm : Form
     {
         if (disposing)
         {
+            // Before the images they draw from.
+            this.DisposeSurfacePreviews();
+
             // Before the preview, which disposes the images it shows: the history disposes the others.
             this._history.Dispose();
             this._cutouts.Dispose();
@@ -1599,7 +1663,9 @@ internal sealed partial class MainForm : Form
         this._globalTabs.SetIcon(GlobalEffect.GridBackground, UiIcons.GridBackground.Copy(size));
         this._globalTabs.SetIcon(GlobalEffect.Cascade, UiIcons.Cascade.Copy(size));
         this._globalTabs.SetIcon(GlobalEffect.Layers, UiIcons.Layers.Copy(size));
+        this._globalTabs.SetIcon(GlobalEffect.Surfaces, UiIcons.Surfaces.Copy(size));
         this.UpdateLayerIcons(size);
+        this.UpdateSurfaceIcons(size);
         _resetButton.Image = UiIcons.Reset.Copy(size);
         _effectResetButton.Image = UiIcons.Reset.Copy(size);
         _globalResetButton.Image = UiIcons.Reset.Copy(size);
@@ -1821,6 +1887,7 @@ internal sealed partial class MainForm : Form
 
         this._history.Start();
         this.ShowComponentsStatus();
+        _ = this.ShowOrphanIndexesAsync();
 
         // The emoji fonts offered at the first launch — by the normal instance only, a --new-instance offering nothing of
         // its own accord —, never again once declined (workfiles/20261102-emoji-fonts.md § Shipped Fonts).
@@ -1841,6 +1908,17 @@ internal sealed partial class MainForm : Form
         if (!this.Visible)
         {
             this._shortcutsWindow?.Close();
+            this.ReleaseWhileHidden();
+        }
+    }
+
+    /// <summary>Minimised, the window gives back what it draws again, as when hidden in the tray.</summary>
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        if (this.WindowState == FormWindowState.Minimized)
+        {
+            this.ReleaseWhileHidden();
         }
     }
 
@@ -1863,12 +1941,33 @@ internal sealed partial class MainForm : Form
 
     /// <summary>
     /// Alt released after turning the wheel over the grid with it held was a modifier, not the menu key:
-    /// the menu mode its release would start is swallowed (RULES.md § Resizable Zones).
+    /// the menu mode its release would start is swallowed (RULES.md § Resizable Zones). The mouse's Back / Forward
+    /// buttons — and a keyboard's Back / Forward keys —, which Windows sends up to this window from any control as
+    /// app commands, walk the file explorer's history (workfiles/20261120-explorer-back-navigation.md).
     /// </summary>
     protected override void WndProc(ref Message m)
     {
         const int WM_SYSCOMMAND = 0x0112;
         const int SC_KEYMENU = 0xF100;
+        const int WM_APPCOMMAND = 0x0319;
+        const int APPCOMMAND_BROWSER_BACKWARD = 1;
+        const int APPCOMMAND_BROWSER_FORWARD = 2;
+        if (m.Msg == WM_APPCOMMAND && (int)(((long)m.LParam >> 16) & 0x0FFF) is var command
+            && command is APPCOMMAND_BROWSER_BACKWARD or APPCOMMAND_BROWSER_FORWARD)
+        {
+            if (command == APPCOMMAND_BROWSER_BACKWARD)
+            {
+                this._explorer.GoBack();
+            }
+            else
+            {
+                this._explorer.GoForward();
+            }
+
+            m.Result = 1;
+            return;
+        }
+
         if (m.Msg == WM_SYSCOMMAND && ((int)(long)m.WParam & 0xFFF0) == SC_KEYMENU && m.LParam == IntPtr.Zero
             && this._preview.TakeAltWheel())
         {
@@ -2005,6 +2104,13 @@ internal sealed partial class MainForm : Form
             // The URL zone's field, under Ctrl+F's guard (workfiles/20261107-content-download-improvements.md § Ctrl+L).
             case Keys.Control | Keys.L when this._explorer.IsEditingText || this.FocusedControl() is not TextBoxBase:
                 this._explorer.FocusUrl();
+                return true;
+            // The file explorer's history, anywhere but in a text field of the grid's options (workfiles/20261120-explorer-back-navigation.md).
+            case Keys.Alt | Keys.Left when this._explorer.IsEditingText || this.FocusedControl() is not TextBoxBase:
+                this._explorer.GoBack();
+                return true;
+            case Keys.Alt | Keys.Right when this._explorer.IsEditingText || this.FocusedControl() is not TextBoxBase:
+                this._explorer.GoForward();
                 return true;
             // Play / Pause over every control but a text field — a focused button included, so Space never
             // runs a Copy or a Save again; the transport disabled (no length, an export running), it does nothing.
@@ -2412,7 +2518,8 @@ internal sealed partial class MainForm : Form
             this._gridBackgroundOn,
             this._range,
             this._keepRangeOn),
-        this._explorer.PeopleState);
+        this._explorer.PeopleState,
+        this.CaptureDeck());
 
     /// <summary>
     /// Ctrl+Z (<paramref name="undo"/>) or Ctrl+Y / Ctrl+Shift+Z: the grid one step back or forward, the
@@ -2464,6 +2571,7 @@ internal sealed partial class MainForm : Form
     private void RestoreStateAs(GridState from, GridState to)
     {
         var global = to.Global;
+        this.RestoreDeck(to.Deck);
         this._range = global.Range;
         this._keepRangeOn = global.KeepRange;
         this._soundtrack = global.Soundtrack;
@@ -2485,7 +2593,8 @@ internal sealed partial class MainForm : Form
         this._preview.Soundtrack = this.ActiveSoundtrack;
         this._preview.Fade = this.ActiveFade;
         this._preview.Cascade = this.ActiveCascade;
-        this._preview.Restore(to.Cells, to.Layout, to.Format, to.Custom, RestoredSelection(from, to, this._preview.SelectedImage));
+        this._preview.Surfaces = this.CurrentPlan;
+        this._preview.Restore(to.Cells, to.Layout, to.Format, to.Custom, RestoredSelection(from.SurfaceAt(to.Deck.Active).Cells, to, this._preview.SelectedImage));
 
         // After the format, which tells whether the Twitter corners apply.
         this._preview.Borders = this.ActiveBorders;
@@ -2518,15 +2627,15 @@ internal sealed partial class MainForm : Form
     /// exactly one — none if it ends up empty —, else the cell of <paramref name="selected"/> as it is,
     /// none if that cell ends up empty.
     /// </summary>
-    private static int RestoredSelection(GridState from, GridState to, SourceImage? selected)
+    private static int RestoredSelection(IReadOnlyList<CellState> from, GridState to, SourceImage? selected)
     {
-        int count = Math.Max(from.Cells.Count, to.Cells.Count);
+        int count = Math.Max(from.Count, to.Cells.Count);
         var touched = Enumerable.Range(0, count)
-            .Where(i => i >= from.Cells.Count || i >= to.Cells.Count || from.Cells[i] != to.Cells[i])
+            .Where(i => i >= from.Count || i >= to.Cells.Count || from[i] != to.Cells[i])
             .ToList();
         int cell = touched.Count == 1 ? touched[0]
             : selected is null ? -1
-            : from.Cells.ToList().FindIndex(c => c.Image == selected);
+            : from.ToList().FindIndex(c => c.Image == selected);
         return cell < to.Cells.Count ? cell : -1;
     }
 
@@ -2550,7 +2659,8 @@ internal sealed partial class MainForm : Form
         bool format = !FormatInitial;
         bool range = !this.RangeInitial;
         bool soundtrackInitial = SoundtrackInitial;
-        if (count == 0 && soundtrackInitial && !borders && !fade && !seams && !gridBackground && !cascade && !layersSet && !format && !range)
+        int surfaces = this._surfaces.Count;
+        if (count == 0 && soundtrackInitial && !borders && !fade && !seams && !gridBackground && !cascade && !layersSet && !format && !range && this.SurfacesInitial)
         {
             return;
         }
@@ -2572,6 +2682,11 @@ internal sealed partial class MainForm : Form
         if (layers > 0)
         {
             removed.Add(Texts.Format(layers == 1 ? Strings.MainLayerCountOne : Strings.MainLayerCountMany, layers));
+        }
+
+        if (surfaces > 1)
+        {
+            removed.Add(Texts.Format(Strings.MainSurfaceCountMany, surfaces - 1));
         }
 
         // What was only set, not removed: a soundtrack level without a file, the borders, the fade, the format.
@@ -2942,12 +3057,17 @@ internal sealed partial class MainForm : Form
         var soundtrack = ActiveSoundtrack;
         var natural = this.NaturalVideoLength;
         this.FollowLoop(natural);
-        var length = !this.HasContent ? TimeSpan.Zero : Animation.VideoLength(images, soundtrack, this.ActiveCascade, this.ActiveBesideCells, this._range);
+        var length = this.VideoLengthNow;
         var start = Animation.VideoStart(natural, this._range);
+        var schedule = this.ActiveSchedule;
         _lengthReadout.Text = length > TimeSpan.Zero ? $"⏱ {Seconds(length)}" : "⏱ —";
         // As wide as a length under 1000 s: the digits change without moving the gear.
         _lengthReadout.MinimumSize = new Size(TextRenderer.MeasureText("⏱ 000.0 s", _lengthReadout.Font).Width, 0);
         string detail = LengthDetail(images, soundtrack, natural, this.ActiveCascade);
+        if (schedule is not null)
+        {
+            detail = this.SurfacesDetail(schedule, natural) + Environment.NewLine + detail;
+        }
         if (length > TimeSpan.Zero && this._range is not null)
         {
             detail = Texts.Format(Strings.MainLengthRange, Seconds(start), Seconds(start + length), Seconds(natural)) + Environment.NewLine + detail;
@@ -2962,7 +3082,7 @@ internal sealed partial class MainForm : Form
         this._timeline.Loop = natural;
         this._timeline.RangeStart = start;
         this._timeline.RangeEnd = start + length;
-        this._timeline.Marks = CascadeMarks(images, this.ActiveCascade, extent);
+        this._timeline.Marks = schedule is not null ? this.SurfaceMarks(schedule, extent) : CascadeMarks(images, this.ActiveCascade, extent);
         this._timeline.Enabled = length > TimeSpan.Zero && !this.IsExporting;
         this.ShowRangeControls(start, length);
         this.ShowRangeGap(natural, length);
@@ -2973,8 +3093,17 @@ internal sealed partial class MainForm : Form
     /// What the video lasts without a range — the grid's loop, else the soundtrack's part over stills —, zero for a
     /// still: the loop the range is set on (workfiles/20261106-video-range.md § State).
     /// </summary>
+    /// <remarks>With the surface cascade on, the whole sequence (workfiles/20261106-surface-cascade.md § With the Video Range).</remarks>
     private TimeSpan NaturalVideoLength =>
-        !this.HasContent ? TimeSpan.Zero : Animation.VideoLength(this._preview.Images, this.ActiveSoundtrack, this.ActiveCascade, this.ActiveBesideCells);
+        !this.HasContent ? TimeSpan.Zero
+        : this.ActiveSchedule is { } schedule ? Animation.NaturalLength(schedule.Total, this.ActiveSoundtrack)
+        : Animation.VideoLength(this._preview.Images, this.ActiveSoundtrack, this.ActiveCascade, this.ActiveBesideCells);
+
+    /// <summary>What the video lasts as the grid stands — the range's, else the natural length —, zero for a still.</summary>
+    private TimeSpan VideoLengthNow =>
+        !this.HasContent ? TimeSpan.Zero
+        : this.ActiveSchedule is { } schedule ? Animation.VideoLength(schedule.Total, this.ActiveSoundtrack, this._range)
+        : Animation.VideoLength(this._preview.Images, this.ActiveSoundtrack, this.ActiveCascade, this.ActiveBesideCells, this._range);
 
     /// <summary>The range set, or the whole loop: what a handle or a field moves from.</summary>
     private VideoRange CurrentRange => this._range ?? VideoRange.Whole(this.NaturalVideoLength);
@@ -2984,7 +3113,8 @@ internal sealed partial class MainForm : Form
     /// keeps the range it holds (Iteration 15).</summary>
     private void FollowLoop(TimeSpan natural)
     {
-        if (natural != this._rangeLoop)
+        // Another surface being put in place, the loop read meanwhile is half the old surface's, half the new one's.
+        if (natural != this._rangeLoop && !this._switchingSurface)
         {
             if (!this._restoringState && this._range is not null)
             {
@@ -3020,6 +3150,7 @@ internal sealed partial class MainForm : Form
     /// <summary>A range handle dragged to <paramref name="time"/>: the range follows, the grid shown where the handle stands.</summary>
     private void MoveRangeHandle(TimelineHandle handle, TimeSpan time)
     {
+        this.EnterSequence();
         var range = handle == TimelineHandle.Start ? this.CurrentRange.WithStart(time) : this.CurrentRange.WithEnd(time);
         this.SetRange(range);
         this._preview.SeekPlayback(handle == TimelineHandle.Start ? range.Start : range.End - TimeSpan.FromTicks(1), scrub: true);
@@ -3091,7 +3222,16 @@ internal sealed partial class MainForm : Form
     }
 
     /// <summary>Pauses the grid, or plays it again, from the transport's button or Space.</summary>
-    private void TogglePlayback() => this._preview.PlaybackPaused = !this._preview.PlaybackPaused;
+    /// <remarks>Play with several surfaces plays the sequence (workfiles/20261106-surface-cascade.md § Activation and Preview).</remarks>
+    private void TogglePlayback()
+    {
+        if (this._preview.PlaybackPaused)
+        {
+            this.EnterSequence();
+        }
+
+        this._preview.PlaybackPaused = !this._preview.PlaybackPaused;
+    }
 
     /// <summary>The Play / Pause button shows what a click does, enabled with the timeline; the thumb and the grid's time follow.</summary>
     private void RefreshTransport()
@@ -3412,7 +3552,7 @@ internal sealed partial class MainForm : Form
     /// Whether the grid gives an image: cells, or layers alone over a transparent canvas
     /// (workfiles/20261029-layers.md, Iteration 12).
     /// </summary>
-    private bool HasContent => this._preview.Images.Count > 0 || this.ActiveLayers is not null || this.ActiveBackgroundImage is not null;
+    private bool HasContent => this._preview.Images.Count > 0 || this.ActiveLayers is not null || this.ActiveBackgroundImage is not null || this.SurfacesHaveContent;
 
     /// <summary>The soundtrack mixed into the preview and the MP4 export; <c>null</c> while off.</summary>
     private Soundtrack? ActiveSoundtrack => _soundtrackOn ? _soundtrack : null;
@@ -3620,7 +3760,8 @@ internal sealed partial class MainForm : Form
         this._preview.Images.Any(CascadeSchedule.TakesPart) ? null : Strings.MainCascadeUnavailable;
 
     /// <summary>A video to export: content that plays, or a soundtrack over stills.</summary>
-    private bool ProducesVideo => HasAnimation || ActiveSoundtrack is not null;
+    /// <remarks>With the surface cascade on, the sequence of surfaces: a video, its stills lasting their duration.</remarks>
+    private bool ProducesVideo => HasAnimation || ActiveSoundtrack is not null || (this._surfacesOn && this.HasContent);
 
     /// <summary>What Copy and Save produce without a format picked from their menu: an MP4 video while a content plays or a soundtrack is on, else a PNG (null).</summary>
     private GridExport.Format? AdaptedFormat => ProducesVideo ? GridExport.Format.Mp4 : null;
@@ -3722,6 +3863,13 @@ internal sealed partial class MainForm : Form
         }
 
         await this.WaitForCutoutsAsync();
+
+        // With the surface cascade on, the surfaces one after the other (workfiles/20261106-surface-cascade.md § Export).
+        if (this._surfacesOn)
+        {
+            return await this.ExportSequenceAsync(path, format);
+        }
+
         // The stills are copied here, on the UI thread: a copy failing for want of memory fails like the export.
         GridExport.Job job;
         try
@@ -4120,6 +4268,20 @@ internal sealed partial class MainForm : Form
             item.Checked = (int)item.Tag! == _explorer.PagesPerLoad;
         }
 
+        int[] steps = AppSettings.ThumbnailStepPercents;
+        foreach (ToolStripMenuItem item in this._thumbnailSteps.DropDownItems)
+        {
+            if (item.Tag is int percent)
+            {
+                item.Checked = steps.Contains(percent);
+            }
+        }
+
+        foreach (ToolStripMenuItem item in this._thumbnailWorkers.DropDownItems)
+        {
+            item.Checked = (int)item.Tag! == AppSettings.ThumbnailWorkers;
+        }
+
         this.SyncGiphySettings();
         this.SyncXAccount();
 
@@ -4281,6 +4443,7 @@ internal sealed partial class MainForm : Form
         GlobalEffect.GridBackground => Strings.MainGlobalGridBackground,
         GlobalEffect.Cascade => Strings.MainGlobalCascade,
         GlobalEffect.Layers => Strings.MainGlobalLayers,
+        GlobalEffect.Surfaces => Strings.MainGlobalSurfaces,
         _ => effect.ToString(),
     };
 
@@ -5507,6 +5670,9 @@ internal sealed partial class MainForm : Form
             case GlobalEffect.Layers:
                 this.ToggleLayers();
                 break;
+            case GlobalEffect.Surfaces:
+                this.ToggleSurfaces();
+                break;
             default:
                 // The Format's tab has no checkbox.
                 break;
@@ -5610,6 +5776,12 @@ internal sealed partial class MainForm : Form
             this._layersOn = false;
             this._preview.SetLayers(GridLayers.Initial, -1);
             this._preview.LayersShown = false;
+        }
+
+        // One surface left, the active one, the effect off (workfiles/20261106-surface-cascade.md, Q&A 15).
+        if (effect is null or GlobalEffect.Surfaces)
+        {
+            this.ResetSurfaces();
         }
 
         // The video range belongs to no tab: the Global toolbar's Reset and Clear all give the whole loop back.
@@ -5768,9 +5940,10 @@ internal sealed partial class MainForm : Form
         this._globalTabs.SetState(GlobalEffect.GridBackground, this.ActiveGridBackground is not null, unavailable: null);
         this._globalTabs.SetState(GlobalEffect.Cascade, this.ActiveCascade is not null, cascadeUnavailable);
         this._globalTabs.SetState(GlobalEffect.Layers, this._layersOn, unavailable: null);
+        this._globalTabs.SetState(GlobalEffect.Surfaces, this._surfacesOn, unavailable: null);
         _globalTabs.Selected = _selectedGlobalEffect;
         _globalTabs.Enabled = enabled;
-        _globalResetButton.Enabled = enabled && !(SoundtrackInitial && BordersInitial && FadeInitial && this.SeamsInitial && this.GridBackgroundInitial && this.CascadeInitial && this.LayersInitial && FormatInitial && this.RangeInitial);
+        _globalResetButton.Enabled = enabled && !(SoundtrackInitial && BordersInitial && FadeInitial && this.SeamsInitial && this.GridBackgroundInitial && this.CascadeInitial && this.LayersInitial && FormatInitial && this.RangeInitial && this.SurfacesInitial);
 
         // The layers take the mouse only while their tab is selected; never during an export.
         this._preview.LayersActive = this._selectedGlobalEffect == GlobalEffect.Layers && enabled;
@@ -5804,12 +5977,14 @@ internal sealed partial class MainForm : Form
             GlobalEffect.GridBackground => !this.GridBackgroundInitial,
             GlobalEffect.Cascade => !this.CascadeInitial,
             GlobalEffect.Layers => !this.LayersInitial,
+            GlobalEffect.Surfaces => !this.SurfacesInitial,
             GlobalEffect.Format => !FormatInitial,
             _ => false,
         };
         UpdateBorders();
         this.UpdateLayerOptions();
         this.ShowGridBackgroundOptions();
+        this.ShowSurfaceOptions();
 
         // A long name is cut, the whole path in its tooltip; the file is kept while the soundtrack is off.
         const int MaxName = 32;
@@ -6147,6 +6322,28 @@ internal sealed partial class MainForm : Form
     /// The ⚙ menu's Secondary sources…: its window, every change saved and applied to the file explorer at once
     /// (workfiles/20261105-secondary-file-sources.md § Managing the Sources).
     /// </summary>
+    /// <summary>
+    /// The start-up cleanup of the indexes of sources no longer in the settings, started by <c>Program.Main</c> — the
+    /// normal instance only, null otherwise (workfiles/20261109-secondary-source-index-deletion.md § Start-Up Cleanup of Orphans).
+    /// </summary>
+    public void OrphanIndexesAtStart(Task<int>? cleanup) => this._orphanIndexes = cleanup;
+
+    /// <summary>Once the window shows, the status line says how many orphan indexes went — nothing when none did.</summary>
+    private async Task ShowOrphanIndexesAsync()
+    {
+        if (this._orphanIndexes is not { } cleanup)
+        {
+            return;
+        }
+
+        this._orphanIndexes = null;
+        int deleted = await cleanup;
+        if (deleted > 0 && !this.IsDisposed)
+        {
+            this.ShowStatus(Texts.Format(Strings.SourcesOrphansDeleted, deleted));
+        }
+    }
+
     private void EditSecondarySources()
     {
         using var window = new SecondarySourcesWindow([.. this._explorer.SecondarySourceEntries.Select(source => source.Folder)], () => this._explorer.BaseFolder);
@@ -6247,6 +6444,43 @@ internal sealed partial class MainForm : Form
         catch (Exception ex) when (AppSettings.IsSaveError(ex))
         {
             this.ShowStatus(Texts.Format(Strings.MainStatusNotSavedGapBars, ex.Message), error: true);
+        }
+    }
+
+    /// <summary>
+    /// The ⚙ menu's Thumbnail steps: a step below 100 % turned on or off, every tile climbing again at once, remembered
+    /// between sessions. See workfiles/20261120-explorer-progressive-thumbnails.md § Steps.
+    /// </summary>
+    private void ToggleThumbnailStep(int percent)
+    {
+        var steps = AppSettings.ThumbnailStepPercents.ToList();
+        if (!steps.Remove(percent))
+        {
+            steps.Add(percent);
+        }
+
+        this._explorer.SetThumbnailSteps(ThumbnailSteps.Normalize(steps), AppSettings.ThumbnailWorkers);
+        try
+        {
+            AppSettings.SaveThumbnailStepPercents(steps);
+        }
+        catch (Exception ex) when (AppSettings.IsSaveError(ex))
+        {
+            this.ShowStatus(Texts.Format(Strings.MainStatusNotSavedThumbnailSteps, ex.Message), error: true);
+        }
+    }
+
+    /// <summary>The ⚙ menu's Thumbnail workers: how many of the tiles' pictures load at once, from the next one, remembered between sessions.</summary>
+    private void SetThumbnailWorkers(int workers)
+    {
+        this._explorer.SetThumbnailSteps(AppSettings.ThumbnailStepPercents, workers);
+        try
+        {
+            AppSettings.SaveThumbnailWorkers(workers);
+        }
+        catch (Exception ex) when (AppSettings.IsSaveError(ex))
+        {
+            this.ShowStatus(Texts.Format(Strings.MainStatusNotSavedThumbnailWorkers, ex.Message), error: true);
         }
     }
 

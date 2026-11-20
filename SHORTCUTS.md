@@ -20,10 +20,12 @@ words, in the [Glossary](GLOSSARY.md).
 | <kbd>Ctrl</kbd>+<kbd>N</kbd> | Clear all, with no confirmation |
 | <kbd>Ctrl</kbd>+<kbd>R</kbd> | Turn the image under the mouse — else the selected one — onto the next quarter turn clockwise: +37° to 90°, 90° to 180° |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> | The same, counter-clockwise: +37° to 0°, 0° to -90° |
-| <kbd>Ctrl</kbd>+<kbd>F</kbd> | Go to the file explorer's search box, opening the file explorer when collapsed; pressed again there, the next view — the first press of a cycle giving the folder view, whatever the view shown, the cycle ending when the search box loses the focus or its text changes; the folder view reached that way opening at the base folder, the GIPHY views skipped until a key is set, and while hidden from the ⚙ menu |
+| <kbd>Ctrl</kbd>+<kbd>F</kbd> | Go to the file explorer's search box, opening the file explorer when collapsed; pressed again there, the next view — the first press of a cycle giving the folder view, whatever the view shown, the cycle ending when the search box loses the focus or its text changes; the folder view reached that way opening at the base folder, the GIPHY views skipped until a key is set, and while hidden from the ⚙ menu's **Online services › GIPHY** submenu |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | In the search box, the previous view — the first press of a cycle giving the folder view too; the folder view, at the base folder too |
 | <kbd>Ctrl</kbd>+<kbd>L</kbd> | Go to the URL zone's field, its text selected, opening the file explorer when collapsed |
 | <kbd>Space</kbd> | Play / Pause the grid — not in a text field |
+| <kbd>Alt</kbd>+<kbd>←</kbd>, the mouse's <kbd>Back</kbd> button | Back to the place the file explorer showed before — a folder, a view, a group, a search, similar images, a GIPHY list — as it was left, its tile selected and its list scrolled; not in a text field of the options, nothing while the explorer is collapsed |
+| <kbd>Alt</kbd>+<kbd>→</kbd>, the mouse's <kbd>Forward</kbd> button | Forward to the place Back left |
 
 In a text field, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>Z</kbd>,
 <kbd>Ctrl</kbd>+<kbd>Y</kbd>, <kbd>Delete</kbd> and <kbd>Escape</kbd> act on its text.
@@ -52,6 +54,7 @@ In a text field, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kb
 | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> | Select the Grid background tab |
 | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> | Select the Cascade tab |
 | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> | Select the Layers tab |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> | Select the Surfaces tab |
 
 A shortcut selects its tab as a click outside its checkbox does: the effect is neither turned on nor off. It works
 in a text field too, and does nothing while its toolbar is disabled. Holding <kbd>Alt</kbd> underlines each tab's
@@ -157,7 +160,8 @@ While its tiles have the focus.
 | <kbd>PageUp</kbd> <kbd>PageDown</kbd> | Move by a page |
 | <kbd>Home</kbd> <kbd>End</kbd> | First / last tile |
 | <kbd>Enter</kbd>, <kbd>Double-click</kbd> | Add the file to the grid — a GIPHY result downloaded first — or open the folder or the group |
-| <kbd>Backspace</kbd>, <kbd>Alt</kbd>+<kbd>↑</kbd> | Go to the parent folder; in a GIPHY view, back to the trending |
+| <kbd>Backspace</kbd> | Back to the place shown before, as <kbd>Alt</kbd>+<kbd>←</kbd> does |
+| <kbd>Alt</kbd>+<kbd>↑</kbd> | Go to the parent folder; in a GIPHY view, back to the trending |
 | <kbd>F2</kbd> | Rename the selected group, in the People view |
 | <kbd>Ctrl</kbd>+<kbd>C</kbd> | Copy the selected file |
 | <kbd>Ctrl</kbd>+<kbd>Wheel</kbd> | Larger or smaller tiles, 15 % a notch |

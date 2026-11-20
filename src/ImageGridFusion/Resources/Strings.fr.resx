@@ -203,7 +203,9 @@ Les fonctionnalités qui en ont besoin les proposeront à nouveau.</value></data
   <data name="ExplorerAllCounts" xml:space="preserve"><value>Tout : {0}, {1}</value></data>
   <data name="ExplorerAllFiles" xml:space="preserve"><value>Tous les fichiers ({0:N0})</value></data>
   <data name="ExplorerBreadcrumbOpen" xml:space="preserve"><value>Ouvrir {0}</value></data>
-  <data name="ExplorerBreadcrumbUp" xml:space="preserve"><value>Remonter au dossier parent (Backspace, Alt+↑)</value></data>
+  <data name="ExplorerBreadcrumbUp" xml:space="preserve"><value>Remonter au dossier parent (Alt+↑)</value></data>
+  <data name="ExplorerBreadcrumbBack" xml:space="preserve"><value>Précédent (Backspace, Alt+←, bouton Précédent de la souris)</value></data>
+  <data name="ExplorerBreadcrumbForward" xml:space="preserve"><value>Suivant (Alt+→, bouton Suivant de la souris)</value></data>
   <data name="ExplorerCancel" xml:space="preserve"><value>Annuler</value></data>
   <data name="ExplorerCaptionEngineFailed" xml:space="preserve"><value>Le moteur de descriptions n'a pas pu démarrer : {0}</value></data>
   <data name="ExplorerChooseFolder" xml:space="preserve"><value>Choisir un dossier…</value></data>
@@ -598,7 +600,9 @@ Les moteurs et votre fichier d'étiquettes (vision-tags.txt) restent.</value></d
   <data name="MainGlobalSeams" xml:space="preserve"><value>Raccords</value></data>
   <data name="MainGlobalSeamsKey" xml:space="preserve"><value>R</value></data>
   <data name="MainGlobalSoundtrack" xml:space="preserve"><value>Bande son</value></data>
+  <data name="MainGlobalSurfaces" xml:space="preserve"><value>Surfaces</value></data>
   <data name="MainGlobalSoundtrackKey" xml:space="preserve"><value>B</value></data>
+  <data name="MainGlobalSurfacesKey" xml:space="preserve"><value>S</value></data>
   <data name="MainGroupTipAi" xml:space="preserve"><value>Images et vidéos créées par une IA : OIG1 (10), grok_video_…, ChatGPT Image …, High_Performance_…</value></data>
   <data name="MainGroupTipCamera" xml:space="preserve"><value>Fichiers nommés par un appareil photo ou un téléphone : IMG_20220321_132643, PXL_…, DSC_0042</value></data>
   <data name="MainGroupTipDateStamps" xml:space="preserve"><value>Une date et une heure, en chiffres seulement : 20230809_212344</value></data>
@@ -654,6 +658,8 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainLastVideoGridChanged" xml:space="preserve"><value>la grille a changé depuis</value></data>
   <data name="MainLayerCountMany" xml:space="preserve"><value>{0} calques</value></data>
   <data name="MainLayerCountOne" xml:space="preserve"><value>1 calque</value></data>
+  <data name="MainLayerOnEverySurface" xml:space="preserve"><value>Sur toutes les surfaces</value></data>
+  <data name="MainLayerOnEverySurfaceTip" xml:space="preserve"><value>Montre le calque sélectionné sur toutes les surfaces de l'effet Surfaces : un seul calque, une modification le change partout, son contenu joue sans s'interrompre de l'une à l'autre</value></data>
   <data name="MainLengthCascade" xml:space="preserve"><value>Vidéo MP4 de {0} : la cascade, {1} l'un après l'autre{2}</value></data>
   <data name="MainLengthCascadePause" xml:space="preserve"><value>, {0} de pause après chacun</value></data>
   <data name="MainLengthCellName" xml:space="preserve"><value>cellule {0}</value></data>
@@ -670,6 +676,8 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainLengthSoundtrackCut" xml:space="preserve"><value>Bande son {0} — {1}, coupée à {2}</value></data>
   <data name="MainLengthSoundtrackOnce" xml:space="preserve"><value>Bande son {0} — {1}, jouée une fois, puis silence</value></data>
   <data name="MainLengthSoundtrackPlays" xml:space="preserve"><value>Bande son {0} — {1}, jouée {2}</value></data>
+  <data name="MainLengthSurfaceLine" xml:space="preserve"><value>Surface {0} : {1}</value></data>
+  <data name="MainLengthSurfaces" xml:space="preserve"><value>Vidéo MP4 de {0} : {1} surfaces l'une après l'autre</value></data>
   <data name="MainLengthTurn" xml:space="preserve"><value>{0} — tour de {1}, à partir de {2}</value></data>
   <data name="MainLineAlign" xml:space="preserve"><value>Alignement</value></data>
   <data name="MainLineColor" xml:space="preserve"><value>Couleur</value></data>
@@ -780,23 +788,32 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainSeamsDepthTip" xml:space="preserve"><value>Jusqu'où les fonds des cellules voisines se fondent l'un dans l'autre depuis les bords qu'elles partagent, en part du petit côté de la plus petite cellule</value></data>
   <data name="MainSeamsUnavailable" xml:space="preserve"><value>Les bordures laissent un espace entre les cellules : elles ne se touchent plus</value></data>
   <data name="MainSettings" xml:space="preserve"><value>Paramètres</value></data>
+  <data name="MainSettingsAnalysis" xml:space="preserve"><value>Analyse</value></data>
   <data name="MainSettingsCaptions" xml:space="preserve"><value>Descriptions</value></data>
   <data name="MainSettingsCaptionsTip" xml:space="preserve"><value>Indique si l'explorateur de fichiers écrit, en anglais, une phrase disant ce que montre chaque image, trouvée par la recherche et affichée dans la vue Détails — lent : quelques secondes par image ; désactivées tant qu'on ne les active pas, mémorisées d'une session à l'autre</value></data>
   <data name="MainSettingsComponentUpdates" xml:space="preserve"><value>Mises à jour des composants…</value></data>
   <data name="MainSettingsComponentUpdatesTip" xml:space="preserve"><value>Liste chaque composant que l'application télécharge — moteurs, environnements d'exécution, outils web, polices d'emojis — avec leurs versions, pour en installer, mettre à jour ou remettre un ou tous</value></data>
-  <data name="MainSettingsContentSearch" xml:space="preserve"><value>Rechercher dans le contenu des fichiers (OCR)</value></data>
+  <data name="MainSettingsContentSearch" xml:space="preserve"><value>Rechercher dans le contenu des fichiers</value></data>
   <data name="MainSettingsContentSearchTip" xml:space="preserve"><value>Indique si la recherche de l'explorateur de fichiers trouve aussi les fichiers par le texte qu'ils contiennent — reconnu dans les images et la première page d'un PDF, lu dans les fichiers texte et HTML — extrait en arrière-plan une fois les fichiers indexés ; mémorisé d'une session à l'autre</value></data>
-  <data name="MainSettingsExplorerFolder" xml:space="preserve"><value>Dossier de l'explorateur de fichiers…</value></data>
+  <data name="MainSettingsExplorer" xml:space="preserve"><value>Explorateur de fichiers</value></data>
+  <data name="MainSettingsExplorerFolder" xml:space="preserve"><value>Dossier de base…</value></data>
   <data name="MainSettingsExplorerFolderTip" xml:space="preserve"><value>Le dossier dans lequel l'explorateur de fichiers cherche, avec ses sous-dossiers ; mémorisé d'une session à l'autre</value></data>
-  <data name="MainSettingsExplorerGroups" xml:space="preserve"><value>Groupes de l'explorateur de fichiers</value></data>
+  <data name="MainSettingsExplorerGroups" xml:space="preserve"><value>Groupes</value></data>
   <data name="MainSettingsExplorerGroupsTip" xml:space="preserve"><value>Les groupes de fichiers nommés par une machine que la vue dossiers met à part, chacun après les fichiers nommés ; un fichier d'un groupe désactivé passe au groupe suivant qui lui convient, sinon parmi les fichiers nommés ; mémorisé d'une session à l'autre</value></data>
-  <data name="MainSettingsExplorerPages" xml:space="preserve"><value>Pages par chargement de l'explorateur</value></data>
+  <data name="MainSettingsExplorerPages" xml:space="preserve"><value>Pages par chargement</value></data>
   <data name="MainSettingsExplorerPagesTip" xml:space="preserve"><value>Combien d'écrans de tuiles l'explorateur de fichiers charge à la fois, les suivants au fil du défilement de la liste ; mémorisé d'une session à l'autre</value></data>
+  <data name="MainSettingsGrid" xml:space="preserve"><value>Grille</value></data>
+  <data name="MainSettingsOnline" xml:space="preserve"><value>Services en ligne</value></data>
+  <data name="MainSettingsTextOcr" xml:space="preserve"><value>Texte (OCR)</value></data>
+  <data name="MainSettingsThumbnailSteps" xml:space="preserve"><value>Paliers des miniatures</value></data>
+  <data name="MainSettingsThumbnailStepsTip" xml:space="preserve"><value>Les résolutions par lesquelles passent les miniatures de l'explorateur avant d'être nettes, en part de la taille de la tuile : une image grossière de chaque tuile tout de suite, les visibles affinées en premier ; 100 % est toujours le dernier palier ; mémorisé d'une session à l'autre</value></data>
+  <data name="MainSettingsThumbnailStepPercent" xml:space="preserve"><value>{0} %</value></data>
+  <data name="MainSettingsThumbnailWorkers" xml:space="preserve"><value>Miniatures chargées à la fois</value></data>
+  <data name="MainSettingsThumbnailWorkersTip" xml:space="preserve"><value>Combien de miniatures de l'explorateur se chargent à la fois — moins pour un lecteur réseau ou un NAS ; mémorisé d'une session à l'autre</value></data>
   <data name="MainSettingsFaceAnalysis" xml:space="preserve"><value>Analyse des visages</value></data>
   <data name="MainSettingsFaceAnalysisTip" xml:space="preserve"><value>Indique si l'explorateur de fichiers cherche les visages dans les images et PDF du dossier de base et les regroupe en personnes, pour sa vue Personnes — sur cet ordinateur uniquement ; désactivée tant qu'on ne l'active pas, mémorisée d'une session à l'autre</value></data>
   <data name="MainSettingsFaceGrouping" xml:space="preserve"><value>Regroupement des visages</value></data>
   <data name="MainSettingsFaceGroupingTip" xml:space="preserve"><value>À quel point des visages doivent se ressembler pour être regroupés en une même personne dans la vue Personnes — plus strict mélange moins de personnes, plus souple en sépare moins ; vos noms, fusions et visages retirés sont conservés ; mémorisé d'une session à l'autre</value></data>
-  <data name="MainSettingsFileContents" xml:space="preserve"><value>Contenu des fichiers</value></data>
   <data name="MainSettingsForgetFaces" xml:space="preserve"><value>Oublier les visages…</value></data>
   <data name="MainSettingsForgetFacesTip" xml:space="preserve"><value>Supprime chaque visage trouvé et chaque personne nommée, masquée ou fusionnée — files.faces et people.json — et désactive l'analyse des visages</value></data>
   <data name="MainSettingsForgetVisual" xml:space="preserve"><value>Oublier l'analyse visuelle…</value></data>
@@ -819,6 +836,35 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainStatusExportingVideoElapsed" xml:space="preserve"><value>Export de la vidéo… {0:P0} · {1} écoulé</value></data>
   <data name="MainStatusExportingVideoTimed" xml:space="preserve"><value>Export de la vidéo… {0:P0} · {1} écoulé · {2} restant</value></data>
   <data name="MainStatusNotSavedExportChoice" xml:space="preserve"><value>Choix d’export non mémorisé : {0}</value></data>
+  <data name="MainStatusSurface" xml:space="preserve"><value>Surface {0} sur {1}</value></data>
+  <data name="MainSurfaceAdd" xml:space="preserve"><value>Ajouter</value></data>
+  <data name="MainSurfaceAddTip" xml:space="preserve"><value>Ajoute une surface vide après la surface active, et en fait la surface modifiée</value></data>
+  <data name="MainSurfaceAuto" xml:space="preserve"><value>Durée auto</value></data>
+  <data name="MainSurfaceAutoTip" xml:space="preserve"><value>La surface active dure autant que son contenu le plus long — toute sa cascade quand sa Cascade est active —, 3 s pour une surface d'images fixes</value></data>
+  <data name="MainSurfaceAutoValue" xml:space="preserve"><value>Auto : {0}</value></data>
+  <data name="MainSurfaceButton" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="SurfaceTipTitle" xml:space="preserve"><value>Surface {0} · {1}</value></data>
+  <data name="SurfaceTipTitleAuto" xml:space="preserve"><value>Surface {0} · {1} (Auto)</value></data>
+  <data name="SurfaceTipNoImage" xml:space="preserve"><value>Aucune image</value></data>
+  <data name="SurfaceTipOneImage" xml:space="preserve"><value>1 image</value></data>
+  <data name="SurfaceTipImages" xml:space="preserve"><value>{0} images</value></data>
+  <data name="SurfaceTipOneLayer" xml:space="preserve"><value>1 calque</value></data>
+  <data name="SurfaceTipLayers" xml:space="preserve"><value>{0} calques</value></data>
+  <data name="SurfaceTipMoreNames" xml:space="preserve"><value>+{0}</value></data>
+  <data name="SurfaceTipClick" xml:space="preserve"><value>Un clic en fait la surface modifiée ; un clic droit règle l'animation des aperçus</value></data>
+  <data name="SurfaceMenuAnimation" xml:space="preserve"><value>Animation des aperçus</value></data>
+  <data name="SurfaceMenuEvery" xml:space="preserve"><value>Toutes les {0} s</value></data>
+  <data name="SurfaceMenuNotAnimated" xml:space="preserve"><value>Pas d'animation</value></data>
+  <data name="MainSurfaceCountMany" xml:space="preserve"><value>{0} surfaces</value></data>
+  <data name="MainSurfaceDelete" xml:space="preserve"><value>Supprimer</value></data>
+  <data name="MainSurfaceDeleteTip" xml:space="preserve"><value>Retire la surface active et tout ce qu'elle contient ; celle d'avant devient la surface modifiée</value></data>
+  <data name="MainSurfaceDuplicate" xml:space="preserve"><value>Dupliquer</value></data>
+  <data name="MainSurfaceDuplicateTip" xml:space="preserve"><value>Ajoute une copie de la surface active après elle — ses cellules, ses calques et leurs effets —, et en fait la surface modifiée</value></data>
+  <data name="MainSurfaceDurationTip" xml:space="preserve"><value>Combien de temps la surface active joue avant la suivante, une fois Durée auto décochée</value></data>
+  <data name="MainSurfaceMoveEarlier" xml:space="preserve"><value>Avancer</value></data>
+  <data name="MainSurfaceMoveEarlierTip" xml:space="preserve"><value>Joue la surface active une place plus tôt dans la séquence</value></data>
+  <data name="MainSurfaceMoveLater" xml:space="preserve"><value>Reculer</value></data>
+  <data name="MainSurfaceMoveLaterTip" xml:space="preserve"><value>Joue la surface active une place plus tard dans la séquence</value></data>
   <data name="MainStatusNotSavedFrenchSearch" xml:space="preserve"><value>Recherche en français non mémorisée : {0}</value></data>
   <data name="MainSummaryEncoder" xml:space="preserve"><value>encodeur {0}</value></data>
   <data name="MainSummaryFrameRate" xml:space="preserve"><value>{0} i/s</value></data>
@@ -922,6 +968,8 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainStatusNotSavedExplorerGroups" xml:space="preserve"><value>Groupes de l'explorateur de fichiers non mémorisés : {0}</value></data>
   <data name="MainStatusNotSavedExplorerOrder" xml:space="preserve"><value>Ordre de l'explorateur de fichiers non mémorisé : {0}</value></data>
   <data name="MainStatusNotSavedExplorerPages" xml:space="preserve"><value>Pages par chargement de l'explorateur non mémorisées : {0}</value></data>
+  <data name="MainStatusNotSavedThumbnailSteps" xml:space="preserve"><value>Paliers des miniatures non mémorisés : {0}</value></data>
+  <data name="MainStatusNotSavedThumbnailWorkers" xml:space="preserve"><value>Miniatures chargées à la fois non mémorisées : {0}</value></data>
   <data name="MainStatusNotSavedExplorerPanel" xml:space="preserve"><value>État du panneau de l'explorateur de fichiers non mémorisé : {0}</value></data>
   <data name="MainStatusNotSavedExplorerTileSize" xml:space="preserve"><value>Taille des tuiles de l'explorateur non mémorisée : {0}</value></data>
   <data name="MainStatusNotSavedExplorerView" xml:space="preserve"><value>Vue de l'explorateur de fichiers non mémorisée : {0}</value></data>
@@ -934,6 +982,7 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainStatusNotSavedGiphyRating" xml:space="preserve"><value>Classification GIPHY non mémorisée : {0}</value></data>
   <data name="MainStatusNotSavedGiphyViews" xml:space="preserve"><value>Vues GIPHY affichées non mémorisées : {0}</value></data>
   <data name="MainStatusNotSavedGuideApproach" xml:space="preserve"><value>Distance des guides non mémorisée : {0}</value></data>
+  <data name="MainStatusNotSavedSurfacePreview" xml:space="preserve"><value>Animation des aperçus non mémorisée : {0}</value></data>
   <data name="MainStatusNotSavedOcrResultStyle" xml:space="preserve"><value>Style du résultat OCR non mémorisé : {0}</value></data>
   <data name="MainStatusNotSavedSecondarySources" xml:space="preserve"><value>Sources secondaires non enregistrées : {0}</value></data>
   <data name="MainStatusNotSavedSimilarImages" xml:space="preserve"><value>Images similaires non mémorisées : {0}</value></data>
@@ -1148,9 +1197,10 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="SourcesBaseOverlaps" xml:space="preserve"><value>{0} ne peut pas être le dossier de l'explorateur de fichiers : il chevauche la source secondaire {1}. Retirez d'abord la source (menu ⚙, Sources secondaires…).</value></data>
   <data name="SourcesClose" xml:space="preserve"><value>Fermer</value></data>
   <data name="SourcesEmpty" xml:space="preserve"><value>Aucune source secondaire pour l'instant</value></data>
-  <data name="SourcesIndexNotDeleted" xml:space="preserve"><value>L'index de {0} n'a pas pu être supprimé : {1}</value></data>
+  <data name="SourcesIndexNotDeleted" xml:space="preserve"><value>L'index de {0} n'a pas pu être supprimé : {1} — le prochain démarrage réessaiera</value></data>
   <data name="SourcesNotFoundTip" xml:space="preserve"><value>Introuvable — un disque débranché, un dossier déplacé ou supprimé ?</value></data>
   <data name="SourcesNothingToAnalyse" xml:space="preserve"><value>Relue — aucune analyse n'est activée dans le menu ⚙</value></data>
+  <data name="SourcesOrphansDeleted" xml:space="preserve"><value>Index de sources secondaires retirées supprimés : {0}</value></data>
   <data name="SourcesPickerDescription" xml:space="preserve"><value>Dossier à ajouter comme source secondaire</value></data>
   <data name="SourcesRefusedBase" xml:space="preserve"><value>c'est le dossier de l'explorateur de fichiers lui-même</value></data>
   <data name="SourcesRefusedHoldsBase" xml:space="preserve"><value>il contient le dossier de l'explorateur de fichiers</value></data>
@@ -1163,6 +1213,9 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="SourcesRemovePrompt" xml:space="preserve"><value>Retirer la source secondaire {0} ?
 
 Son index — les fichiers listés, les textes lus, les visages et l'analyse visuelle — est supprimé. Le dossier lui-même n'est pas touché.</value></data>
+  <data name="SourcesRemovePromptSize" xml:space="preserve"><value>Retirer la source secondaire {0} ?
+
+Son index — les fichiers listés, les textes lus, les visages et l'analyse visuelle — est supprimé, libérant {1}. Le dossier lui-même n'est pas touché.</value></data>
   <data name="SourcesRemoveTitle" xml:space="preserve"><value>Retirer une source secondaire</value></data>
   <data name="SourcesSection" xml:space="preserve"><value>Sources secondaires</value></data>
   <data name="SourcesTipRescan" xml:space="preserve"><value>Relire cette source secondaire et analyser son contenu — OCR, visages, analyse visuelle, descriptions, selon le menu ⚙ ; quitter la source met l'analyse en pause, 🔄 ici la reprend</value></data>
@@ -1329,6 +1382,7 @@ Son index — les fichiers listés, les textes lus, les visages et l'analyse vis
   <data name="UiHistRange" xml:space="preserve"><value>Plage vidéo</value></data>
   <data name="UiHistSeparators" xml:space="preserve"><value>séparateurs</value></data>
   <data name="UiHistSeveral" xml:space="preserve"><value>plusieurs modifications</value></data>
+  <data name="UiHistSurfaces" xml:space="preserve"><value>Surfaces</value></data>
   <data name="UiLayoutAutoColumnNone" xml:space="preserve"><value>↕ Auto (aucune cellule empilée dans cette disposition)</value></data>
   <data name="UiLayoutAutoColumnTip" xml:space="preserve"><value>↕ Auto — redimensionne les cellules empilées pour que leurs images, affichées en entier, aient la même largeur</value></data>
   <data name="UiLayoutAutoRowNone" xml:space="preserve"><value>↔ Auto (aucune cellule côte à côte dans cette disposition)</value></data>

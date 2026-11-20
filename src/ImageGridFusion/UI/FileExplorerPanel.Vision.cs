@@ -111,7 +111,7 @@ internal sealed partial class FileExplorerPanel
             return;
         }
 
-        float[]? embedding = this.AnyEntryOf(fullPath) is { } found ? this.VisionAt(found.Source)?.EmbeddingOf(found.Entry.RelativePath) : null;
+        float[]? embedding = this.AnyEntryOf(fullPath) is { } found ? this.VisionAt(found.Source)?.EmbeddingOf(found.Entry.RelativePath)?.ToArray() : null;
         embedding ??= await this.EmbedImageAsync(() =>
         {
             if (ContentExtractor.DecodePixels(fullPath) is not var (pixels, width, height))
@@ -132,7 +132,7 @@ internal sealed partial class FileExplorerPanel
             return;
         }
 
-        float[]? embedding = fullPath is not null && this.AnyEntryOf(fullPath) is { } found ? this.VisionAt(found.Source)?.EmbeddingOf(found.Entry.RelativePath) : null;
+        float[]? embedding = fullPath is not null && this.AnyEntryOf(fullPath) is { } found ? this.VisionAt(found.Source)?.EmbeddingOf(found.Entry.RelativePath)?.ToArray() : null;
         if (embedding is null)
         {
             var copy = new Bitmap(frame);
@@ -335,12 +335,8 @@ internal sealed partial class FileExplorerPanel
 
         var excluded = found.Select(match => match.Entry).ToHashSet();
         float cutoff = VisionSimilarity.CutoffOf(this._similarImages);
-        return [.. found, .. FileSearch.SearchSimilar(entries, e => vision.EmbeddingOf(e.RelativePath), known.Embedding, SimilarCount, words.Length, cutoff, excluded, (_, embedding) => this.SpreadOf(embedding, concepts))];
+        return [.. found, .. FileSearch.SearchSimilar(entries, e => vision.EmbeddingOf(e.RelativePath), known.Embedding, SimilarCount, words.Length, cutoff, excluded, (_, embedding) => embedding.SpreadOver(concepts))];
     }
-
-    /// <summary>An image's spread over the vocabulary's concepts, kept with its embedding — computed again for a new one.</summary>
-    private VisionSimilarity.Spread SpreadOf(float[] embedding, IReadOnlyList<float[]> concepts) =>
-        this._spreads.GetValue(embedding, e => new StrongBox<VisionSimilarity.Spread>(VisionSimilarity.SpreadOf(e, concepts))).Value;
 
     /// <summary>
     /// The vocabulary's concepts embedded — from their cache, else by the text model — and every image's
@@ -364,7 +360,7 @@ internal sealed partial class FileExplorerPanel
         {
             foreach (var (_, _, embedding) in vision.WithEmbeddings())
             {
-                this.SpreadOf(embedding, concepts);
+                embedding.SpreadOver(concepts);
             }
         }
     }

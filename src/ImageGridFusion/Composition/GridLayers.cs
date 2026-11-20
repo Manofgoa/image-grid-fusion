@@ -131,6 +131,12 @@ public sealed record Layer(SourceImage Image, ImageLook Look, LayerPlacement Pla
     /// </summary>
     public double? TextBox { get; init; }
 
+    /// <summary>
+    /// A multi-surface layer: one layer shown on every surface of the surface cascade, an edit changing it everywhere,
+    /// its content playing on the grid's clock across them (workfiles/20261106-surface-cascade.md § What a Surface Holds).
+    /// </summary>
+    public bool OnEverySurface { get; init; }
+
     /// <summary>The content's size as shown — cropped, then turned — which the box takes the proportions of.</summary>
     public Size Shown => this.Look.Shown(this.Image.Bitmap.Size);
 
@@ -156,6 +162,19 @@ public sealed record GridLayers(IReadOnlyList<Layer> Items)
 
     /// <summary>The layers drawn — the visible ones, in their order —, <c>null</c> when none is.</summary>
     public GridLayers? Shown => this.Items.Any(l => l.Visible) ? new GridLayers([.. this.Items.Where(l => l.Visible)]) : null;
+
+    /// <summary>The surface's own layers: every layer but the multi-surface ones, in their order.</summary>
+    public GridLayers Own => this.Items.Any(l => l.OnEverySurface) ? new GridLayers([.. this.Items.Where(l => !l.OnEverySurface)]) : this;
+
+    /// <summary>The multi-surface layers, in their order: carried from surface to surface.</summary>
+    public IReadOnlyList<Layer> OnEverySurface => [.. this.Items.Where(l => l.OnEverySurface)];
+
+    /// <summary><paramref name="own"/>'s layers with the multi-surface <paramref name="shared"/> over them, in their order.</summary>
+    public static GridLayers Joined(GridLayers own, IReadOnlyList<Layer> shared) =>
+        shared.Count == 0 ? own : new GridLayers([.. own.Items, .. shared]);
+
+    /// <summary>Whether both hold the same layers in the same order — the list's instance aside.</summary>
+    public bool SameAs(GridLayers? other) => other is not null && this.Items.SequenceEqual(other.Items);
 
     public GridLayers With(int index, Layer layer)
     {

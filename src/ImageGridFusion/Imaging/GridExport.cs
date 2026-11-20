@@ -14,7 +14,7 @@ namespace ImageGridFusion.Imaging;
 /// soundtrack, a grid of stills is exported as an MP4 video as long as it. With the Cascade on, the
 /// videos and animated GIFs play their turns one after the other (<see cref="CascadeSchedule"/>).
 /// </summary>
-internal static class GridExport
+internal static partial class GridExport
 {
     /// <summary>
     /// What to export, captured on the UI thread: still images copied, animated sources referenced —
