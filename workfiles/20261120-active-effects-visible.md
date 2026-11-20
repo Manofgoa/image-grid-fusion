@@ -205,9 +205,9 @@ says so rather than staying blank.
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | 4, 5 | 2026-11-20 | `ActiveEffects`, `LookPreset.Line`, `UiIcons.Effect`, `GridPreview.EffectsStrip.cs`, `MainForm` wiring |
+| Code | 4, 5, 6 | 2026-11-20 | `ActiveEffects`, `LookPreset.Line`, `UiIcons.Effect`, `GridPreview.EffectsStrip.cs`, `MainForm` wiring |
 | Unit tests | 4 | 2026-11-20 | `ActiveEffectsTests` — 12 tests, passing |
-| README | 4 | 2026-11-20 | `README.md` / `.fr.md`, `RULES.md` § Effects Strip, `GLOSSARY.md` / `.fr.md`, `SHORTCUTS.md` / `.fr.md` |
+| README | 4, 6 | 2026-11-20 | `README.md` / `.fr.md`, `RULES.md` § Effects Strip, `GLOSSARY.md` / `.fr.md`, `SHORTCUTS.md` / `.fr.md` |
 
 ---
 
