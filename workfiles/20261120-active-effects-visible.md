@@ -149,6 +149,11 @@ strip shows at the canvas's top-left while the Grid background tab is selected, 
 below it; a Background whose default is off (a layer's, the background image's) shows only when on; no key
 showing every strip at once. Added § Documentation. No open question left.
 
+### Iteration 4 — 2026-11-20 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a worktree (`.claude/worktrees/active-effects-visible`, branch
+`feature/active-effects-visible`). Scope frozen as the sections above stand.
+
 ---
 
 ## Documentation
