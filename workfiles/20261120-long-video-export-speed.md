@@ -156,13 +156,13 @@ The duration and the size the export will take with the choices made (Q4):
 - [x] ~~Q8 — How do the Copy ▾ / Save ▾ menus hold the choices: checked settings (encoder, level) applied by
   the main button, remembered and shared by both menus; or entries exporting at once with that choice,
   as the PNG max size entries do?~~ → Checked settings, remembered, shared by both menus
-- [ ] Q9 — The composition is now the stage the export waits for (one thread, ~20 ms a frame at 1920 px):
-  compose two frames at once on two threads? Found by the run, out of the frozen scope.
+- [x] ~~Q9 — The composition is now the stage the export waits for (one thread, ~20 ms a frame at 1920 px):
+  compose two frames at once on two threads? Found by the run, out of the frozen scope.~~ → Yes (Iteration 7)
 - [ ] Q10 — The preview's own `fast` path (bilinear with the mirrored edges) is slower than its high-quality
   one, as measured for the export: look at it? Found by the run, out of the frozen scope.
-- [ ] Q11 — A reduced export still decodes and scales full 1080p frames: have Media Foundation decode them
+- [x] ~~Q11 — A reduced export still decodes and scales full 1080p frames: have Media Foundation decode them
   straight at about the size they are drawn at (pixels a little different from today's bicubic), and/or
-  compose two frames at once (Q9)?
+  compose two frames at once (Q9)?~~ → Both (Iteration 7)
 
 ---
 
@@ -267,6 +267,20 @@ Measured on that file, with the run's code:
   1:43 takes 0.5 s (20 s before). At 664 × 445 the composition still takes ~30 ms a frame: scaling a 1080p frame
   down in high-quality bicubic costs by the source's size, not the canvas's. Q11 asked.
 
+### Iteration 7 — 2026-11-20 — ⚙️ Post-implementation — Decoding at the drawn size, composing on two threads
+
+User: both (Q9, Q11).
+
+- **Decoding at the drawn size** (gain G): a video playing in a cell drawn smaller than its frames — the export's
+  canvas reduced, a small cell — is decoded by Media Foundation straight at about the size it is drawn at
+  (`MF_SOURCE_READER_ENABLE_ADVANCED_VIDEO_PROCESSING`, the frame size asked for), never larger than its frames:
+  its scale is the one the canvas sizing reads (`CanvasSizer.DrawnScale`), a little more with an Animations
+  motion zooming in. The composition then scales small frames. The pixels differ a little from today's
+  bicubic from the full frame; the layers and the Grid background's image keep their full frames.
+- **Composing two frames at once** (gain H): the composition stage on two threads, the frames handed to the
+  encoder in order; a decoded frame shared by several frames given back once the last of them is composed.
+  The file is unchanged.
+
 ---
 
 ## Implementation Log
@@ -298,7 +312,7 @@ Measured on that file, with the run's code:
 | 10 | Q6 — Show the time left during the export? | Yes, elapsed and left | 2026-11-20 |
 | 11 | Q7 — Where is the estimate shown? | Each ▾ choice, the output readout, its tooltip | 2026-11-20 |
 | 12 | Q8 — How do the ▾ menus hold the choices? | Checked settings, remembered, shared by Copy and Save | 2026-11-20 |
-| 13 | Q11 / Q9 — Decode at the drawn size, compose on two threads? | | |
+| 13 | Q11 / Q9 — Decode at the drawn size, compose on two threads? | Both | 2026-11-20 |
 
 ---
 
