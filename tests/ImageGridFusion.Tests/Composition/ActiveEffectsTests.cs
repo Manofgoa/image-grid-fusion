@@ -3,7 +3,10 @@ using ImageGridFusion.Resources;
 
 namespace ImageGridFusion.Tests.Composition;
 
-/// <summary>The effects a strip shows, each target read against its own default (workfiles/20261120-active-effects-visible.md).</summary>
+/// <summary>
+/// The effects a strip shows — every effect on, and the effects off away from their target's default, struck through
+/// (workfiles/20261120-active-effects-visible.md, Iterations 7 and 8).
+/// </summary>
 [TestClass]
 public sealed class ActiveEffectsTests
 {
@@ -11,103 +14,112 @@ public sealed class ActiveEffectsTests
     private static readonly ImageLook BackgroundDefault =
         ImageLook.None.TurnOff(ImageEffect.Background).WithZoomFit(ZoomFit.Fill).WithVolume(VolumeEffect.Default.WithLevel(0));
 
+    private static readonly BlurEffect TunedBlur = BlurEffect.Default.WithIntensity(0.9);
+
+    private static ActiveEffect On(ImageEffect effect) => new(effect, On: true);
+
+    private static ActiveEffect Off(ImageEffect effect) => new(effect, On: false);
+
+    private static void AssertShows(ImageLook look, ImageLook? defaults, params ActiveEffect[] expected) =>
+        CollectionAssert.AreEqual(expected, ActiveEffects.Of(look, defaults).ToList());
+
     [TestMethod]
-    public void UntouchedCellShowsNothing()
+    public void UntouchedCellShowsItsBackgroundOn()
     {
-        Assert.AreEqual(0, ActiveEffects.Of(ImageLook.None, defaults: null).Count);
+        AssertShows(ImageLook.None, defaults: null, On(ImageEffect.Background));
     }
 
     [TestMethod]
-    public void CellShowsWhatAPresetSaves()
+    public void EveryEffectOnShowsAtItsDefaultsToo()
     {
-        var look = ImageLook.None.WithBlur(BlurEffect.Default).TurnOff(ImageEffect.Background).WithZoom(1.5);
-
-        CollectionAssert.AreEqual(LookPreset.Saved(look).ToList(), ActiveEffects.Of(look, defaults: null).ToList());
+        AssertShows(ImageLook.None.WithBlur(BlurEffect.Default), defaults: null, On(ImageEffect.Background), On(ImageEffect.Blur));
     }
 
     [TestMethod]
-    public void CellBackgroundTurnedOffShows()
+    public void ArrivalZoomShowsOn()
     {
-        CollectionAssert.AreEqual(
-            new[] { ImageEffect.Background },
-            ActiveEffects.Of(ImageLook.None.TurnOff(ImageEffect.Background), defaults: null).ToList());
+        AssertShows(ImageLook.None.WithArrivalZoomCentered(0.6), defaults: null, On(ImageEffect.Background), On(ImageEffect.Zoom));
     }
 
     [TestMethod]
-    public void CellBackgroundForcedOffByTheGridBackgroundDoesNotShow()
+    public void CellBackgroundTurnedOffShowsOff()
     {
-        Assert.AreEqual(0, ActiveEffects.Of(ImageLook.None.ForceBackgroundOff(), defaults: null).Count);
+        AssertShows(ImageLook.None.TurnOff(ImageEffect.Background), defaults: null, Off(ImageEffect.Background));
     }
 
     [TestMethod]
-    public void ArrivalZoomDoesNotShowAndAWheelZoomDoes()
+    public void CellBackgroundForcedOffShowsNothingUnlessItKeepsSettings()
     {
-        Assert.AreEqual(0, ActiveEffects.Of(ImageLook.None.WithArrivalZoomCentered(0.6), defaults: null).Count);
-        CollectionAssert.AreEqual(
-            new[] { ImageEffect.Zoom },
-            ActiveEffects.Of(ImageLook.None.WithArrivalZoomCentered(0.6).WithZoom(0.8), defaults: null).ToList());
+        AssertShows(ImageLook.None.ForceBackgroundOff(), defaults: null);
+        AssertShows(
+            ImageLook.None.WithBackground(BackgroundEffect.Default.WithOpacity(0.5)).ForceBackgroundOff(),
+            defaults: null,
+            Off(ImageEffect.Background));
+    }
+
+    [TestMethod]
+    public void EffectTurnedOffWithItsSettingsShowsOff()
+    {
+        AssertShows(ImageLook.None.WithBlur(TunedBlur).TurnOff(ImageEffect.Blur), defaults: null, On(ImageEffect.Background), Off(ImageEffect.Blur));
+    }
+
+    [TestMethod]
+    public void EffectTurnedOffAtItsDefaultsShowsNothing()
+    {
+        AssertShows(ImageLook.None.WithBlur(BlurEffect.Default).TurnOff(ImageEffect.Blur), defaults: null, On(ImageEffect.Background));
     }
 
     [TestMethod]
     public void LayerDefaultShowsNothing()
     {
-        Assert.AreEqual(0, ActiveEffects.Of(Layer.DefaultLook, Layer.DefaultLook).Count);
+        AssertShows(Layer.DefaultLook, Layer.DefaultLook);
     }
 
     [TestMethod]
-    public void LayerBackgroundShowsOnlyWhenOn()
+    public void LayerBackgroundShowsOnWhenOnAndOffWhenItKeepsSettings()
     {
         var on = Layer.DefaultLook.WithBackground(BackgroundEffect.Default);
-        var offChanged = on.WithBackground(BackgroundEffect.Default.WithOpacity(0.5)).TurnOff(ImageEffect.Background);
+        var offTuned = on.WithBackground(BackgroundEffect.Default.WithOpacity(0.5)).TurnOff(ImageEffect.Background);
 
-        CollectionAssert.AreEqual(new[] { ImageEffect.Background }, ActiveEffects.Of(on, Layer.DefaultLook).ToList());
-        Assert.AreEqual(0, ActiveEffects.Of(offChanged, Layer.DefaultLook).Count);
+        AssertShows(on, Layer.DefaultLook, On(ImageEffect.Background));
+        AssertShows(offTuned, Layer.DefaultLook, Off(ImageEffect.Background));
     }
 
     [TestMethod]
-    public void BackgroundImageDefaultShowsNothing()
+    public void BackgroundImageDefaultShowsItsEffectsOn()
     {
-        Assert.AreEqual(0, ActiveEffects.Of(BackgroundDefault, BackgroundDefault).Count);
+        AssertShows(BackgroundDefault, BackgroundDefault, On(ImageEffect.Zoom), On(ImageEffect.Volume));
     }
 
     [TestMethod]
-    public void BackgroundImageContainOrAHeardVolumeShows()
+    public void BackgroundImageVolumeTurnedOffShowsOff()
     {
-        CollectionAssert.AreEqual(
-            new[] { ImageEffect.Zoom },
-            ActiveEffects.Of(BackgroundDefault.WithZoomFit(ZoomFit.Contain), BackgroundDefault).ToList());
-        CollectionAssert.AreEqual(
-            new[] { ImageEffect.Volume },
-            ActiveEffects.Of(BackgroundDefault.WithVolume(VolumeEffect.Default.WithLevel(0.8)), BackgroundDefault).ToList());
-        CollectionAssert.AreEqual(
-            new[] { ImageEffect.Volume },
-            ActiveEffects.Of(BackgroundDefault.TurnOff(ImageEffect.Volume), BackgroundDefault).ToList());
+        AssertShows(BackgroundDefault.TurnOff(ImageEffect.Volume), BackgroundDefault, On(ImageEffect.Zoom), Off(ImageEffect.Volume));
     }
 
     [TestMethod]
     public void EffectsComeInTheToolbarOrder()
     {
-        var look = Layer.DefaultLook.WithVolume(VolumeEffect.Default).WithBlur(BlurEffect.Default).WithZoom(2).WithBackground(BackgroundEffect.Default);
+        var look = Layer.DefaultLook.WithVolume(VolumeEffect.Default).WithBlur(TunedBlur).TurnOff(ImageEffect.Blur).WithZoom(2).WithBackground(BackgroundEffect.Default);
 
-        CollectionAssert.AreEqual(
-            new[] { ImageEffect.Background, ImageEffect.Zoom, ImageEffect.Blur, ImageEffect.Volume },
-            ActiveEffects.Of(look, Layer.DefaultLook).ToList());
+        AssertShows(look, Layer.DefaultLook, On(ImageEffect.Background), On(ImageEffect.Zoom), Off(ImageEffect.Blur), On(ImageEffect.Volume));
     }
 
     [TestMethod]
-    public void EffectTurnedOffAwayFromItsDefaultIsDescribedOff()
+    public void EffectOffIsDescribedWithItsKeptSettingsMarkedOff()
     {
+        var look = ImageLook.None.WithBlur(TunedBlur).TurnOff(ImageEffect.Blur);
+
         Assert.AreEqual(
-            Texts.Format(Strings.UiDescLine, Strings.UiEffectNameVolume, Strings.UiDescOff),
-            ActiveEffects.Describe(BackgroundDefault.TurnOff(ImageEffect.Volume), ImageEffect.Volume));
+            Texts.Format(Strings.UiEffectsStripOff, LookPreset.Line(look.TurnOn(ImageEffect.Blur), ImageEffect.Blur)),
+            ActiveEffects.Describe(look, ImageEffect.Blur));
     }
 
     [TestMethod]
-    public void LayerBackgroundOnIsDescribed()
+    public void EffectOnIsDescribedAsAPresetLine()
     {
-        string line = ActiveEffects.Describe(Layer.DefaultLook.WithBackground(BackgroundEffect.Default), ImageEffect.Background);
+        var look = ImageLook.None.WithBlur(TunedBlur);
 
-        StringAssert.StartsWith(line, Texts.Format(Strings.UiDescLine, Strings.UiEffectNameBackground, ""));
-        Assert.AreNotEqual(Texts.Format(Strings.UiDescLine, Strings.UiEffectNameBackground, Strings.UiDescOffNoFill), line);
+        Assert.AreEqual(LookPreset.Line(look, ImageEffect.Blur), ActiveEffects.Describe(look, ImageEffect.Blur));
     }
 }
