@@ -211,8 +211,8 @@ as a bitmap — and still writes nothing to the disk.
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | 3 | 2026-11-20 | Store, setting and URL zone; Downloads view; ⚙ submenu — three commits |
-| Unit tests | 3 | 2026-11-20 | `DownloadHistoryTests` created, `ViewCycleTests` updated — 18 passed |
+| Code | 3, 5 | 2026-11-20, 2026-11-21 | Store, setting and URL zone; Downloads view; ⚙ submenu — three commits; a test instance's loads in memory |
+| Unit tests | 3, 5 | 2026-11-20, 2026-11-21 | `DownloadHistoryTests` created, `ViewCycleTests` updated; the in-memory test — 19 passed |
 | README | 3 | 2026-11-20 | English and French |
 | RULES.md, GLOSSARY.md (+ `.fr.md`) | 3 | 2026-11-20 | § Download History; two glossary rows, the file explorer row |
 | SHORTCUTS.md (+ `.fr.md`) | 3 | 2026-11-20 | The Ctrl+F row |
