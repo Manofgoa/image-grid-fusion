@@ -155,6 +155,10 @@ The cache covers the files, the folders and the faces, keeps transparency, has a
 secondary source's pass runs within its 🔄 only. Decided with them: the pass fills the files and the folders, the faces
 at display only (their full decode too costly for a pass). Every open question answered.
 
+### Iteration 4 — 2026-11-20 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a worktree on `feature/explorer-faster-thumbnails`.
+
 ---
 
 ## Implementation Log
@@ -189,7 +193,7 @@ Questions asked by the agent during design, with user responses.
 | 11 | Transparency: alpha kept, or flattened? | Alpha kept | 2026-11-20 |
 | 12 | A ⚙ entry to forget the cache? | Yes | 2026-11-20 |
 | 13 | Secondary sources: filled by their 🔄 run only? | Yes | 2026-11-20 |
-| 14 | Go: scope, and where? | | 2026-11-20 |
+| 14 | Go: scope, and where? | Code, unit tests and documentation, in a worktree | 2026-11-20 |
 
 ---
 
