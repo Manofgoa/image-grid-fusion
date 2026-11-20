@@ -1219,7 +1219,8 @@ How the file explorer's tiles get their pictures (origin: `workfiles/20261120-ex
   reads the largest level not above its side (`ThumbnailStore.LevelFor`); its lowest step always, the next ones while
   they do not pass the largest level. **Every picture the Shell or a face's decode gives a tile is written** to every
   level not above it; the **Thumbnails pass** makes the rest (§ Content OCR Passes). A new kind of tile picture reads and
-  writes it in `ThumbnailCache.Run`. Written by the normal instance only (`ThumbnailStores.Writes`); *Forget
+  writes it in `ThumbnailCache.Run`. Written like the index — a `--new-instance` too —, **one writer per pack**: a pack
+  another process writes already is only read; *Forget
   thumbnails…* deletes it (`ThumbnailStores.Forget`); a secondary source's is closed before its index is deleted.
 - **One order**, `ThumbnailSchedule`: the lowest step of **every loaded tile** — visible, then ahead, then behind —; then
   each step of the visible tiles alongside the step below of the tiles ahead, two below for those behind. The grid tells
