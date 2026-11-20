@@ -56,12 +56,16 @@ What the code holds today (read in the exploration):
 ## The Gesture
 
 - **A click on a slider's value label** opens its field. The label shows an I-beam cursor while hovered,
-  and a tooltip says what the click does and the bounds (*open question 7*). The click area is the **whole
+  and a **tooltip** says what the click does and the bounds in the unit shown — `Click to type a value (0 to
+  100 %)`, `Cliquer pour taper une valeur (0 à 100 %)` — one text with its bounds as placeholders, in both
+  `.resx` files. The click area is the **whole
   caption** — its name included, `Opacity` at the left above the slider as much as `100 %` at its right —
   the field still opening over the value (`ValueBounds`).
 - A **disabled** slider's label (Edges and Blend without an extending fill, Tolerance outside Plain, Speed
   while frozen, a Cutout amount without its treatment, the gradient Angle unless Linear…) opens nothing.
-- **From the keyboard**: *open question 5*.
+- **From the keyboard**: **F2** or **Enter** on a focused slider opens its field — neither key does anything on
+  a slider today. No collision with the effect tabs' shortcuts (`workfiles/20261120-effect-tab-shortcuts.md`:
+  Alt + letter, Alt + Shift for the Global tabs; the focus inside the options out of its scope).
 - **Opening the field changes nothing**: the effect is not turned on, no step is made. Only a value applied
   is an option acted on (§ Applying).
 
@@ -93,7 +97,9 @@ What the code holds today (read in the exploration):
 - **The angles wrap round** — Rotate's angle, Hue, the fills' gradient Angle: `270°` → `−90°` (Rotate, Hue),
   `400°` → `40°` (gradient); every other value is clamped.
 - **Finer than the slider's grain**: brought to the nearest value the slider holds — a tenth of a second,
-  Speed's 0.25 — but the **zoom**, applied exactly (*open question 6* for the Cutout's edges).
+  Speed's 0.25, the Cutout's 0.02 — but the **zoom**, applied exactly.
+- **The Cutout's Grow, Soften and Gaps show 2 decimals** (`GrowText`, `SoftenText`, `GapsText`: `1.04 %`), so
+  every position of their slider reads apart and a typed `0.05` shows as kept.
 
 ## Applying
 
@@ -112,6 +118,9 @@ What the code holds today (read in the exploration):
   `IsEditingFrameField`); Space already skips a text box.
 - **↑ ↓ and the wheel in the field change nothing**: the field is for typing, the slider beside it steps —
   unlike the Frames fields.
+- **Its options hidden** — another tab selected, by a click or Alt + letter (which works in a text field), the
+  selected cell changed, an export locking the toolbars — the field applies its value and closes first, as on a
+  focus loss.
 
 ## The Sliders and Their Conversions
 
@@ -133,7 +142,7 @@ conversion is from the shown number to the slider's value.
 | Fade Duration; Cascade Pause | s, 1 decimal | 0.1–5 / 0–3 | ×10 | |
 | Borders Thickness | %, 1 decimal | 0.1–6 | ×10 | |
 | Frames: Speed | ×, up to 2 decimals | 0.25–4 | ÷0.25 | Snapped to 0.25 (`FramesEffect` already rounds) |
-| Cutout: Grow; Soften; Gaps | %, 1 decimal | −2–+2 / 0–2 / 0–2 | ÷0.02 | The slider's grain (0.02) is finer than the label shows (0.1): *open question 6* |
+| Cutout: Grow; Soften; Gaps | %, 2 decimals (1 today) | −2–+2 / 0–2 / 0–2 | ÷0.02 | Their labels move to 2 decimals, the slider's grain (0.02) |
 
 **Out of scope**: the Frames' starting point and trim sliders — they have no value label, their typed fields
 (`FrameField`) exist already.
@@ -163,8 +172,8 @@ One description per slider, one field for every one — never a field built per 
   languages, the bounds (as answered), Enter / focus loss / Escape, one undo step, the effect activated as by
   any option; every value label is a `SliderCaption`; a new slider declares its `SliderValue`. § Feature Lines'
   *A slider* bullet points to it.
-- **SHORTCUTS.md / SHORTCUTS.fr.md § Options**: a click on a slider's value; Enter, Escape (and ↑ ↓, the wheel,
-  the opening key, as answered) in a slider's value field — in the same commit as the code.
+- **SHORTCUTS.md / SHORTCUTS.fr.md § Options**: a click on a slider's name or value; F2 or Enter on a slider;
+  Enter and Escape in a slider's value field — in the same commit as the code.
 - **GLOSSARY.md / GLOSSARY.fr.md**: *Value field* (*champ de valeur*); the French docs quote the UI labels as
   the French UI shows them.
 - **README.md / README.fr.md**: only if they describe the sliders' gestures — they link to SHORTCUTS.md
@@ -184,7 +193,9 @@ test is created or updated. The run checks by hand:
 | Typing `37`, `37 %`, `0,5`, `0.5`, `+45` applies the value in the unit shown, in English and in French; the label and the slider follow; the effect turns on | The running app | Manual check |
 | The field lies over the value in a feature-lines tab (above the slider, and inline in the Layers' Grid) and in a tab not migrated (inline) | The running app | Manual check |
 | A typed zoom (`137`) is applied exactly; a typed Speed (`1.3`) snaps to 1.25 | The running app | Manual check |
-| Out of range, not a number, Escape, focus loss behave as answered | The running app | Manual check |
+| Out of range clamped, `270` in Rotate gives `−90°`, not a number refused, Escape puts the value back, Enter and a click elsewhere apply and close | The running app | Manual check |
+| F2 and Enter on a focused slider open its field; Alt + letter while it is open applies and closes it | The running app | Manual check |
+| The value labels' tooltip gives the bounds, in English and French; the Cutout's edges show 2 decimals | The running app | Manual check |
 | One Ctrl+Z after a typed value undoes it whole; Ctrl+Z in the field undoes the typing only | The running app | Manual check |
 | A disabled slider's value opens nothing; Global and text layer sliders work alike | The running app | Manual check |
 
@@ -202,14 +213,13 @@ test is created or updated. The run checks by hand:
   closes, the focus back on the slider
 - [x] ~~4. **↑ ↓ and the wheel in the field**: step the value by the slider's small step (Ctrl ×5), applied at
   once as in the Frames fields, or nothing (the slider is right beside it)?~~ → Nothing
-- [ ] 5. **From the keyboard**: a key on a focused slider opens its field — F2, Enter, both — or none?
-  *Recommended: F2 and Enter.* The session *Raccourcis clavier des onglets d'effets*, in design, may claim keys
-  on the options too: the answer is checked against it before the go.
-- [ ] 6. **The Cutout's Grow, Soften and Gaps**: their slider holds 0.02 steps, their label shows 0.1 — five
+- [x] ~~5. **From the keyboard**: a key on a focused slider opens its field — F2, Enter, both — or none?~~ → F2
+  and Enter; checked against `workfiles/20261120-effect-tab-shortcuts.md`: no collision
+- [x] ~~6. **The Cutout's Grow, Soften and Gaps**: their slider holds 0.02 steps, their label shows 0.1 — five
   positions read the same. Show **2 decimals** (`1.04 %`), so a typed `0.05` shows as kept, or keep 1 decimal
-  and round what is typed to the tenth? *Recommended: 2 decimals.*
-- [ ] 7. **A tooltip on every value label** saying the click and the bounds — `Click to type a value (0 to
-  100 %)` — or the I-beam cursor alone? *Recommended: the tooltip.*
+  and round what is typed to the tenth?~~ → 2 decimals
+- [x] ~~7. **A tooltip on every value label** saying the click and the bounds — `Click to type a value (0 to
+  100 %)` — or the I-beam cursor alone?~~ → The tooltip, with the bounds
 - [x] ~~8. **The overlap with the options toolbar layout**: this design attaches to the value's label, whatever
   its place; whichever run ships second adapts to the other. Leave a note in the shared notes folder and tell
   the *Disposition des barres d'options* session, or wait for its delivery before implementing this one?~~ →
@@ -251,6 +261,13 @@ Open questions 1 to 4 answered as recommended: the **whole caption** opens the f
 Escape puts the value back; **↑ ↓ and the wheel do nothing** in the field. § The Gesture, § Reading What Is
 Typed and § Applying updated.
 
+### Iteration 4 — 2026-11-20
+
+Open questions 5 to 7 answered as recommended: **F2 and Enter** on a focused slider open its field; the Cutout's
+Grow, Soften and Gaps show **2 decimals**; every value label gets a **tooltip** with the bounds. Checked against
+the effect tab shortcuts' workfile: no key collides, but Alt + letter works in a text field — so the field
+applies and closes whenever its options are hidden (§ Applying). Every open question is answered.
+
 ---
 
 ## Implementation Log
@@ -278,9 +295,10 @@ Typed and § Applying updated.
 | 6 | Open question 2 — out of range, and the angles? | Clamped; the angles wrapped round | 2026-11-20 |
 | 7 | Open question 3 — applying and closing? | Enter applies and closes | 2026-11-20 |
 | 8 | Open question 4 — ↑ ↓ and the wheel in the field? | Nothing | 2026-11-20 |
-| 9 | Open question 5 — a key to open the field from a focused slider? | | |
-| 10 | Open question 6 — the Cutout's Grow, Soften and Gaps: 2 decimals? | | |
-| 11 | Open question 7 — a tooltip on every value label? | | |
+| 9 | Open question 5 — a key to open the field from a focused slider? | F2 and Enter | 2026-11-20 |
+| 10 | Open question 6 — the Cutout's Grow, Soften and Gaps: 2 decimals? | 2 decimals | 2026-11-20 |
+| 11 | Open question 7 — a tooltip on every value label? | Yes, with the bounds | 2026-11-20 |
+| 12 | Go: scope and where? | | |
 
 ---
 
