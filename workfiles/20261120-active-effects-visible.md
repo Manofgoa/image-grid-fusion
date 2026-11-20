@@ -39,10 +39,18 @@ drawn — on a target nobody touched:
 | Background image | `BackgroundImage.DefaultLookFor(image)` — Background off, Fill pressed, a video's Volume on at 0 % | The Background only when on, as a layer's; Fill pressed and a muted sound do not show; Contain, a free zoom, a heard volume do |
 
 - **One definition** for the three targets, `Composition/ActiveEffects.Of(look, defaults)`, in the toolbar's
-  order: `defaults` `null` for a cell, giving exactly `LookPreset.Saved`; otherwise each effect's state —
-  its settings while on, nothing while off — compared with the default's. A new effect is covered by it.
+  order, each effect shown **on** or **off** (`ActiveEffect`):
+  - **On**: the effect is on and its state differs from the default's — for a cell (`defaults` `null`), the
+    rule of `LookPreset.Saved`.
+  - **Off — drawn struck through**: the effect is off and either its default is on (a cell's Background
+    turned off by the user, a background image's Volume or Zoom turned off), or the settings it keeps differ
+    from the default's (`TurnOn` read against the default's `TurnOn`) — so an effect turned off, by Ctrl +
+    click or by its tab's checkbox, stays reachable to be turned on again. A cell's Background turned off by
+    the Grid background shows only when its kept settings differ.
+  - A new effect is covered by it.
 - **Its tooltip line**: `ActiveEffects.Describe` → `LookPreset.Line(look, effect)`, the line `Describe`
-  writes, an effect off away from its default reading `Volume — off` (`Strings.UiDescOff`).
+  writes; an effect off reads the settings it keeps, marked off (`Blur — Gaussian, 40 % (off)`), or
+  `Volume — off` when it keeps none (`Strings.UiDescOff`).
 - An effect that **does not apply** to the content (Frames on a still) is never on, so never shown.
 
 ---
@@ -75,9 +83,12 @@ drawn — on a target nobody touched:
   line (`Crop — 16:9`), computed against the target's own default, in the UI language.
 - **Clicking an icon** selects its target — the cell, the layer, or for the background image its edit view
   opened — and **selects that effect's tab** (`GridPreview.EffectStripClicked` → `MainForm.SelectEffect`), its
-  options shown; the effect's on / off is untouched. **Ctrl + click** does the same and **turns the effect
-  off**, its settings kept — the tab's checkbox unchecked (`MainForm.ToggleEffect`), one undo step; on an
-  effect already off (a cell's Background off) it turns nothing on. The `+N` chip only selects the target. The strip takes
+  options shown; the effect's on / off is untouched. **Ctrl + click** does the same and **toggles the
+  effect** — the tab's checkbox route (`MainForm.ToggleEffect`), one undo step: an effect on is turned off,
+  its settings kept, its icon then struck through; a struck one is turned back on with them. The `+N` chip
+  only selects the target.
+- **A struck icon**: the icon faded, a diagonal line across it from its bottom-left to its top-right corner,
+  red over a dark halo — not a helper indicator's green. The strip takes
   the mouse on its own icons only (§ On-Cell Handles' priority rule), the rest of the cell keeping its
   gestures. A new shortcut row in `SHORTCUTS.md` / `SHORTCUTS.fr.md` (§ Mouse Over the Grid).
 
@@ -105,7 +116,9 @@ drawn — on a target nobody touched:
 | Behaviour to pin | Test file | Create / Update |
 |---|---|---|
 | A cell's effects shown are exactly `LookPreset.Saved`: an untouched cell shows none; the Background off shows; the Background forced off by the Grid background does not; the arrival zoom does not, a wheel zoom does | `tests/ImageGridFusion.Tests/Composition/ActiveEffectsTests.cs` | Create |
-| A layer's default look shows nothing; its Background turned on shows; turned off with changed settings, it does not | same | Create |
+| A layer's default look shows nothing; its Background turned on shows on; turned off with changed settings, it shows off *(revised, Iteration 7)* | same | Create / Update |
+| An effect turned off with its settings kept away from the default shows off; turned off at its defaults, nothing; a cell's Background turned off by the user shows off, forced off by the Grid background nothing | same | Update |
+| An effect off is described with its kept settings, marked off | same | Update |
 | A background image's default look (Fill, a muted video) shows nothing; Contain, or its Volume raised, shows | same | Create |
 | The effects come in the toolbar's order (`ImageEffect` order) | same | Create |
 | The tooltip lines of a layer or the background image are described against their own default (a layer's Background on gets a line, its default off none) | same | Create |
@@ -122,7 +135,7 @@ The strip's drawing and hover are UI, checked by hand.
 - [x] ~~**Narrow cell, many effects**: wrap onto a second row, or cut with a `+N` chip at the end?~~ → One row, cut with a `+N` chip
 - [x] ~~**Turned layer**: the strip at the top-left of the upright rectangle around the layer's box, kept inside the canvas, or turned with the box?~~ → The upright rectangle, kept inside the canvas
 - [x] ~~**Background image outside its edit view**: show its strip somewhere (top-left of the canvas while the Grid background tab is selected and no cell is hovered), or only in its edit view?~~ → At the canvas's top-left while the Grid background tab is selected
-- [x] ~~**A layer's Background**: with a layer's default Background off, does a Background turned off but with changed settings count (the cell's rule compares the whole state), or only a Background on?~~ → Only a Background on (the background image's too)
+- [x] ~~**A layer's Background**: with a layer's default Background off, does a Background turned off but with changed settings count (the cell's rule compares the whole state), or only a Background on?~~ → Only a Background on (the background image's too) *(revised 2026-11-20, see Iteration 7: shown struck through)*
 - [x] ~~**Show every strip at once**: a key held (e.g. Tab, Alt being taken by Alt + wheel) showing every target's strip together, or hover only for now?~~ → Hover and selection only for now
 
 ---
@@ -183,6 +196,14 @@ User request: a Ctrl + click on an icon of the strip unchecks its effect. The ta
 as by a plain click, then the effect is turned off through the tab checkbox's route, its settings kept; an
 effect shown while already off is left off. § Clicks and Tooltips updated; `SHORTCUTS.md` / `.fr.md`,
 `RULES.md`, the READMEs and the glossaries follow. No unit test: the change is a UI route.
+
+### Iteration 7 — 2026-11-20 — ⚙️ Post-implementation — Effects turned off stay, struck through
+
+User request: Ctrl + click made the effect vanish from the strip, with no way to turn it back on there. An effect
+turned off — by Ctrl + click or by its tab's checkbox — whose kept settings differ from its default stays in the
+strip, its icon struck through; Ctrl + click on it turns it back on. Ctrl + click now toggles. `ActiveEffects.Of`
+returns each effect with its on / off; Q&A 11's answer is revised for every target. Tests, RULES, glossaries,
+READMEs and shortcuts follow.
 
 ---
 
