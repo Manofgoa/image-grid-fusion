@@ -232,6 +232,10 @@ of the publish.
 | 3 | Could rare features become downloadable components? | No — everything shipped | 2026-11-20 |
 | 4 | Simple or tricky subject? | Simple — one scout pass | 2026-11-20 |
 | 5 | Is .NET included in the exe or required on the machine? | Required: the exe is framework-dependent (answered by the agent) | 2026-11-20 |
+| 6 | Option D, the trimmed WinRT projection, with the spike's 10 MB floor? | | |
+| 7 | Option B too (IL only), or keep ReadyToRun? | | |
+| 8 | Release the caches while the window is hidden in the tray? | | |
+| 9 | Which index measures the memory at rest? | | |
 
 ---
 
