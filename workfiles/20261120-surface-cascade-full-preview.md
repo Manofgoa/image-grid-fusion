@@ -41,7 +41,8 @@ GLOSSARY (both languages), README (both languages).
 - It replaces the implicit entries: **Play from a pause, a click or a drag on the timeline and a range handle no
   longer enter the sequence** (`EnterSequence` removed from `TogglePlayback`, `Seeking`, `MoveRangeHandle`).
 - **Its default** (Q&A 3): **checked as soon as there are two surfaces**; the user may uncheck it, and that choice is
-  kept while the count stays above one (the exact rule: see Open Questions).
+  kept while the count stays above one. **Each time the count goes from one to two it is checked again** (Q&A 9);
+  back to one surface, it is unchecked.
 - `_playsSequence` becomes the checkbox's state; `CurrentPlan` keeps reading it with `_surfaces.Count > 1`.
 
 ---
@@ -68,7 +69,8 @@ GLOSSARY (both languages), README (both languages).
 - **Out of the undo history**, like the playback position and its pause (RULES.md § Undo History); not persisted.
 - **Unchecked by the Global toolbar's Reset and Clear all** — both leave one surface.
 - **Locked while exporting**, like Keep range.
-- With the Surfaces effect **off** or **one surface**: disabled or hidden — see Open Questions.
+- With the Surfaces effect **off** or **one surface**: **disabled**, always shown so nothing in the transport moves,
+  its tooltip saying why (Q&A 10), as a tab's disabled checkbox does (RULES.md § Effects Toolbar).
 - The export is unchanged: it always plays the whole sequence (`GridExport.RenderSequence`).
 
 ---
@@ -91,9 +93,10 @@ GLOSSARY (both languages), README (both languages).
   it was (Q&A 7)
 - [x] ~~Unchecked, a click or a drag on the timeline outside the active surface's span?~~ → the surface clicked
   becomes the active one, looping alone (Q&A 8)
-- [ ] The default rule: checked each time the count goes from one to two surfaces (a user's uncheck kept while there
-  are two or more) — or checked once per session only?
-- [ ] With the Surfaces effect off, or one surface: the checkbox **disabled** (a tooltip saying why) or **hidden**?
+- [x] ~~The default rule: checked each time the count goes from one to two, or once per session only?~~ → each time
+  the count goes from one to two (Q&A 9)
+- [x] ~~With the Surfaces effect off, or one surface: disabled or hidden?~~ → **disabled**, a tooltip saying why
+  (Q&A 10)
 
 ---
 
@@ -118,6 +121,13 @@ Q&A 5–8 answered: the label **All surfaces** / **Toutes les surfaces**; every 
 sequence; a surface's button moves the clock to its start, the play state kept; unchecked, a click on the timeline
 outside the active span makes the surface clicked the active one. Two questions left: the default rule's trigger and
 the checkbox with the effect off or one surface.
+
+### Iteration 3 — 2026-11-20
+
+Q&A 9–10 answered: checked again each time the count goes from one to two; disabled, with a tooltip, while the effect
+is off or holds one surface. No question left. Still proposed, carried into the go: Add, Duplicate, Delete and a move
+pause on the new active surface's start; out of the undo history; unchecked by the Global Reset and Clear all; locked
+while exporting.
 
 ---
 
@@ -149,8 +159,8 @@ Questions asked by the agent during design, with user responses.
 | 6 | Which edits pause the sequence? | Every change of the composed state | 2026-11-20 |
 | 7 | A click on a surface's button while checked? | The clock goes to that surface's start, playing or paused as it was | 2026-11-20 |
 | 8 | A click on the timeline while unchecked? | The surface clicked becomes the active one, looping alone | 2026-11-20 |
-| 9 | The default rule's exact trigger? | | |
-| 10 | Surfaces off or one surface: disabled or hidden? | | |
+| 9 | The default rule's exact trigger? | Each time the count goes from one to two | 2026-11-20 |
+| 10 | Surfaces off or one surface: disabled or hidden? | Disabled, a tooltip saying why | 2026-11-20 |
 
 ---
 
