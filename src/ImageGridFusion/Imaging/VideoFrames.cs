@@ -55,6 +55,8 @@ public sealed class VideoFrames : PageSource, IHasSound
 
     public override AnimationReader OpenAnimation() => VideoReader.Open(_path);
 
+    public override AnimationReader OpenAnimation(double scale) => VideoReader.Open(_path, scale);
+
     public override int PageAt(TimeSpan time) => Math.Clamp((int)Math.Floor(time.TotalSeconds * _frameRate + FrameTolerance), 0, Count - 1);
 
     public override TimeSpan TimeOf(int page) => Count == 1 ? TimeSpan.Zero : FrameTime(page);

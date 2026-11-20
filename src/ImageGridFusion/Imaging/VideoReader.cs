@@ -41,13 +41,38 @@ internal sealed class VideoReader : AnimationReader
         _format = ReadFormat();
     }
 
-    public static VideoReader Open(string path)
+    public static VideoReader Open(string path) => Open(path, 1);
+
+    /// <summary>
+    /// Opens <paramref name="path"/>, its frames <paramref name="scale"/> times their size when below 1 — resized by
+    /// Media Foundation's video processor as they are decoded, so an export drawing them small neither copies nor
+    /// scales full frames (workfiles/20261120-long-video-export-speed.md, Iteration 7). A resize refused opens the
+    /// frames at their own size.
+    /// </summary>
+    public static VideoReader Open(string path, double scale)
+    {
+        if (scale < 1)
+        {
+            try
+            {
+                return Open(path, scale, resize: true);
+            }
+            catch (COMException)
+            {
+                // The video processor refused the size: the frames at their own size.
+            }
+        }
+
+        return Open(path, 1, resize: false);
+    }
+
+    private static VideoReader Open(string path, double scale, bool resize)
     {
         var attributes = MediaFoundation.CreateAttributes();
         IMFSourceReader? reader = null;
         try
         {
-            attributes.SetUINT32(MediaFoundation.Keys.EnableVideoProcessing, 1);
+            attributes.SetUINT32(resize ? MediaFoundation.Keys.EnableAdvancedVideoProcessing : MediaFoundation.Keys.EnableVideoProcessing, 1);
             reader = MediaFoundation.CreateSourceReader(path, attributes);
             reader.SetStreamSelection(MediaFoundation.AllStreams, false);
             reader.SetStreamSelection(MediaFoundation.FirstVideoStream, true);
@@ -57,6 +82,15 @@ internal sealed class VideoReader : AnimationReader
             {
                 type.SetGUID(MediaFoundation.Keys.MajorType, MediaFoundation.Formats.Video);
                 type.SetGUID(MediaFoundation.Keys.Subtype, MediaFoundation.Formats.Rgb32);
+                if (resize)
+                {
+                    var shown = NativeVisibleSize(reader);
+                    int width = Math.Max(2, (int)Math.Round(shown.Width * scale / 2) * 2);
+                    int height = Math.Max(2, (int)Math.Round(shown.Height * scale / 2) * 2);
+                    MediaFoundation.SetPair(type, MediaFoundation.Keys.FrameSize, width, height);
+                    MediaFoundation.SetPair(type, MediaFoundation.Keys.PixelAspectRatio, 1, 1);
+                }
+
                 Marshal.ThrowExceptionForHR(reader.SetCurrentMediaType(MediaFoundation.FirstVideoStream, IntPtr.Zero, type));
             }
             finally
@@ -158,7 +192,15 @@ internal sealed class VideoReader : AnimationReader
         _ended = false;
         _shownTime = null;
         _placedAt = Math.Max(0, target);
-        _reader.SetCurrentPosition(Guid.Empty, PropVariant.FromLong(_placedAt));
+        try
+        {
+            _reader.SetCurrentPosition(Guid.Empty, PropVariant.FromLong(_placedAt));
+        }
+        catch (COMException)
+        {
+            // Past the file's end: nothing more to read, the last frame shown stays.
+            _ended = true;
+        }
     }
 
     /// <summary>Reads the next frame into <see cref="_ahead"/>; false at the end of the video.</summary>
@@ -284,24 +326,45 @@ internal sealed class VideoReader : AnimationReader
         {
             var (width, height) = MediaFoundation.GetPair(type, MediaFoundation.Keys.FrameSize);
             int stride = MediaFoundation.TryGetInt(type, MediaFoundation.Keys.DefaultStride) ?? width * 4;
-            var visible = new Rectangle(0, 0, width, height);
+            return new Format(width, height, stride, Visible(type, width, height), Rotation(type));
+        }
+        finally
+        {
+            MediaFoundation.Release(type);
+        }
+    }
 
-            // Decoders pad frames to whole macroblocks (1080 → 1088): the aperture is what is meant to show.
-            var aperture = new byte[16];
-            if (type.GetBlob(MediaFoundation.Keys.MinimumDisplayAperture, aperture, aperture.Length, out int size) >= 0 && size == 16)
+    /// <summary>
+    /// The part of a <paramref name="width"/> × <paramref name="height"/> frame meant to show: decoders pad frames to
+    /// whole macroblocks (1080 → 1088), the aperture says what shows.
+    /// </summary>
+    private static Rectangle Visible(IMFMediaType type, int width, int height)
+    {
+        var aperture = new byte[16];
+        if (type.GetBlob(MediaFoundation.Keys.MinimumDisplayAperture, aperture, aperture.Length, out int size) >= 0 && size == 16)
+        {
+            var area = new Rectangle(
+                BitConverter.ToInt16(aperture, 2),
+                BitConverter.ToInt16(aperture, 6),
+                BitConverter.ToInt32(aperture, 8),
+                BitConverter.ToInt32(aperture, 12));
+            if (area.Width > 0 && area.Height > 0 && new Rectangle(0, 0, width, height).Contains(area))
             {
-                var area = new Rectangle(
-                    BitConverter.ToInt16(aperture, 2),
-                    BitConverter.ToInt16(aperture, 6),
-                    BitConverter.ToInt32(aperture, 8),
-                    BitConverter.ToInt32(aperture, 12));
-                if (area.Width > 0 && area.Height > 0 && new Rectangle(0, 0, width, height).Contains(area))
-                {
-                    visible = area;
-                }
+                return area;
             }
+        }
 
-            return new Format(width, height, stride, visible, Rotation(type));
+        return new Rectangle(0, 0, width, height);
+    }
+
+    /// <summary>The size the decoder's own frames show at, before any resize.</summary>
+    private static Size NativeVisibleSize(IMFSourceReader reader)
+    {
+        Marshal.ThrowExceptionForHR(reader.GetNativeMediaType(MediaFoundation.FirstVideoStream, 0, out var type));
+        try
+        {
+            var (width, height) = MediaFoundation.GetPair(type, MediaFoundation.Keys.FrameSize);
+            return Visible(type, width, height).Size;
         }
         finally
         {

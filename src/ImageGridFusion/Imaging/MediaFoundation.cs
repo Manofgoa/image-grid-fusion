@@ -28,6 +28,9 @@ internal static class MediaFoundation
     public static class Keys
     {
         public static readonly Guid EnableVideoProcessing = new("fb394f3d-ccf1-42ee-bbb3-f9b845d5681d");
+
+        /// <summary>MF_SOURCE_READER_ENABLE_ADVANCED_VIDEO_PROCESSING: the reader's video processor, which resizes too.</summary>
+        public static readonly Guid EnableAdvancedVideoProcessing = new("0f81da2c-b537-4672-a8b2-a681b17307a3");
         public static readonly Guid MajorType = new("48eba18e-f8c9-4687-bf11-0a74c9f96a8f");
         public static readonly Guid Subtype = new("f7e34c9a-42e8-4714-b74b-cb29d72c35e5");
         public static readonly Guid FrameSize = new("1652c33d-d6b2-4012-b834-72030849a37d");
