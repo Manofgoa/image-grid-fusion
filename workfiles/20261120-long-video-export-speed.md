@@ -130,6 +130,8 @@ The duration and the size the export will take with the choices made (Q4):
 | The Background drawn from the reused intermediate image is pixel-identical to the scaled path (each extending fill, high-quality and fast) | `tests/ImageGridFusion.Tests/Composition/CompositorBackgroundTests.cs` | Create |
 | The frame rate per level, the encoder Auto resolves to, each level's quality-vs-speed, the frame rate's arithmetic | `tests/ImageGridFusion.Tests/Composition/ExportChoiceTests.cs` | Create |
 | The duration estimate: the throughput scaled by the canvas and the frames, the time left, the throughputs as kept; the MP4 size per frame rate | `tests/ImageGridFusion.Tests/Composition/ExportDurationEstimateTests.cs` | Create |
+| Two transformers hand the frames back in order (Iteration 7) | `tests/ImageGridFusion.Tests/Imaging/FramePipelineTests.cs` | Update |
+| A video decoded smaller keeps its picture to the bottom row; a reduced export writes every frame (Iteration 7) | `tests/ImageGridFusion.Tests/Imaging/GridExportTests.cs` | Update |
 
 ---
 
@@ -163,6 +165,8 @@ The duration and the size the export will take with the choices made (Q4):
 - [x] ~~Q11 — A reduced export still decodes and scales full 1080p frames: have Media Foundation decode them
   straight at about the size they are drawn at (pixels a little different from today's bicubic), and/or
   compose two frames at once (Q9)?~~ → Both (Iteration 7)
+- [ ] Q12 — The Background's extending fills cost ~18 ms a frame whatever the canvas: make them cheaper (the
+  extension computed once while the image does not move, only its edges' pixels read again)? Found by the run.
 
 ---
 
@@ -281,18 +285,50 @@ User: both (Q9, Q11).
   encoder in order; a decoded frame shared by several frames given back once the last of them is composed.
   The file is unchanged.
 
+### Iteration 8 — 2026-11-20 — 🧭 Implementation choices (Iterations 6–7)
+
+- **The seek**: a reader seeks whenever the time asked lies more than 2 s from where its decoder stands — the file's
+  start when opened, the last seek's time —, a frame shown or not; a seek past the file's end ends the reading
+  rather than failing (`SetCurrentPosition` refuses it). The 7-minute video's frame at 1:43: 20 s → 0.5 s.
+- **Decoding at the drawn size**: with `MF_SOURCE_READER_ENABLE_ADVANCED_VIDEO_PROCESSING`, the output size asked
+  for, even, from the aperture's size (`NativeVisibleSize`) — a 360-row video padded to 368 keeps its picture to its
+  bottom row, pinned by a test. Below 0.9 of the frames' size only, × 1.25 with an Animations motion, MP4 only (the
+  GIF out of scope), cells only. The reader is reopened once the canvas is known; the first frame, decoded already,
+  stays full. A size the processor refuses opens the frames at their own size.
+- **Two composers**: GDI+ refuses a bitmap drawn from two threads at once ("Object is currently in use elsewhere"):
+  each composer but the first draws its own copies of the stills and frozen pages, made before they start; a decoded
+  frame shown by several frames is locked while drawn — two consecutive frames sharing one wait for each other. The
+  canvases come from a pool of 4 (`CanvasPool`), the composers waiting for one: the frames composed out of order
+  never pile up. `FramePipeline` takes the number of transformers and puts their results back in order.
+- **Measured** (the 1080p test video, 600 frames; the 7-minute video was removed from the temp folder by the normal
+  instance's start, not downloaded again):
+
+  | Canvas | Background | Composers | Frames / s |
+  |---|---|---|---|
+  | 664 × 444 (decoded small) | automatic color, green borders | 1 | 134.5 |
+  | 664 × 444 (decoded small) | automatic color, green borders | 2 | 145.0 |
+  | 1920 × 1004 (decoded full) | automatic color, green borders | 1 | 28.1 |
+  | 1920 × 1004 (decoded full) | automatic color, green borders | 2 | 31.0 |
+  | 664 × 444 | Corner pixel | 1 | 36.0 |
+
+  The second composer gains ~10 %: GDI+ serialises much of its drawing. The user's export — 664 × 445, a 2:25 trim
+  — is then ~30 s on the test video, its real cost bound by decoding the 1080p H.264 itself.
+- **Found, out of scope**: the Background's extending fills (Corner pixel, Miter, Background corners) cost ~18 ms a
+  frame whatever the canvas — the cell's pixels filled and painted through a bitmap at every frame — the stage the
+  export waits for when they are on. Q12.
+
 ---
 
 ## Implementation Log
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | 4, 5 | 2026-11-20 | Pipeline, native copies, reused bitmaps, the Background drawn once, GPU encoder, levels, frame rate, estimates, menus, readout, time left; the writer's 250 ms |
-| Unit tests | 4, 5 | 2026-11-20 | `FramePipelineTests`, `GridExportTests`, `CompositorBackgroundTests`, `ExportChoiceTests`, `ExportDurationEstimateTests` — 33 + 14 passing |
+| Code | 4, 5, 6–8 | 2026-11-20 | The seek before the first frame, decoding at the drawn size, two composers (6–8); pipeline, native copies, reused bitmaps, the Background drawn once, GPU encoder, levels, frame rate, estimates, menus, readout, time left; the writer's 250 ms |
+| Unit tests | 4, 5, 8 | 2026-11-20 | `FramePipelineTests`, `GridExportTests`, `CompositorBackgroundTests`, `ExportChoiceTests`, `ExportDurationEstimateTests` — 33 + 14 passing |
 | README (+ `.fr`) | 4 | 2026-11-20 | § Animated content: the readout's duration, the two submenus, the time left; the features line |
 | SHORTCUTS | — | — | Not applicable — no key or mouse gesture |
 | GLOSSARY (+ `.fr`) | 4 | 2026-11-20 | Video encoder, Speed / quality level, Export duration, Trial render; Output readout |
-| RULES | 4, 5 | 2026-11-20 | § Export Speed (new), § Export Memory, § Output Readout |
+| RULES | 4, 5, 8 | 2026-11-20 | § Export Speed (new; two composers, decoding small, the seek), § Export Memory, § Output Readout |
 
 ---
 
