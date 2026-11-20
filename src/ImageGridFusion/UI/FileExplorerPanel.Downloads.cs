@@ -230,7 +230,12 @@ internal sealed partial class FileExplorerPanel
         }
 
         frame = null;
-        if (this._downloads.ThumbnailPath(entry) is { } path)
+        if (this._downloads.MemoryThumbnail(entry) is { } kept)
+        {
+            // A --new-instance's load of this session: its thumbnail never written.
+            frame = new Bitmap(kept);
+        }
+        else if (this._downloads.ThumbnailPath(entry) is { } path)
         {
             try
             {

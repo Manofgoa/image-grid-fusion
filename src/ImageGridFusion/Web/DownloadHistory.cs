@@ -82,6 +82,9 @@ internal sealed class DownloadHistory
 
     private readonly List<DownloadEntry> _entries;
 
+    // A --new-instance's loads of its session: their thumbnails, never written (Record).
+    private readonly Dictionary<string, Bitmap> _memoryThumbnails = [];
+
     private DownloadHistory(string folder, bool writes, List<DownloadEntry> entries)
     {
         this.Folder = folder;
@@ -149,12 +152,13 @@ internal sealed class DownloadHistory
 
     /// <summary>
     /// A load recorded as the newest entry — the entry of its URL already there replaced, its thumbnail with it — then
-    /// the oldest dropped past <paramref name="limit"/>, the list written. Nothing for a history that does not
-    /// <see cref="Writes"/>, nor with a limit of 0 (None).
+    /// the oldest dropped past <paramref name="limit"/>, the list written. Nothing with a limit of 0 (None). A history
+    /// that does not <see cref="Writes"/> — a <c>--new-instance</c>'s — keeps the entry in memory, a copy of its
+    /// thumbnail in <see cref="MemoryThumbnail"/>, and writes nothing (workfiles/20261120-download-history.md Iteration 5).
     /// </summary>
     public void Record(DownloadEntry entry, Bitmap? thumbnail, int limit)
     {
-        if (!this.Writes || limit <= 0)
+        if (limit <= 0)
         {
             return;
         }
@@ -165,10 +169,25 @@ internal sealed class DownloadHistory
             this._entries.RemoveAt(at);
         }
 
-        this._entries.Insert(0, entry with { Thumbnail = thumbnail is null ? null : this.WriteThumbnail(entry.Url, thumbnail) });
+        if (this.Writes)
+        {
+            this._entries.Insert(0, entry with { Thumbnail = thumbnail is null ? null : this.WriteThumbnail(entry.Url, thumbnail) });
+        }
+        else
+        {
+            this._entries.Insert(0, entry with { Thumbnail = null });
+            if (thumbnail is not null)
+            {
+                this._memoryThumbnails[entry.Url] = new Bitmap(thumbnail);
+            }
+        }
+
         this.DropPast(limit);
         this.Save();
     }
+
+    /// <summary>The thumbnail a history that does not <see cref="Writes"/> keeps in memory for a load of its session, null otherwise.</summary>
+    public Image? MemoryThumbnail(DownloadEntry entry) => this._memoryThumbnails.GetValueOrDefault(entry.Url);
 
     /// <summary>How many entries a limit of <paramref name="limit"/> drops.</summary>
     public int Excess(int limit) => Math.Max(0, this._entries.Count - Math.Max(0, limit));
@@ -322,6 +341,11 @@ internal sealed class DownloadHistory
 
     private void DeleteThumbnail(DownloadEntry entry)
     {
+        if (this._memoryThumbnails.Remove(entry.Url, out var kept))
+        {
+            kept.Dispose();
+        }
+
         if (!this.Writes || this.ThumbnailPath(entry) is not { } path)
         {
             return;
