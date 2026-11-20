@@ -45,18 +45,19 @@ Components concerned:
 
 ### An Entry
 
-What a successful load records, one entry per load (the same URL: see Open Questions):
+What a successful load records, **one entry per URL**: loading a URL already there refreshes its entry — every field,
+its thumbnail — and moves it to the top.
 
 | Field | From |
 |---|---|
 | URL | The address typed, as `UrlResolver.Parse` normalised it |
 | File path | `UrlLoadResult.Path` — may be gone later |
 | Name | The file's name without its extension, as the caption shows it |
-| Date | When the load ended |
+| Date | When the load ended — refreshed when the same URL is loaded again |
 | Size, dimensions, duration | The caption's facts (`UrlZone.MediaFacts`, the file's length) — each when known |
 | Rating, X account | `UrlLoadResult.Rating`, `WithAccount` — the origin line's facts |
 | Video or still | `VideoFrames.IsVideoFile(path)`, for the tile's badge |
-| Thumbnail | A small picture of the media, written beside the history (§ Storage) |
+| Thumbnail | The media's picture, **256 px on its longer side**, written beside the history (§ Storage) |
 
 ### Storage
 
@@ -76,7 +77,15 @@ An app setting (`AppSettings.DownloadHistoryLimit`), in a ⚙ menu submenu **Dow
 **None, 100, 500, 1000** (the default), **10000** — like the *Video size* submenu.
 
 - A new entry past the limit drops the oldest ones, their thumbnails deleted.
-- **None** records nothing (and see Open Questions for what it does to the entries already there).
+- **Lowered**, the entries past the new limit go **at once**, their thumbnails with them, after a confirmation saying
+  how many; a limit raised or kept asks nothing.
+- **None** records nothing and **empties the history**, after the same confirmation; the Downloads view is then out of
+  the views drop-down and the Ctrl+F cycle (`IsOffered`).
+
+### The Files
+
+The start-up cleaning of `url-downloads\` (`UrlDownloads.Clean`) is **unchanged**: a downloaded file lives one session.
+Across sessions the history keeps the URL and the thumbnail; its tile shows the file as gone (§ The Downloads View).
 
 ---
 
@@ -112,11 +121,12 @@ views drop-down after its icon (📥, `UiIcons.Download`, the Load button's), in
 
 ## Open Questions
 
-- [ ] The temp folder is emptied at every start-up: after a restart, **every** entry's file is gone. Keep it so (the
-  history is URLs and thumbnails across sessions), or keep the files the history still holds?
-- [ ] The thumbnail's stored size: 256 px on its longer side, or larger?
-- [ ] The same URL loaded again: one entry moved to the top and refreshed, or a second entry?
-- [ ] Lowering the limit, or choosing **None**: the entries past it dropped at once, or only as new ones arrive?
+- [x] ~~The temp folder is emptied at every start-up: keep it so, or keep the files the history still holds?~~ → Kept
+  so: the history is URLs and thumbnails across sessions, a file lives one session
+- [x] ~~The thumbnail's stored size?~~ → 256 px on its longer side
+- [x] ~~The same URL loaded again?~~ → One entry, refreshed and moved to the top
+- [x] ~~Lowering the limit, or choosing **None**: when do the entries past it go?~~ → At once, after a confirmation
+  saying how many; None empties the history
 - [ ] Does the search box filter the Downloads view (by name and URL), as it filters the GIPHY views' own way?
 - [ ] Removing entries by hand: a **Remove from history** on a tile, a **Clear history…** in the submenu, both, none?
 - [ ] A `--new-instance` (the agents' test launches) records its loads into the same history, or not?
@@ -154,10 +164,10 @@ Seven questions left open.
 | 2 | A history file deleted from the disk: what does a click or a drag do? | Puts its URL back into the URL zone's field | 2026-11-20 |
 | 3 | Which downloads enter the history? | The URL zone's only | 2026-11-20 |
 | 4 | Is the subject straightforward or tricky? | Straightforward — one exploration pass | 2026-11-20 |
-| 5 | The temp folder emptied at start-up: keep it so, or keep the files the history holds? | | 2026-11-20 |
-| 6 | The thumbnail's stored size? | | 2026-11-20 |
-| 7 | The same URL loaded again: one entry moved up, or a second one? | | 2026-11-20 |
-| 8 | Lowering the limit or None: entries dropped at once, or as new ones arrive? | | 2026-11-20 |
+| 5 | The temp folder emptied at start-up: keep it so, or keep the files the history holds? | Emptied as before: the history keeps the URL and the thumbnail, the file lives one session | 2026-11-20 |
+| 6 | The thumbnail's stored size? | 256 px on its longer side | 2026-11-20 |
+| 7 | The same URL loaded again: one entry moved up, or a second one? | One entry, refreshed and moved to the top | 2026-11-20 |
+| 8 | Lowering the limit or None: entries dropped at once, or as new ones arrive? | At once, after a confirmation saying how many go; None empties the history | 2026-11-20 |
 | 9 | Does the search box filter the Downloads view? | | 2026-11-20 |
 | 10 | Removing entries by hand: per tile, a Clear history…, both, none? | | 2026-11-20 |
 | 11 | Does a `--new-instance` record its loads? | | 2026-11-20 |
