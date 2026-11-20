@@ -57,15 +57,16 @@ then drawn **enlarged** to the tile — pixelated, on purpose.
 - **The ladder**: the steps in use, from the lowest to 100 %. **100 % is always the last step**.
 - **Configurable among logical values** (scoping, 2026-11-20): the user picks the steps among a fixed set —
   **5 %, 10 %, 25 %, 33 %, 50 %** — never a free percentage: an app setting, a ⚙ submenu *Thumbnail steps* of checkable
-  values, **100 %** listed always checked and greyed (`AppSettings.ThumbnailSteps`).
+  values, **100 %** listed always checked and greyed (`AppSettings.ThumbnailStepPercents`, a JSON array in `settings.json`).
 - **The default ladder**: **10 → 25 → 50 → 100 %**.
 - **A tile never goes back down**: a step is shown only when it is above the one shown; the tile keeps its picture until
   the next one arrives.
 - **The steps below 100 % are read from Windows' cache only** (`SIIGBF_INCACHEONLY`): a file Windows has a thumbnail
   of answers at once, at the step's size; a file it has none of skips them and goes **straight to 100 %**, extracted
   once. A small step never costs an extraction.
-- **A step below what Windows answers cheaply** brings nothing: a step's size is floored at a minimum in pixels, set by
-  the run's measurement.
+- **A step below what Windows answers cheaply** brings nothing: a step's size is floored at **32 px**
+  (`ThumbnailSteps.MinSide`), and a step no sharper than the one before it is dropped (`ThumbnailSteps.Sides`) — 5 % and
+  10 % of a 256 px tile are one step. No measurement was run to set it.
 
 ---
 
@@ -80,18 +81,25 @@ The order the user described, generalised — a request's **priority** is its **
 | Behind | The loaded pages before the viewport, nearest first |
 
 1. **The lowest step of every loaded tile** — visible first, then ahead, then behind.
-2. Then, **for each next step**: the visible tiles at that step **alongside** the ahead tiles at the step below — so the
-   visible tiles reach 100 % while the next pages already have a picture.
-3. The tiles not loaded (beyond the loaded pages) are never asked for (scoping, 2026-11-20).
+2. Then, **for each next step**: the visible tiles at that step **alongside** the ahead tiles at the step below, the
+   tiles behind two steps below — so the visible tiles reach 100 % while the next pages already have a picture.
+   (`ThumbnailSchedule.PeekRanked`: a step's rank is 0 for the lowest, else its index plus its band's lag.)
+3. A tile **Windows' cache missed** goes to its last step ranked as the step after the lowest — never before the other
+   tiles' lowest steps, which cost nothing.
+4. The tiles not loaded (beyond the loaded pages) are never asked for (scoping, 2026-11-20).
 
-- **A scroll re-orders** the queue: the bands are computed again from the new viewport; a request for a tile gone out of
-  the loaded pages is dropped. The request in flight finishes.
-- **Several workers**: the Shell is called from several threads at once, each with its own COM apartment; the faces'
-  full decodes count among them. Their number is an **app setting**, a ⚙ submenu *Thumbnail workers* of values **1 to
-  8**, one item each, **4** by default (`AppSettings.ThumbnailWorkers`); a change applies to the next requests, the one
-  in flight finishing.
-- **One scheduler** for the file tiles, the folder tiles, the faces and the Details strips — the strips' cells taking
-  their row's band.
+- **A scroll re-orders** the queue: the bands are computed again from the new viewport — at the paint, whenever the
+  scroll, the list, the height or the layout changed (`ThumbnailGrid.UpdateWanted`) —; a request for a tile gone out of
+  the loaded pages is dropped. The request in flight finishes, refused.
+- **Only the tiles nearest the view climb**: as many as three quarters of the main cache's capacity climb every step; the
+  others their lowest only — a folder, whose one step is its last, none — so a picture loaded never evicts the next.
+- **Several workers**: the Shell is called from several threads at once (`ThumbnailWorkers`, pool threads, as before);
+  the faces' full decodes count among them. Their number is an **app setting**, a ⚙ submenu *Thumbnails loaded at once*
+  of values **1 to 8**, one item each, **4** by default (`AppSettings.ThumbnailWorkers`); a change applies to the next
+  requests, the one in flight finishing.
+- **One pool of workers** for the file tiles, the folder tiles, the faces and the Details strips: each cache keeps its
+  own schedule, and a worker takes the step that comes first across them — the strips' cells taking their row's band,
+  their position their row's times 64 plus their place in the strip.
 - **The tile size changing** keeps every picture as it is, enlarged or reduced, and asks for the steps again at the new
   size: no tile goes blank.
 
@@ -105,7 +113,7 @@ The order the user described, generalised — a request's **priority** is its **
 | Folders | **One step**, 256 as today — the only size Windows gives with transparency — in the scheduler's order, its band and the workers | None |
 | Details strips | Shell at the step's size, of the strip's cell | Up to the strip's cell, 128 × 96 |
 | People faces | **A crop of the file's Shell thumbnail**, from Windows' cache only, the face box scaled to it — rough on a small face, never a full decode | `FaceCrops.Load` at 100 %, the whole image decoded |
-| GIPHY | **The still** `fixed_width_small_still` (100 px, a GIF of one frame), the visible tiles first; missing, the item keeps the animated one only | The animated `fixed_width_downsampled`, the visible tiles first, a scroll re-ordering `OnlineThumbnails`' requests the same way |
+| GIPHY | **The still** `fixed_width_small_still` (100 px, a GIF of one frame), else `fixed_width_still`; missing, the item keeps the animated one only | The animated `fixed_width_downsampled`; every still before every animated GIF, then the tiles painted last first — nothing dropped on a scroll |
 
 - **GIPHY keeps its own downloads** (`OnlineThumbnails`, the CDN's 4 at once): the steps and the bands are the same, its
   ladder fixed — the still, then the animated GIF — never the setting's percentages.
@@ -117,6 +125,8 @@ The order the user described, generalised — a request's **priority** is its **
 - **The lowest step is kept apart**: a small cache of its own holds the lowest step of every loaded tile, so a tile the
   main cache evicted shows its rough picture again at once, then climbs the steps again. Dropped with its list.
 - **The main cache holds one picture per tile**, the higher step replacing the lower one, within its 64 MB budget as today.
+- **The lowest steps' cache** holds 200 to 4 000 pictures within 32 MB; GIPHY's stills up to 400, a still dropped once its
+  animated GIF arrives.
 
 ---
 
@@ -131,7 +141,7 @@ The order the user described, generalised — a request's **priority** is its **
 | A step below 100 % missing from Windows' cache goes straight to 100 % | `tests/ImageGridFusion.Tests/Explorer/ThumbnailScheduleTests.cs` | Create |
 | The ladder: the steps from the setting, sorted, 100 % always last, a step floored at its minimum size, an unknown value in the settings ignored | `tests/ImageGridFusion.Tests/Explorer/ThumbnailStepsTests.cs` | Create |
 | A tile evicted from the main cache shows its lowest step at once | `tests/ImageGridFusion.Tests/Explorer/ThumbnailScheduleTests.cs` | Create |
-| A face's lowest step: its box scaled from the image onto the Shell thumbnail | `tests/ImageGridFusion.Tests/Explorer/FaceCropsTests.cs` | Create |
+| A face's lowest step: its box scaled from the image onto the Shell thumbnail | `tests/ImageGridFusion.Tests/UI/FaceCropsTests.cs` | Create |
 | GIPHY: the still rendition read when present, the item kept without it | `tests/ImageGridFusion.Tests/Web/GiphyTests.cs` | Create |
 
 ---
@@ -180,6 +190,29 @@ tile is kept in a cache of its own. Every Open Question answered.
 
 Go given: code, unit tests and documentation, in a worktree on `feature/explorer-progressive-thumbnails`.
 
+### Iteration 5 — 2026-11-20 — 🧭 Implementation choices
+
+The choices the run took on its own; no project rule was broken.
+
+- **No measurement**: the minimum step side is 32 px, set by judgement, not by a timing of Windows' cache — the design
+  asked for a measurement.
+- **A cache miss is ranked as the step after the lowest**: ranking it as the lowest (the first idea) let a visible tile's
+  extraction pass the other tiles' near-free lowest steps; a unit test caught it.
+- **Climbing cap**: three quarters of the main cache's capacity climb every step; the others keep their lowest step only,
+  a folder beyond it nothing until the view comes near — otherwise the pages ahead, climbing to 100 %, would evict the
+  visible tiles' pictures in a loop.
+- **One pool of workers, one schedule per cache**: the strips' cache keeps its own box and schedule; the pool compares the
+  caches' next steps.
+- **The view is computed at the paint**, guarded by a signature (scroll, list, height, layout version), rather than from
+  each scroll event: every route moving the list is covered by itself.
+- **A tile size change** marks the pictures held stale: a step arriving smaller than the stale picture is dropped until a
+  sharper one, or the last, comes.
+- **GIPHY** drops nothing on a scroll: the requests are ordered by the paint they were last asked at — a time limit would
+  have left tiles blank when nothing repaints them. Its still falls back to `fixed_width_still`.
+- **Names**: the ⚙ entries *Thumbnail steps* / *Paliers des miniatures* and *Thumbnails loaded at once* / *Miniatures
+  chargées à la fois*, icons 🪜 and 👷; the settings `ThumbnailSteps` (a JSON array) and `ThumbnailWorkers`.
+- **The face test** lives in `tests/ImageGridFusion.Tests/UI/`, beside the class it tests (`UI/FaceCrops`).
+
 ---
 
 ## Implementation Log
@@ -189,10 +222,10 @@ says so rather than staying blank.
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | | | |
-| Unit tests | | | |
-| README | | | |
-| RULES.md / GLOSSARY | | | A § of RULES.md for the scheduler, the glossary's *Tile* entry, both languages |
+| Code | 4 | 2026-11-20 | Steps, schedule, cache and workers, settings, GIPHY; a ranking fix after the tests |
+| Unit tests | 4 | 2026-11-20 | `ThumbnailScheduleTests`, `ThumbnailStepsTests`, `FaceCropsTests`, `GiphyTests` — 18 passing |
+| README | 4 | 2026-11-20 | *Thumbnails sharpening step by step*, the ⚙ menu and the settings file, both languages |
+| RULES.md / GLOSSARY | 4 | 2026-11-20 | RULES.md § Explorer Thumbnails; a *Thumbnail step* row in both glossaries |
 
 ---
 
