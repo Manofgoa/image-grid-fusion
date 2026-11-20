@@ -1,0 +1,159 @@
+# Long Video Export Speed
+
+> Working document — make the MP4 export of a long, edited video much faster, and let the user trade
+> quality for speed with an estimate of what each choice costs.
+> This file is the source of truth for the planned work until implemented,
+> then the log of every adjustment made to it afterwards.
+
+---
+
+## Overview
+
+Exporting a long video (several minutes) as an MP4 — Copy or Save — takes far longer than the video
+lasts, even when the only changes are cheap ones: a Background and the Borders. The typical case is
+**one video alone in the grid** (user, 2026-11-20).
+
+Goals:
+
+1. **Faster with the same file** — every gain that leaves the output unchanged is taken, always.
+2. **Choices that trade quality for speed** — each one the user's to pick: the GPU encoder, a speed /
+   quality setting.
+3. **An estimate** of the duration and the size the export will take with the choices made.
+
+Out of scope: the GIF export, the still exports (PNG, JPEG).
+
+---
+
+## Where the Time Goes Today (scout pass, 2026-11-20)
+
+`GridExport.RenderAnimation` runs **one thread, one frame after the other**, at a fixed 30 fps:
+
+| Stage | What it does per frame | Cost |
+|---|---|---|
+| **Decode** | `VideoReader.Read`: Media Foundation's source reader, **software** decode, converted to RGB32 by `MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING` (software), then copied into a **new `Bitmap`** each frame (`ToBitmap`) | Software H.264 decode + colour conversion + an allocation and a copy per frame |
+| **Compose** | `Compositor.Draw` → `DrawCell` in GDI+, `HighQualityBicubic` + `CompositingQuality.HighQuality`, single-threaded. With a Background in an **extending fill** (Corner pixel, Miter, Background corners), `DrawBackground` first renders the image **alone into a cell-sized intermediate bitmap**, extends its edges over the bands (`EdgeExtension.Draw`), then the image is drawn **again** over it | The image scaled twice in high-quality bicubic, plus the edge extension — probably the largest share at 1920 px |
+| **Hand over** | `VideoEncoder.WriteFrame`: a new MF memory buffer, the canvas copied **row by row through a managed array** (two copies per row) | Two full-frame copies |
+| **Encode** | `IMFSinkWriter` created with **no attributes**: Microsoft's **software** H.264 encoder (High profile, bitrate from `OutputEstimate.VideoBitrate`), the writer's own RGB32 → NV12 conversion in software | Software encode, the conversion included |
+| **Wait** | `WaitForEncoder` sleeps 1 ms at a time while more than three frames are queued (§ Export Memory) | Composing and encoding do not overlap much |
+
+- The decode, the compose and the encode never run at once: a multi-core machine does one stage at a
+  time.
+- The `fast` path of `Compositor` (bilinear, `HighSpeed`) exists — the preview's — but the export never
+  uses it.
+- 30 fps whatever the source: a 25 fps video gets 20 % more frames to compose and encode than it holds.
+- **Nothing measures the stages**: the memory probe (`GridExport.MemoryProbe`) logs memory, not time.
+  The first step of the work measures them, so the gains below are ranked on numbers, not guesses.
+
+---
+
+## Planned Work
+
+### 1. Measure (Debug log, then the summary)
+
+The memory probe also times each stage — decode, compose, hand over, encode wait — summed over the
+export, written to the Debug log `fusion-<stamp>.log` and to `GridExport.Result`. A reference export
+(one long video, Background + Borders, 1920 px) is measured before and after each step below.
+
+### 2. Gains That Keep the Same File (always on)
+
+| # | Gain | Output |
+|---|---|---|
+| A | **A pipeline of three threads** — decode ahead, compose, encode — joined by bounded queues (a few frames each, § Export Memory's budget kept), so the stages run at once | Identical |
+| B | **Decode into reused bitmaps**: a small pool of canvas-independent frame bitmaps instead of a new one per frame | Identical |
+| C | **One copy into the MF buffer**: `Buffer.MemoryCopy` per row (or one block when strides match), no managed array | Identical |
+| D | **The Background's intermediate image kept per frame**: the image scaled once into the cell-sized bitmap, then that bitmap drawn over the extended edges instead of scaling the source a second time — to verify pixel for pixel | Identical (verified) |
+| E | **Hardware-assisted decode** (`MF_SOURCE_READER_D3D_MANAGER` + DXVA) when available, the software path otherwise | Identical frames expected — verified on the reference export; kept out if not |
+
+### 3. Choices That Trade Quality for Speed (the user's)
+
+| Choice | Effect |
+|---|---|
+| **Encoder** — CPU (today) or GPU | The GPU H.264 encoder (`MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS`, the D3D manager, NV12 input) — much faster; quality at equal bitrate a little different |
+| **Speed / quality** — levels to define (Q2) | What a faster level gives up: the composition's `fast` path (bilinear), the encoder's quality-vs-speed (`CODECAPI_AVEncCommonQualityVsSpeed`), possibly the source's frame rate (Q5) |
+
+Where they are set: Q1.
+
+### 4. The Estimate
+
+The duration and the size the export will take with the choices made (Q4):
+
+- **Size**: `OutputEstimate` already gives the worst case for the MP4 (§ Output Readout); a choice
+  changing the bitrate changes it there.
+- **Duration**: none today. Measured, not guessed — how: Q4.
+- During the export, the **time left** is not shown today (the progress only): Q6.
+
+---
+
+## Test Impact
+
+| Behaviour to pin | Test file | Create / Update |
+|---|---|---|
+| The pipelined export gives the same frames as the sequential one (a short synthetic video, Background + Borders) | `tests/ImageGridFusion.Tests/Imaging/GridExportTests.cs` | Create |
+| The Background drawn from the reused intermediate image is pixel-identical to today's drawing (each extending fill) | `tests/ImageGridFusion.Tests/Composition/CompositorBackgroundTests.cs` | Create |
+| The encoder setting picks the GPU encoder when asked and available, the CPU one otherwise — and falls back to CPU when the GPU one fails to open | `tests/ImageGridFusion.Tests/Imaging/VideoEncoderTests.cs` | Create |
+| The duration estimate from measured throughput (Q4) | to define with Q4 | Create |
+| The settings round-trip (`AppSettings`) | `tests/ImageGridFusion.Tests/UI/AppSettingsTests.cs` | Create |
+
+---
+
+## Open Questions
+
+- [ ] Q1 — Where are the encoder and the speed / quality chosen: app settings of the ⚙ menu (like the
+  Video size), entries of the Copy ▾ / Save ▾ menus, or a small window opened before a long export?
+- [ ] Q2 — Which speed / quality levels, and what does each give up (composition bilinear, encoder
+  preset, frame rate)? Which is the default — today's quality?
+- [ ] Q3 — The encoder's default: CPU (today's file), GPU, or Auto (GPU when there is one)?
+- [ ] Q4 — How is the duration estimated: from the throughput measured on the previous exports (kept per
+  choice in the settings, nothing before the first), from a short trial render of a few frames when
+  asked, or both?
+- [ ] Q5 — Frame rate: keep a fixed 30 fps, or follow the source video's rate (a 25 fps source → 25 fps
+  file, fewer frames)? Always, or as part of a faster level?
+- [ ] Q6 — During the export, show the time left (and the elapsed time) next to the progress?
+- [ ] Q7 — Where is the estimate shown: the output readout (`PNG · ≈ 24.7 MB · …`) with a duration
+  added, its tooltip, the place of Q1, or several?
+
+---
+
+## Design Iterations
+
+Chronological log of design refinements, of the choices the implementation run
+took on its own — flagged `🧭 Implementation choices` — and of every adjustment
+requested afterwards — flagged `⚙️ Post-implementation`. One entry per request,
+in the order the requests were made.
+
+### Iteration 1 — 2026-11-20
+
+Initial design from the scoping answers (one video alone, MP4, every trade-off offered as a choice with
+an estimate, a straightforward subject) and a scout pass over `GridExport`, `VideoReader`,
+`VideoEncoder` and `Compositor`: the export is single-threaded and entirely in software — decode,
+high-quality GDI+ composition (the image scaled twice with an extending Background), two copies per
+frame, software H.264. Planned: measure first, then the gains keeping the same file (pipeline, reused
+bitmaps, one copy, the Background's intermediate image reused, hardware decode if identical), then the
+GPU encoder and a speed / quality setting as the user's choices, with a duration and size estimate.
+
+---
+
+## Implementation Log
+
+| Step | Iteration | Date | Notes |
+|---|---|---|---|
+| Code | | | |
+| Unit tests | | | |
+| README | | | |
+| SHORTCUTS | | | |
+| GLOSSARY | | | |
+
+---
+
+## Q&A Log
+
+| # | Question | Answer | Date |
+|---|---|---|---|
+| 1 | Which grid is slow in the typical case? | One video alone | 2026-11-20 |
+| 2 | Which output is concerned? | MP4 (Copy and Save) | 2026-11-20 |
+| 3 | What may be traded for speed? | Everything, each one a choice of the user's — GPU encoder, a speed / quality setting, and gains leaving the file unchanged — with an estimate of the final duration / size for the choice made | 2026-11-20 |
+| 4 | Simple, or tricky and long? | Simple — one scout pass | 2026-11-20 |
+
+---
+
+*Last updated: 2026-11-20*
