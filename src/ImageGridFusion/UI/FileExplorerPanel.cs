@@ -517,6 +517,8 @@ internal sealed partial class FileExplorerPanel : Panel
         this._byName.Click += (_, _) => this.ToggleCriterion(this._byName, this._byContent);
         this._byContent.Click += (_, _) => this.ToggleCriterion(this._byContent, this._byName);
         _breadcrumb.UpRequested += (_, _) => GoUp();
+        this._breadcrumb.BackRequested += (_, _) => this.GoBack();
+        this._breadcrumb.ForwardRequested += (_, _) => this.GoForward();
         _breadcrumb.SegmentClicked += (_, depth) => OpenFolderAtDepth(depth);
         _grid.HeartClicked += (_, row) => ToggleFavorite(row);
         _grid.RowActivated += (_, row) => Activate(row);
@@ -527,6 +529,7 @@ internal sealed partial class FileExplorerPanel : Panel
         this._urlZone.SignInRequested += (_, request) => this.XSignInRequested?.Invoke(this, request);
         _grid.MoreRequested += (_, _) => LoadMore();
         _grid.UpRequested += (_, _) => GoUp();
+        this._grid.BackRequested += (_, _) => this.GoBack();
         this._grid.RenameRequested += (_, row) => this.RenameGroup(row);
         _menu.Opening += (_, e) =>
         {
@@ -3575,7 +3578,7 @@ internal sealed partial class FileExplorerPanel : Panel
         FolderViewChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>↑, Backspace or Alt+↑: the parent folder, the folder just left selected.</summary>
+    /// <summary>↑ or Alt+↑: the parent folder, the folder just left selected.</summary>
     private void GoUp()
     {
         if (this._giphyView)
@@ -3687,7 +3690,16 @@ internal sealed partial class FileExplorerPanel : Panel
         // Every list goes through here: inside a secondary source, on its pastel; anywhere else, on white
         // (workfiles/20261110-secondary-source-subfolder-colors.md § Pastel Background).
         this._grid.BackColor = this.ViewSource?.Colors.Pastel ?? SystemColors.Window;
+
+        // Every list goes through here: the place it shows recorded in the history, the one it replaces left with its
+        // selection and scroll (workfiles/20261120-explorer-back-navigation.md § History).
+        if (!keepPlace)
+        {
+            this.KeepLeftPlace();
+        }
+
         _grid.SetRows(rows, hasMore, keepPlace);
+        this.PostPlace();
     }
 
     /// <summary>The tiles loaded, the Loading… slot aside.</summary>

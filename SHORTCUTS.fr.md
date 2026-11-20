@@ -159,7 +159,8 @@ Tant que ses tuiles ont le focus.
 | <kbd>PageUp</kbd> <kbd>PageDown</kbd> | Avancer d'une page |
 | <kbd>Home</kbd> <kbd>End</kbd> | Première / dernière tuile |
 | <kbd>Enter</kbd>, <kbd>Double-clic</kbd> | Ajouter le fichier à la grille — un résultat GIPHY téléchargé d'abord — ou ouvrir le dossier ou le groupe |
-| <kbd>Backspace</kbd>, <kbd>Alt</kbd>+<kbd>↑</kbd> | Aller au dossier parent ; dans une vue GIPHY, revenir aux tendances |
+| <kbd>Backspace</kbd> | Revenir à l'endroit montré avant, comme <kbd>Alt</kbd>+<kbd>←</kbd> |
+| <kbd>Alt</kbd>+<kbd>↑</kbd> | Aller au dossier parent ; dans une vue GIPHY, revenir aux tendances |
 | <kbd>F2</kbd> | Renommer le groupe sélectionné, dans la vue Personnes |
 | <kbd>Ctrl</kbd>+<kbd>C</kbd> | Copier le fichier sélectionné |
 | <kbd>Ctrl</kbd>+<kbd>Molette</kbd> | Tuiles plus grandes ou plus petites, 15 % par cran |
