@@ -70,9 +70,13 @@ image new in its cell takes its values as the new start and shows nothing.
 - The values per image are one record (working name `IndicatorValues`: zoom percent, export cell size,
   offset, blur area, crop area), computed from the **export's cells** (`CanvasSizer.Compute`, `Compositor.Cells`) and compared
   field by field — a pure function, testable (§ Test Impact).
-- The explicit `ShowZoomBadge` calls of the wheel, the slider and the fit modes go: the comparison covers
-  them. **Except** a bound reached — the wheel at the zoom's limit, the value unchanged — which keeps
-  showing the badge as today (« a bound reached shows too »).
+- The explicit `ShowZoomBadge` calls of the slider and the fit modes go: the comparison covers them. The
+  wheel's (`ZoomAt`) stays, for a bound reached — the value unchanged — and the Alt + wheel of the crop edit
+  view, where the comparison shows nothing.
+- The crop edges compare the kept part **as drawn**: moving, zooming or turning a cropped image shows them
+  too, not only a change of the crop's sides.
+- The zoom badge is held at full opacity while `InGesture`, like the readouts: a wheel burst holds it until
+  the burst ends, then 1 s.
 - `ShowRestored` keeps the **guides** only; its zoom badge and its bars come from the comparison, now for
   every image changed, no longer the first one only.
 
@@ -125,16 +129,37 @@ The four open questions answered (Q&A 5–8): a reshaped cell shows its zoom bad
 (the export cell size compared with the percentage); cells only, the layers untouched; an arrival or a
 deletion shows the other cells' indicators like any change; the guides unchanged. No open question left.
 
+### Iteration 3 — 2026-11-20 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a worktree on `feature/helper-indicators-on-change`.
+
+### Iteration 4 — 2026-11-20 — 🧭 Implementation choices
+
+No rule broken. Choices the frozen design left open:
+
+- **The wheel keeps its explicit badge** (`ZoomAt` → `ShowZoomBadge`): besides the bound reached, it is the only
+  way the Alt + wheel of the crop edit view shows its badge, the comparison skipping that cell.
+- **The crop edges compare the kept part as drawn**, as the design's table says: a move, a zoom or a turn of a
+  cropped image shows them, where the old restore flash showed them only for a change of the crop's sides and
+  never after a turn.
+- **The zoom badge is held while `InGesture`**, sharing the readouts' timer and hold: a wheel burst keeps it at
+  full opacity until the burst ends (`_wheelEnd`), then 1 s — before, 1 s after the last notch.
+- **One store, one timer** for the four indicators (`_indicators`, keyed by image and `HelperIndicator`;
+  `_indicatorTimer`); the badge's own timer and its single image are gone, a badge repaint invalidating its
+  whole cell.
+- **The undo flash keeps only the guides**, for the first image moved, as before for the guides.
+- **README**: the Auto buttons named among what shifts the position readout too.
+
 ---
 
 ## Implementation Log
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | | | |
-| Unit tests | | | |
-| README | | | |
-| RULES.md / GLOSSARY | | | |
+| Code | 4 | 2026-11-20 | `Composition/IndicatorValues`, `GridPreview.UpdateIndicators` and the per-image indicators |
+| Unit tests | 4 | 2026-11-20 | `IndicatorValuesTests`, 7 tests |
+| README | 4 | 2026-11-20 | Zoom percentage, position, undo paragraphs, EN + FR |
+| RULES.md / GLOSSARY | 4 | 2026-11-20 | RULES § Shown on Change, § Undo History, § Position Readout; Helper indicator and Position readout rows, EN + FR |
 
 ---
 
