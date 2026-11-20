@@ -56,9 +56,9 @@ What the code holds today (read in the exploration):
 ## The Gesture
 
 - **A click on a slider's value label** opens its field. The label shows an I-beam cursor while hovered,
-  and a tooltip says what the click does and the bounds (*open question 7*). What the click area is — the
-  whole caption (its name included: `Opacity` at the left above the slider, `100 %` at its right) or its
-  value only (`ValueBounds`) — is *open question 1*.
+  and a tooltip says what the click does and the bounds (*open question 7*). The click area is the **whole
+  caption** — its name included, `Opacity` at the left above the slider as much as `100 %` at its right —
+  the field still opening over the value (`ValueBounds`).
 - A **disabled** slider's label (Edges and Blend without an extending fill, Tolerance outside Plain, Speed
   while frozen, a Cutout amount without its treatment, the gradient Angle unless Linear…) opens nothing.
 - **From the keyboard**: *open question 5*.
@@ -89,14 +89,17 @@ What the code holds today (read in the exploration):
   (`50%`, `45°`, `×1.5`, `x1.5`, `1.5 s`, `1,5 s`) and spaces ignored.
 - **The field shows the number as the label does**, in the UI culture: `0,5` in French, `0.5` in English.
 - **Not a number** (empty, letters): refused — the value is put back, nothing applied.
-- **Out of the range shown**: *open question 2* (clamped or refused; the angles wrapped or not).
+- **Out of the range shown**: **clamped** to the bounds, as the Frames and Format fields do (`150` → `100 %`).
+- **The angles wrap round** — Rotate's angle, Hue, the fills' gradient Angle: `270°` → `−90°` (Rotate, Hue),
+  `400°` → `40°` (gradient); every other value is clamped.
 - **Finer than the slider's grain**: brought to the nearest value the slider holds — a tenth of a second,
   Speed's 0.25 — but the **zoom**, applied exactly (*open question 6* for the Cutout's edges).
 
 ## Applying
 
-- **Enter** or **focus loss** applies the value and closes the field; **Escape** closes it, the value put
-  back (*open question 3*).
+- **Enter** or **focus loss** (a click elsewhere) applies the value and closes the field, Enter giving the
+  focus back to the slider; **Escape** closes it, the value put back — unlike the Frames fields, which stay
+  focused after Enter.
 - Applied through **the slider's own route**: its value set from the typed one, so `ValueChanged` →
   `ChangeLook` turns the effect on and updates the preview, the label and the undo history exactly as a drag
   does (RULES.md § Options Toolbar: *acting on any option activates the effect*). The zoom goes through its
@@ -107,7 +110,8 @@ What the code holds today (read in the exploration):
 - While the field is focused, `MainForm.ProcessCmdKey` leaves its editing keys to it — Ctrl+Z, Ctrl+Y,
   Ctrl+V, Ctrl+C, Delete, Escape — as for the Frames fields (`IsEditingSliderValue` beside
   `IsEditingFrameField`); Space already skips a text box.
-- **↑ ↓ and the wheel in the field**: *open question 4*.
+- **↑ ↓ and the wheel in the field change nothing**: the field is for typing, the slider beside it steps —
+  unlike the Frames fields.
 
 ## The Sliders and Their Conversions
 
@@ -188,18 +192,16 @@ test is created or updated. The run checks by hand:
 
 ## Open Questions
 
-- [ ] 1. **The click area**: the whole caption — its name included, `Opacity` at the left above the slider as
-  much as `100 %` at its right, a larger target — or the value only (`ValueBounds`)? *Recommended: the whole
-  caption.*
-- [ ] 2. **Out of range**: clamped to the bounds (as the Frames and Format fields do), or refused (the value
+- [x] ~~1. **The click area**: the whole caption — its name included, `Opacity` at the left above the slider as
+  much as `100 %` at its right, a larger target — or the value only (`ValueBounds`)?~~ → The whole caption
+- [x] ~~2. **Out of range**: clamped to the bounds (as the Frames and Format fields do), or refused (the value
   put back)? And the **angles** (Rotate, Hue, gradient Angle): wrapped round (`270°` → `−90°`), or clamped
-  like the others? *Recommended: clamped; the angles wrapped.*
-- [ ] 3. **Applying and closing**: Enter and focus loss apply and close the field, Escape closes it and puts
-  the value back — or Enter applies and keeps the field open, as the Frames fields do? *Recommended: Enter
-  applies and closes, the focus back on the slider.*
-- [ ] 4. **↑ ↓ and the wheel in the field**: step the value by the slider's small step (Ctrl ×5), applied at
-  once as in the Frames fields, or nothing (the slider is right beside it)? *Recommended: nothing — the
-  slider does it already.*
+  like the others?~~ → Clamped; the angles wrapped round
+- [x] ~~3. **Applying and closing**: Enter and focus loss apply and close the field, Escape closes it and puts
+  the value back — or Enter applies and keeps the field open, as the Frames fields do?~~ → Enter applies and
+  closes, the focus back on the slider
+- [x] ~~4. **↑ ↓ and the wheel in the field**: step the value by the slider's small step (Ctrl ×5), applied at
+  once as in the Frames fields, or nothing (the slider is right beside it)?~~ → Nothing
 - [ ] 5. **From the keyboard**: a key on a focused slider opens its field — F2, Enter, both — or none?
   *Recommended: F2 and Enter.* The session *Raccourcis clavier des onglets d'effets*, in design, may claim keys
   on the options too: the answer is checked against it before the go.
@@ -242,6 +244,13 @@ Brought up to date with what was merged meanwhile, at the user's request, before
   as the label does, new texts go into both `.resx` files.
 - Open question 5 notes the parallel session on the effect tabs' keyboard shortcuts.
 
+### Iteration 3 — 2026-11-20
+
+Open questions 1 to 4 answered as recommended: the **whole caption** opens the field; a value out of range is
+**clamped**, the **angles wrapped** round; **Enter applies and closes** the field, the focus back on the slider,
+Escape puts the value back; **↑ ↓ and the wheel do nothing** in the field. § The Gesture, § Reading What Is
+Typed and § Applying updated.
+
 ---
 
 ## Implementation Log
@@ -265,10 +274,13 @@ Brought up to date with what was merged meanwhile, at the user's request, before
 | 2 | What shape is the field? | Edited in place | 2026-11-05 |
 | 3 | Which sliders? | Every one, cell effects, Global and text layers | 2026-11-05 |
 | 4 | Depth of the exploration? | Tricky: scout, then deepen | 2026-11-05 |
-| 5 | Open question 1 — the click area? | | |
-| 6 | Open question 2 — out of range, and the angles? | | |
-| 7 | Open question 3 — applying and closing? | | |
-| 8 | Open question 4 — ↑ ↓ and the wheel in the field? | | |
+| 5 | Open question 1 — the click area? | The whole caption | 2026-11-20 |
+| 6 | Open question 2 — out of range, and the angles? | Clamped; the angles wrapped round | 2026-11-20 |
+| 7 | Open question 3 — applying and closing? | Enter applies and closes | 2026-11-20 |
+| 8 | Open question 4 — ↑ ↓ and the wheel in the field? | Nothing | 2026-11-20 |
+| 9 | Open question 5 — a key to open the field from a focused slider? | | |
+| 10 | Open question 6 — the Cutout's Grow, Soften and Gaps: 2 decimals? | | |
+| 11 | Open question 7 — a tooltip on every value label? | | |
 
 ---
 
