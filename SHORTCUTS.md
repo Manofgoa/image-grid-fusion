@@ -52,6 +52,7 @@ In a text field, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kb
 | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> | Select the Grid background tab |
 | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> | Select the Cascade tab |
 | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> | Select the Layers tab |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> | Select the Surfaces tab |
 
 A shortcut selects its tab as a click outside its checkbox does: the effect is neither turned on nor off. It works
 in a text field too, and does nothing while its toolbar is disabled. Holding <kbd>Alt</kbd> underlines each tab's

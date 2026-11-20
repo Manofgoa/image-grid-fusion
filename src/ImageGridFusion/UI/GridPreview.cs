@@ -221,6 +221,7 @@ internal sealed partial class GridPreview : Control
         };
         _player.FrameShown += (_, image) => RedrawCell(image);
         this._player.PlaybackChanged += (_, _) => this.OnPlaybackChanged();
+        this._player.SurfaceReached += (_, index) => this.SurfaceReached?.Invoke(this, index);
         _wheelEnd.Tick += (_, _) => EndLive();
         this._pagesFit.Tick += (_, _) => this.OnPagesFitTick();
         this._restoredTimer.Tick += (_, _) => this.OnRestoredTick();
@@ -269,6 +270,9 @@ internal sealed partial class GridPreview : Control
 
     // The part of the timeline played and exported; null for the whole loop.
     private VideoRange? _playbackRange;
+
+    // The surface cascade the preview plays; null while the Surfaces effect is off (workfiles/20261106-surface-cascade.md).
+    private SurfacePlan? _surfaces;
 
     /// <summary>The soundtrack mixed over the videos while the grid holds an image; <c>null</c> when it is off.</summary>
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -512,6 +516,24 @@ internal sealed partial class GridPreview : Control
     }
 
     /// <summary>
+    /// The Cascade of another surface made the active one (workfiles/20261106-surface-cascade.md): put in place without
+    /// starting the grid over — the window places the clock itself.
+    /// </summary>
+    public void UseCascade(VideoCascade? cascade)
+    {
+        this.EndLayerEdit();
+        if (cascade == this._cascade)
+        {
+            return;
+        }
+
+        this._cascade = cascade;
+        this._player.SetCascade(cascade);
+        this._progressTimer.Start();
+        this.ContentVersion++;
+    }
+
+    /// <summary>
     /// Lets go of an image that left the grid — deleted, replaced, cleared: disposes it by default; the
     /// window hands it to the undo history instead, which keeps it while a step holds it.
     /// </summary>
@@ -601,7 +623,7 @@ internal sealed partial class GridPreview : Control
     {
         if (this.SelectedLayer is { } layer)
         {
-            var frame = layer.FrameAt(this._player.GridTime);
+            var frame = layer.FrameAt(this._player.MotionTime(layer.Image));
             var box = layer.Place.BoxSize(frame.Size, CanvasSizer.Smallest(this.CanvasRatio));
             return CellCopy.Render(frame, box, layer.Place.Angle) is { } bitmap ? (bitmap, layer.Image) : null;
         }
@@ -623,7 +645,7 @@ internal sealed partial class GridPreview : Control
         var canvas = CanvasSizer.Compute(this._images.Select(i => i.Sizing).ToList(), layout, this.CanvasRatio, this._borders);
         var cells = Compositor.Cells(layout, canvas, this._borders);
         var image = this._images[cell];
-        var frame = new Frame(image.DrawnBitmap, image.BandColor, image.DrawnLook, this._player.GridTime, image.Sharpening, image.Sharpens);
+        var frame = new Frame(image.DrawnBitmap, image.BandColor, image.DrawnLook, this._player.MotionTime(null), image.Sharpening, image.Sharpens);
         return CellCopy.Render(frame, cells[cell].Size) is { } bitmap ? (bitmap, image) : null;
     }
 
@@ -890,10 +912,14 @@ internal sealed partial class GridPreview : Control
     /// on, a frames change replaying its own image. Nothing is released: the history holds the images
     /// left out.
     /// </summary>
-    public void Restore(IReadOnlyList<CellState> cells, GridLayout? layout, OutputFormat format, CustomFormat? custom, int selected)
+    /// <remarks>
+    /// Another surface made the active one (<paramref name="restart"/> <c>false</c>) does not start the grid over: the
+    /// window places the clock itself (workfiles/20261106-surface-cascade.md § Activation and Preview).
+    /// </remarks>
+    public void Restore(IReadOnlyList<CellState> cells, GridLayout? layout, OutputFormat format, CustomFormat? custom, int selected, bool restart = true)
     {
         this.EndLayerEdit();
-        bool startOver = cells.Count != this._images.Count || cells.Any(c => !this._images.Contains(c.Image));
+        bool startOver = restart && (cells.Count != this._images.Count || cells.Any(c => !this._images.Contains(c.Image)));
         bool layoutChanged = layout is null ? this._layout is not null : !layout.SameAs(this._layout);
         List<SourceImage> replayed = startOver ? [] : cells.Where(c => c.Look.Frames != c.Image.Look.Frames).Select(c => c.Image).ToList();
 
@@ -1172,7 +1198,7 @@ internal sealed partial class GridPreview : Control
             using (var cacheGraphics = Graphics.FromImage(_cache))
             {
                 // Fast while the eyedropper previews a color or the canvas's edges are dragged, drawn in full once it ends.
-                Compositor.Draw(cacheGraphics, _images, _layout, canvas.Size, _borders, this._player.GridTime, this._seams, fast: this._eyedropper is not null || this._edgeDrag is not null, this.ShownLayers, this._gridBackground);
+                Compositor.Draw(cacheGraphics, _images, _layout, canvas.Size, _borders, this._player.MotionTime(null), this._seams, fast: this._eyedropper is not null || this._edgeDrag is not null, this.ShownLayers, this._gridBackground);
             }
 
             this._gridColors = _layout is null ? (null, null) : this.GridColorsOf(Compositor.Cells(_layout, canvas.Size, _borders));
@@ -1777,6 +1803,34 @@ internal sealed partial class GridPreview : Control
         }
     }
 
+    /// <summary>
+    /// The surface cascade the preview plays (workfiles/20261106-surface-cascade.md § Activation and Preview): the
+    /// active surface looping alone, or the sequence; <c>null</c> while the Surfaces effect is off.
+    /// </summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public SurfacePlan? Surfaces
+    {
+        get => this._surfaces;
+        set
+        {
+            this._surfaces = value;
+            this._player.SetSurfaces(value);
+            this.ContentVersion++;
+        }
+    }
+
+    /// <summary>The surfaces one after the other as the preview plays them — the active one's length as it stands —, <c>null</c> without surfaces.</summary>
+    public SurfaceSchedule? SurfaceSchedule => this._player.Schedule;
+
+    /// <summary>Whether the sequence plays, the active surface following the clock.</summary>
+    public bool PlaysSequence => this._player.PlaysSequence;
+
+    /// <summary>Raised while the sequence plays, once the grid's time stands in another surface than the active one.</summary>
+    public event EventHandler<int>? SurfaceReached;
+
+    /// <summary>The grid's time, on the preview's one clock.</summary>
+    public TimeSpan PlaybackTime => this._player.GridTime;
+
     /// <summary>Stands the grid still — a Copy, an export, a drag of the timeline — until <see cref="ReleasePlayback"/>.</summary>
     public void HoldPlayback() => this._player.Hold();
 
@@ -2087,7 +2141,7 @@ internal sealed partial class GridPreview : Control
             return;
         }
 
-        _player.Sync(_images, this.PlayedBesideCells);
+        _player.Sync(_images, this.PlayedBesideCells, this.SharedLayerImages);
         UpdateDisplaySizes();
         _progressTimer.Start();
     }
@@ -2169,7 +2223,7 @@ internal sealed partial class GridPreview : Control
     }
 
     /// <summary>What the cell of <paramref name="image"/> shows now: its frame, its motion at the grid's time.</summary>
-    private Frame FrameOf(SourceImage image) => new(image.ShownBitmap, image.BandColor, image.DrawnLook, this._player.GridTime, image.Sharpening);
+    private Frame FrameOf(SourceImage image) => new(image.ShownBitmap, image.BandColor, image.DrawnLook, this._player.MotionTime(null), image.Sharpening);
 
     /// <summary>Draws the new frame of an image into the cached preview, and repaints only its cell.</summary>
     private void RedrawCell(SourceImage image)
@@ -2407,7 +2461,7 @@ internal sealed partial class GridPreview : Control
         {
             if (this.SelectedLayer is { } layer && this.SelectedLayerCell is { } box)
             {
-                return Compositor.AutomaticBackground(layer.FrameAt(this._player.GridTime), box);
+                return Compositor.AutomaticBackground(layer.FrameAt(this._player.MotionTime(layer.Image)), box);
             }
 
             var cells = CellBounds();
@@ -2836,7 +2890,7 @@ internal sealed partial class GridPreview : Control
     /// </summary>
     private void OnProgressTick()
     {
-        var now = this._player.GridTime;
+        var now = this._player.MotionTime(null);
         if (now < this._motionDrawn || now - this._motionDrawn >= MotionInterval)
         {
             this._motionDrawn = now;

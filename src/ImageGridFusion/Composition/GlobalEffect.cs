@@ -14,4 +14,7 @@ public enum GlobalEffect
     GridBackground,
     Cascade,
     Layers,
+
+    /// <summary>The surface cascade: the surfaces played one after the other (workfiles/20261106-surface-cascade.md).</summary>
+    Surfaces,
 }

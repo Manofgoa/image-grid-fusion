@@ -575,7 +575,9 @@ The engines and your tags file (vision-tags.txt) stay.</value></data>
   <data name="MainGlobalSeams" xml:space="preserve"><value>Seams</value></data>
   <data name="MainGlobalSeamsKey" xml:space="preserve"><value>E</value></data>
   <data name="MainGlobalSoundtrack" xml:space="preserve"><value>Soundtrack</value></data>
+  <data name="MainGlobalSurfaces" xml:space="preserve"><value>Surfaces</value></data>
   <data name="MainGlobalSoundtrackKey" xml:space="preserve"><value>S</value></data>
+  <data name="MainGlobalSurfacesKey" xml:space="preserve"><value>U</value></data>
   <data name="MainGroupTipAi" xml:space="preserve"><value>Images and videos an AI made: OIG1 (10), grok_video_…, ChatGPT Image …, High_Performance_…</value></data>
   <data name="MainGroupTipCamera" xml:space="preserve"><value>Files named by a camera or a phone: IMG_20220321_132643, PXL_…, DSC_0042</value></data>
   <data name="MainGroupTipDateStamps" xml:space="preserve"><value>A date and a time, digits only: 20230809_212344</value></data>
@@ -631,6 +633,8 @@ Restart the app now?</value></data>
   <data name="MainLastVideoGridChanged" xml:space="preserve"><value>the grid has changed since</value></data>
   <data name="MainLayerCountMany" xml:space="preserve"><value>{0} layers</value></data>
   <data name="MainLayerCountOne" xml:space="preserve"><value>1 layer</value></data>
+  <data name="MainLayerOnEverySurface" xml:space="preserve"><value>On every surface</value></data>
+  <data name="MainLayerOnEverySurfaceTip" xml:space="preserve"><value>Shows the selected layer on every surface of the Surfaces effect: one layer, an edit changing it everywhere, its content playing on across them</value></data>
   <data name="MainLengthCascade" xml:space="preserve"><value>MP4 video of {0}: the cascade, {1} one after the other{2}</value></data>
   <data name="MainLengthCascadePause" xml:space="preserve"><value>, {0} of pause after each</value></data>
   <data name="MainLengthCellName" xml:space="preserve"><value>cell {0}</value></data>
@@ -647,6 +651,8 @@ Restart the app now?</value></data>
   <data name="MainLengthSoundtrackCut" xml:space="preserve"><value>Soundtrack {0} — {1}, cut at {2}</value></data>
   <data name="MainLengthSoundtrackOnce" xml:space="preserve"><value>Soundtrack {0} — {1}, plays once, then silence</value></data>
   <data name="MainLengthSoundtrackPlays" xml:space="preserve"><value>Soundtrack {0} — {1}, plays {2}</value></data>
+  <data name="MainLengthSurfaceLine" xml:space="preserve"><value>Surface {0}: {1}</value></data>
+  <data name="MainLengthSurfaces" xml:space="preserve"><value>MP4 video of {0}: {1} surfaces one after the other</value></data>
   <data name="MainLengthTurn" xml:space="preserve"><value>{0} — turn of {1}, from {2}</value></data>
   <data name="MainLineAlign" xml:space="preserve"><value>Align</value></data>
   <data name="MainLineColor" xml:space="preserve"><value>Color</value></data>
@@ -794,6 +800,24 @@ Restart the app now?</value></data>
   <data name="MainSettingsXSignedIn" xml:space="preserve"><value>Signed in to X</value></data>
   <data name="MainSettingsXSignOut" xml:space="preserve"><value>Sign out</value></data>
   <data name="MainSettingsXSignOutTip" xml:space="preserve"><value>Deletes the X session the app keeps</value></data>
+  <data name="MainStatusSurface" xml:space="preserve"><value>Surface {0} of {1}</value></data>
+  <data name="MainSurfaceAdd" xml:space="preserve"><value>Add</value></data>
+  <data name="MainSurfaceAddTip" xml:space="preserve"><value>Adds an empty surface after the active one, and makes it the surface edited</value></data>
+  <data name="MainSurfaceAuto" xml:space="preserve"><value>Auto duration</value></data>
+  <data name="MainSurfaceAutoTip" xml:space="preserve"><value>The active surface lasts its longest content — its whole cascade while its Cascade is on —, 3 s for a surface of stills</value></data>
+  <data name="MainSurfaceAutoValue" xml:space="preserve"><value>Auto: {0}</value></data>
+  <data name="MainSurfaceButton" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="MainSurfaceButtonTip" xml:space="preserve"><value>Surface {0}, lasting {1}: a click makes it the surface edited</value></data>
+  <data name="MainSurfaceCountMany" xml:space="preserve"><value>{0} surfaces</value></data>
+  <data name="MainSurfaceDelete" xml:space="preserve"><value>Delete</value></data>
+  <data name="MainSurfaceDeleteTip" xml:space="preserve"><value>Removes the active surface and everything it holds; the one before it becomes the surface edited</value></data>
+  <data name="MainSurfaceDuplicate" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="MainSurfaceDuplicateTip" xml:space="preserve"><value>Adds a copy of the active surface after it — its cells, its layers and their effects —, and makes it the surface edited</value></data>
+  <data name="MainSurfaceDurationTip" xml:space="preserve"><value>How long the active surface plays before the next one, once Auto duration is unchecked</value></data>
+  <data name="MainSurfaceMoveEarlier" xml:space="preserve"><value>Move earlier</value></data>
+  <data name="MainSurfaceMoveEarlierTip" xml:space="preserve"><value>Plays the active surface one place earlier in the sequence</value></data>
+  <data name="MainSurfaceMoveLater" xml:space="preserve"><value>Move later</value></data>
+  <data name="MainSurfaceMoveLaterTip" xml:space="preserve"><value>Plays the active surface one place later in the sequence</value></data>
   <data name="MainStatusNotSavedFrenchSearch" xml:space="preserve"><value>French search not remembered: {0}</value></data>
   <data name="MainXSignInTitle" xml:space="preserve"><value>Sign in to X</value></data>
   <data name="MainXSignOutTitle" xml:space="preserve"><value>X account</value></data>
@@ -1303,6 +1327,7 @@ Its index — the files listed, the texts read, the faces and the visual analysi
   <data name="UiHistRange" xml:space="preserve"><value>Video range</value></data>
   <data name="UiHistSeparators" xml:space="preserve"><value>separators</value></data>
   <data name="UiHistSeveral" xml:space="preserve"><value>several changes</value></data>
+  <data name="UiHistSurfaces" xml:space="preserve"><value>Surfaces</value></data>
   <data name="UiLayoutAutoColumnNone" xml:space="preserve"><value>↕ Auto (no stacked cells in this layout)</value></data>
   <data name="UiLayoutAutoColumnTip" xml:space="preserve"><value>↕ Auto — resize the stacked cells so their images, shown whole, get the same width</value></data>
   <data name="UiLayoutAutoRowNone" xml:space="preserve"><value>↔ Auto (no cells side by side in this layout)</value></data>

@@ -87,7 +87,12 @@ Agreed (Q&A 2, Q&A 3):
   they are. **On**: the surfaces play one after the other, in their order.
 - **The preview loops the active surface alone** while editing (Q&A 6). The transport's **timeline shows the whole
   sequence** while the Surfaces effect is on; **Play** or a click on the timeline plays the sequence, the surface
-  shown following the clock. How the preview goes back to the active surface alone is part of the UI proposal.
+  shown — and edited — following the clock: the player raises `SurfaceReached`, the window makes that surface the
+  active one, the clock going on. Pressing Play from a pause, a click or a drag on the timeline, or a range handle
+  dragged enters the sequence; a click on a surface's button, Add, Duplicate, Delete, a move, the checkbox, or an
+  image arriving or leaving gives back the active surface alone.
+- **The Fade** stays on the video's start and end while the active surface loops alone: the preview fades where the
+  sequence — its range — begins and ends, not at the span's edges.
 - **A plain cut** from one surface to the next (Q&A 8); no crossfade in this workfile — the backlog's *Cascade
   transitions* row keeps it.
 
@@ -133,9 +138,10 @@ delivered (merge `471ce6e`). This workfile builds on it:
   (`MixedSound.At`), windowed on that surface's spans — several spans when the range runs past the sequence's end.
 - **The soundtrack** already stands on the grid's clock (`Soundtrack.FileTimeAt`): it plays across the surfaces
   unchanged, as agreed. **The Fade** covers the range — the video's start and end — as agreed (Q&A 13).
-- **The timeline** (`UI/PlaybackTimeline`) spans the sequence (or `VideoRange.Extent` past it). Its ticks and the
-  range handles' snapping — the Cascade's ticks today — and what it shows while the preview loops the active surface
-  alone (Q&A 6) are open (§ Open Questions).
+- **The timeline** (`UI/PlaybackTimeline`) spans the sequence (or `VideoRange.Extent` past it): a tick where each
+  surface begins, lap after lap (`SurfaceSchedule.Boundaries`), and the active surface's cascade turns inside its span
+  (`MainForm.SurfaceMarks`) — the range handles snap onto them as onto the Cascade's ticks. While the active surface
+  loops alone, the playhead loops inside its span; the span itself is not drawn apart.
 - **Two *Auto***: the range's **Auto** button (the whole loop back) and a surface duration's **Auto** (its grid
   length) are different settings in different places; the UI labels must not let them be confused.
 
@@ -143,14 +149,19 @@ delivered (merge `471ce6e`). This workfile builds on it:
 
 ## Export
 
-- **One canvas** for every surface: the native size is the **largest** of the surfaces' (`CanvasSizer.Compute`
-  per surface, the max of the long side, the cap and `EvenSize` applied once); the Custom format's exact pixels
-  stay global.
-- `GridExport.Job` captures **one snapshot per surface** (items, layout, borders, seams, cascade schedule,
-  background, layers) plus the shared items (format, soundtrack, fade, caps, encoder); a frame at time *t* is drawn
-  from the surface the schedule gives, by the same `Compositor.Draw`.
-- The mix's voices of a surface are **windowed** on its span: heard from its start to its end only, their
-  `TurnAt` / `Cycle` relative to the surface's start; the soundtrack voice unchanged.
+- **One canvas** for every surface: the **largest** of the surfaces' native sizes (`GridExport.SequenceCanvas`: each
+  surface's `CanvasSizer.For` from the pages its contents show, the Video size cap applied by each, the largest kept,
+  `EvenSize` once); the Custom format's exact pixels stay global.
+- `GridExport.Sequence` holds **one `Job` per surface** — captured by `MainForm.CaptureSequence`, each image taking
+  that surface's look while it is captured, the live looks put back after — the multi-surface layers as a job of
+  layers only, and the shared items (soundtrack, fade, range, caps). `GridExport.RenderSequence` draws a frame at
+  time *t* from the surface the schedule gives, by the same `Compositor.Draw`, a surface's readers opened when its
+  span begins and closed when it ends; the multi-surface layers over the surfaces whose Layers are on.
+- The mix's voices of a surface are **windowed** on its span (`MixedSound.WindowStart`, `WindowLength`,
+  `WindowPeriod`, `VideoEncoder.Voice.PlaceAt`): heard from its start to its end only, from their starting point at
+  each span, their `TurnAt` / `Cycle` relative to the surface's start; the soundtrack voice unchanged.
+- **The cut-outs and the enlargements** are waited for on the active surface only, as before: an image of another
+  surface whose cut-out is not ready is drawn uncut.
 - A PNG (Copy / Save, a *PNG max size* entry) gives the **active surface**, with the multi-surface layers; the Cell
   copy copies the selected cell or layer of the active surface (Q&A 14).
 - **Video range** ([20261106-video-range.md](20261106-video-range.md)) was implemented **first** (Q&A 16) and is
@@ -160,10 +171,18 @@ delivered (merge `471ce6e`). This workfile builds on it:
 
 ## Composed State and Undo
 
-- `GridState` gains the **list of surfaces** — each a `Surface` record (cells, layout, borders, seams?, layers,
-  grid background, duration) — and keeps the shared items (format, custom, soundtrack, fade, cascade, people).
-  `GlobalState` is split accordingly (the scout's seam). `GridPreview`'s `EditState` is a precedent for swapping
-  a surface's content in and out of the preview.
+- **The active surface is the live grid**: `GridState` keeps its cells, layout and `GlobalState` as before — the
+  active surface's Borders, Seams, cell Cascade, layers and Grid background among the global effects —, and gains a
+  `SurfaceDeck`: every other surface as a `SurfaceState` (its slot `null` for the active one), which one is active, the
+  effect's on / off and the active surface's duration. `GlobalState` is **not split**. `GridState.Equals` compares the
+  shared items, then every surface in its order whichever is active (`AllSurfaces`), then the multi-surface layers
+  (`SharedLayers`); `Images` holds every surface's images.
+- **Switching** (`MainForm.SwitchSurface`) puts the active surface aside as a `SurfaceState` and puts the target in
+  the live grid (`ApplySurface`: `GridPreview.Restore` without starting over, `UseCascade`, the layers joined with the
+  multi-surface ones). Nothing is let go: an image leaving the live grid goes through `MainForm.ReleaseLeavingImage`,
+  which keeps it while a surface — or the live grid — still holds it.
+- **Duplicate** shares the active surface's images — each surface keeping its own looks, put on the images when it
+  becomes the active one — rather than loading them again.
 - Adding, removing, reordering surfaces and changing a duration are **steps** of the undo history
   (RULES.md § Undo History). Switching the active surface is not — like the selection — but a restore touching
   another surface switches to it.
@@ -177,8 +196,18 @@ delivered (merge `471ce6e`). This workfile builds on it:
 
 ## UI
 
-To be proposed visually (mockups, then a choice): where the surfaces are listed and switched, added, removed,
-reordered; where a surface's duration is set; where the multi-surface flag of a layer is set.
+Layout **A** (Q&A 18): everything in the **Surfaces** tab of the Global toolbar, as the layer list lives in the
+Layers tab — no new zone in the window.
+
+- **The surface strip**: one toggle button per surface, its number and its duration (`1 · 6.0 s`), the active one
+  pressed; a click makes it the active surface, the status line saying `Surface 2 of 3`. Then the icon buttons
+  **Add** (➕), **Duplicate** (📋), **Delete** (🗑️), **Move earlier** (◀️), **Move later** (▶️).
+- **The active surface's duration**: an **Auto duration** checkbox and a slider of fixed seconds, 0.5 to 60 s by
+  tenths; its caption the Auto value it gives (`Auto: 6.0 s`), or the fixed one.
+- **The tab's icon** is 🗂️. A new empty surface takes the Borders' initial settings, off.
+- **Multi-surface**: a checkbox of the Layers options, *On every surface*, for the selected layer.
+- **Acting on any option activates the effect** — Add, Duplicate, Delete, a move, the duration —; a click on a
+  surface's button only switches the active surface, as a selection.
 
 ---
 
@@ -188,10 +217,10 @@ reordered; where a surface's duration is set; where the multi-surface flag of a 
 |---|---|---|
 | Grid time → (surface index, time inside it), total = sum of durations, wrap at the total | `tests/ImageGridFusion.Tests/Composition/SurfaceScheduleTests.cs` | Create |
 | Auto duration = the surface's grid length (cell cascade included, soundtrack excluded); stills-only fallback; fixed duration kept | `tests/ImageGridFusion.Tests/Composition/SurfaceScheduleTests.cs` | Create |
-| Video length with surfaces = sum of durations; one surface = today's rule | `tests/ImageGridFusion.Tests/Composition/AnimationLengthTests.cs` | Create |
-| Export canvas = the largest surface's native size, cap applied once | `tests/ImageGridFusion.Tests/Composition/CanvasSizerSurfacesTests.cs` | Create |
-| A surface's sound voice is heard within its span only; the soundtrack across all | `tests/ImageGridFusion.Tests/Imaging/MixedSoundSurfaceTests.cs` | Create |
-| `GridState` equality and `Images` cover every surface (the history keeps every surface's images alive) | `tests/ImageGridFusion.Tests/UI/GridStateSurfacesTests.cs` | Create |
+| Video length with surfaces = sum of durations, or the range's | `tests/ImageGridFusion.Tests/Composition/SurfaceScheduleTests.cs` (`VideoLengthIsTheSequenceOrItsRange`) | Created — folded into the schedule's tests |
+| Export canvas = the largest surface's native size, cap applied once | — | **Not created**: it needs rendered pages through `GridExport`'s private sizing; see Iteration 7 |
+| A surface's sound voice is heard within its span only; the soundtrack across all | — | **Not created**: the voice reads a media file through Media Foundation; see Iteration 7 |
+| `GridState` equality and `Images` cover every surface; a duration or the effect is a step, a switch is not; the multi-surface layers carried apart | `tests/ImageGridFusion.Tests/UI/GridStateSurfacesTests.cs` | Created |
 
 ---
 
@@ -201,8 +230,10 @@ reordered; where a surface's duration is set; where the multi-surface flag of a 
   the Global toolbar, with its checkbox (Q&A 5)
 - [x] ~~**Preview**: the whole sequence, or the active surface looping alone?~~ → The active surface loops alone; the
   sequence is played from the timeline (Q&A 6)
-- [ ] **Surfaces UI**: where are they listed, switched, added, removed, reordered? (mockups to come)
-- [ ] **Duration UI**: where is a surface's Auto / fixed duration set?
+- [x] ~~**Surfaces UI**: where are they listed, switched, added, removed, reordered?~~ → Layout A, the Surfaces tab
+  (Q&A 18)
+- [x] ~~**Duration UI**: where is a surface's Auto / fixed duration set?~~ → In the Surfaces tab, for the active
+  surface (Q&A 18)
 - [x] ~~**Stills-only surface in Auto**: which default duration?~~ → 3 s (Q&A 9)
 - [x] ~~**Multi-surface layer**: every surface or chosen ones? Shared or copies?~~ → Every surface, one shared layer
   (Q&A 7)
@@ -219,12 +250,12 @@ reordered; where a surface's duration is set; where the multi-surface flag of a 
   *Clear all* one empty surface (Q&A 15)
 - [x] ~~**Video range**: which workfile first?~~ → Video range first (Q&A 16) — delivered, see § With the Video
   Range
-- [ ] **Timeline while the active surface loops alone**: does it show the whole sequence, the active surface's span
-  highlighted and the playhead moving inside it, or the active surface alone?
-- [ ] **A seek into another surface**: does a click on the timeline in another surface's span make it the active
-  surface (the one edited), or only show it while the sequence plays?
-- [ ] **Surface ticks**: does the timeline draw a tick at every surface boundary, the range handles snapping onto
-  them like onto the Cascade's ticks?
+- [x] ~~**Timeline while the active surface loops alone**~~ → The whole sequence, the playhead looping inside the
+  active surface's span *(decided by the run, the user away — see Iteration 6)*
+- [x] ~~**A seek into another surface**~~ → Makes it the active surface: what is shown is what is edited *(decided
+  by the run, see Iteration 6)*
+- [x] ~~**Surface ticks**~~ → A tick at every surface boundary, among the Cascade's; the range handles snap onto
+  them as onto the Cascade's *(decided by the run, see Iteration 6)*
 
 ---
 
@@ -270,18 +301,73 @@ sequence's length; the export's surfaces and voices seeded at the range's start 
 and the Fade already right. Three new open questions on the timeline: what it shows while the active surface loops
 alone, whether a seek changes the active surface, and the surface ticks.
 
+### Iteration 6 — 2026-11-15 — ✅ Implemented
+
+The user's go (2026-11-15): rebase on `main`, layout **A**, implement to the end without their opinion — Fable as a
+subagent if needed —, coded and built but **not launched**: the app is launched when the user says they are ready.
+Scope taken: code, unit tests and documentation. Run in a worktree, `feature/surface-cascade`, from `main` at
+`97f3c19` (the workfile commits included). The three timeline questions left open (Q&A 19–21) take their
+recommended options.
+
+### Iteration 7 — 2026-11-15 — 🧭 Implementation choices
+
+What the run decided on its own, the user away (the domain sections above describe the result):
+
+- **Not launched** — the user's instruction ("codé et buildé mais pas lancé"), against `../CLAUDE.md` § Launch After
+  Delivery, which the user's explicit words override: the app is launched when the user says they are ready.
+- **The three timeline questions** (Q&A 19–21) took their recommended options: the timeline shows the whole sequence,
+  a seek into another surface makes it the active one, a tick at every surface boundary with the range handles
+  snapping onto it. **Divergence**: the active surface's span is not drawn apart on the timeline — the playhead loops
+  inside it, the ticks bound it —: `PlaybackTimeline` has no such drawing, and adding one was left out of the run.
+- **`GlobalState` not split**, against § Composed State and Undo's first plan: the active surface keeps living in the
+  flat `GlobalState` and the live fields, the other surfaces in a `SurfaceDeck` beside it — every existing route
+  (Resets, restores, toggles) keeps working on the active surface unchanged.
+- **Leaving the sequence**: a click on a surface's button, Add, Duplicate, Delete, a move, the checkbox, or an image
+  arriving or leaving — not any edit: a zoom or an effect changed while the sequence plays edits the surface shown.
+- **Duplicate shares the images** of the active surface (each surface its own looks), rather than loading copies.
+- **The multi-surface layers** are drawn over each surface's own layers, where that surface's Layers are on: an own
+  layer raised above a multi-surface one keeps that order on its surface until another surface is made the active one.
+- **With one surface and the effect on**, the export is a video of that surface's duration — 3 s for stills.
+- **The cut-outs and enlargements** are waited for on the active surface only.
+- **Test Impact**: the canvas and the windowed voice tests were not written — they need `GridExport`'s private sizing
+  with rendered pages, and a media file through Media Foundation —; the video-length test is in the schedule's tests.
+- **Names**: *Move earlier* / *Move later* rather than *Move left* / *Move right* (the order of a sequence); the undo
+  history names a surfaces change *Surfaces*; icons 🗂️ ➕ 📋 🗑️ ◀️ ▶️.
+- **Review**: a Fable 5.1 subagent read the diff cold for defects; what it found is in Iteration 8.
+
+### Iteration 8 — 2026-11-15 — 🧭 Implementation choices — review fixes
+
+The cold review (Fable 5.1) found six defects; five fixed in the run, the rest kept as known limits:
+
+- **Fixed** — the sequence never switches the surface under a gesture, a button held, a color dialog or an edit view
+  (`MainForm.FollowSurface`): the player's next tick asks again.
+- **Fixed** — a waiting surface keeps the grid length read when it was put aside, with its own looks
+  (`SurfaceState` `gridLength`, `MainForm.ActiveGridLength`): a duplicated surface's shared images showing the other
+  surface's trim or speed no longer change its span, in the preview nor in the export.
+- **Fixed** — the multi-surface layers' Animations motions are drawn on the grid's clock in the preview too
+  (`AnimationPlayer.MotionTime(layer.Image)`), as in the export — the cached grid drawn by `Compositor.Draw` aside,
+  which takes one time for all.
+- **Fixed** — a layer checked *On every surface* leaves the waiting surfaces' own layers holding the same content (a
+  duplicated surface's): one layer, never two.
+- **Fixed** — on the same surface, an own layer and a multi-surface one swapped is a step (`GridState.Equals` compares
+  the layers' whole order while the active surface is the same).
+- **Known limit** — the cut-outs and enlargements of a surface other than the active one are not waited for: a
+  duplicated surface whose shared image has another Cutout or Upscale setting may be exported uncut.
+- **Known limit** — in the Free format, the ratio is computed from the active surface (`OutputFormats.FreeRatio`):
+  the exported canvas follows whichever surface is active at export.
+
 ---
 
 ## Implementation Log
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | | | |
-| Unit tests | | | |
-| README | | | |
-| GLOSSARY | | | Surface, Active surface, Surface cascade, Surface duration, Multi-surface layer — EN + FR |
-| RULES.md | | | A § Surfaces section |
-| SHORTCUTS | | | If surfaces get shortcuts |
+| Code | 6, 8 | 2026-11-15 | Model, preview, export, Surfaces tab — four commits on `feature/surface-cascade`; the review's fixes |
+| Unit tests | 6, 8 | 2026-11-15 | `SurfaceScheduleTests` (11), `GridStateSurfacesTests` (8): 19 green; two rows of Test Impact not written (Iteration 7) |
+| README | 6 | 2026-11-15 | § Surfaces and the Global tabs list, EN + FR |
+| GLOSSARY | 6 | 2026-11-15 | Surface, Surfaces, Active surface, Surface duration, Multi-surface layer; the Global effect row — EN + FR |
+| RULES.md | 6 | 2026-11-15 | § Video Length › Surface Cascade |
+| SHORTCUTS | 6 | 2026-11-15 | Not applicable: the surfaces get no shortcut |
 
 ---
 
@@ -306,11 +392,11 @@ alone, whether a seek changes the active surface, and the surface ticks.
 | 15 | Global Reset and Clear all: every surface removed but one? | Both leave one surface | 2026-11-06 |
 | 16 | Video range workfile: which one is implemented first? | Video range first | 2026-11-06 |
 | 17 | Surfaces UI: where are the surfaces listed, switched, added, removed, reordered, and their duration set? (mockups) | Not answered — the user asked to refresh the analysis after the video range's delivery first; asked again | 2026-11-06 |
-| 18 | Surfaces UI (asked again, mockups A–D) | | 2026-11-06 |
-| 19 | Timeline while the active surface loops alone | | 2026-11-06 |
-| 20 | A seek into another surface: makes it active, or only shows it? | | 2026-11-06 |
-| 21 | Surface ticks and range snapping on the timeline | | 2026-11-06 |
+| 18 | Surfaces UI (asked again, mockups A–D) | **A** — the Surfaces tab: "Essayons choix A et on verra ce que ça donne" | 2026-11-15 |
+| 19 | Timeline while the active surface loops alone | Not answered — the user asked for the implementation without their opinion; the run took the recommended option | 2026-11-15 |
+| 20 | A seek into another surface: makes it active, or only shows it? | Not answered — the recommended option taken: makes it active | 2026-11-15 |
+| 21 | Surface ticks and range snapping on the timeline | Not answered — the recommended option taken: ticks, the handles snapping | 2026-11-15 |
 
 ---
 
-*Last updated: 2026-11-06*
+*Last updated: 2026-11-15*

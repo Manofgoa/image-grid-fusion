@@ -53,6 +53,7 @@ Dans un champ de texte, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kb
 | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> | Sélectionner l'onglet Fond de grille |
 | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> | Sélectionner l'onglet Cascade |
 | <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> | Sélectionner l'onglet Calques |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> | Sélectionner l'onglet Surfaces |
 
 Un raccourci sélectionne son onglet comme un clic hors de sa case à cocher : l'effet n'est ni allumé ni éteint. Il
 marche aussi dans un champ de texte, et ne fait rien tant que sa barre est désactivée. Tenir <kbd>Alt</kbd> souligne
