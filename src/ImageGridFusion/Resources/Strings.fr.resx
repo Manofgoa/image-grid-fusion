@@ -813,7 +813,18 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainSurfaceAutoTip" xml:space="preserve"><value>La surface active dure autant que son contenu le plus long — toute sa cascade quand sa Cascade est active —, 3 s pour une surface d'images fixes</value></data>
   <data name="MainSurfaceAutoValue" xml:space="preserve"><value>Auto : {0}</value></data>
   <data name="MainSurfaceButton" xml:space="preserve"><value>{0} · {1}</value></data>
-  <data name="MainSurfaceButtonTip" xml:space="preserve"><value>Surface {0}, d'une durée de {1} : un clic en fait la surface modifiée</value></data>
+  <data name="SurfaceTipTitle" xml:space="preserve"><value>Surface {0} · {1}</value></data>
+  <data name="SurfaceTipTitleAuto" xml:space="preserve"><value>Surface {0} · {1} (Auto)</value></data>
+  <data name="SurfaceTipNoImage" xml:space="preserve"><value>Aucune image</value></data>
+  <data name="SurfaceTipOneImage" xml:space="preserve"><value>1 image</value></data>
+  <data name="SurfaceTipImages" xml:space="preserve"><value>{0} images</value></data>
+  <data name="SurfaceTipOneLayer" xml:space="preserve"><value>1 calque</value></data>
+  <data name="SurfaceTipLayers" xml:space="preserve"><value>{0} calques</value></data>
+  <data name="SurfaceTipMoreNames" xml:space="preserve"><value>+{0}</value></data>
+  <data name="SurfaceTipClick" xml:space="preserve"><value>Un clic en fait la surface modifiée ; un clic droit règle l'animation des aperçus</value></data>
+  <data name="SurfaceMenuAnimation" xml:space="preserve"><value>Animation des aperçus</value></data>
+  <data name="SurfaceMenuEvery" xml:space="preserve"><value>Toutes les {0} s</value></data>
+  <data name="SurfaceMenuNotAnimated" xml:space="preserve"><value>Pas d'animation</value></data>
   <data name="MainSurfaceCountMany" xml:space="preserve"><value>{0} surfaces</value></data>
   <data name="MainSurfaceDelete" xml:space="preserve"><value>Supprimer</value></data>
   <data name="MainSurfaceDeleteTip" xml:space="preserve"><value>Retire la surface active et tout ce qu'elle contient ; celle d'avant devient la surface modifiée</value></data>
@@ -938,6 +949,7 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainStatusNotSavedGiphyRating" xml:space="preserve"><value>Classification GIPHY non mémorisée : {0}</value></data>
   <data name="MainStatusNotSavedGiphyViews" xml:space="preserve"><value>Vues GIPHY affichées non mémorisées : {0}</value></data>
   <data name="MainStatusNotSavedGuideApproach" xml:space="preserve"><value>Distance des guides non mémorisée : {0}</value></data>
+  <data name="MainStatusNotSavedSurfacePreview" xml:space="preserve"><value>Animation des aperçus non mémorisée : {0}</value></data>
   <data name="MainStatusNotSavedOcrResultStyle" xml:space="preserve"><value>Style du résultat OCR non mémorisé : {0}</value></data>
   <data name="MainStatusNotSavedSecondarySources" xml:space="preserve"><value>Sources secondaires non enregistrées : {0}</value></data>
   <data name="MainStatusNotSavedSimilarImages" xml:space="preserve"><value>Images similaires non mémorisées : {0}</value></data>

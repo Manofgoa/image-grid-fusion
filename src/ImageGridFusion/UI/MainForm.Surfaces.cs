@@ -25,8 +25,17 @@ internal sealed partial class MainForm
     // Set while another surface is put in place: the grid's own events then change nothing of the surfaces.
     private bool _switchingSurface;
 
-    // The Surfaces tab's options: one button per surface, the buttons acting on the active one, its duration.
-    private readonly FlowLayoutPanel _surfaceStrip = new() { AutoSize = true, WrapContents = false, Margin = Padding.Empty, Anchor = AnchorStyles.Left };
+    // The Surfaces tab's options: one thumbnail per surface, the buttons acting on the active one, its duration.
+    private readonly SurfaceStrip _surfaceStrip = new() { Anchor = AnchorStyles.Left };
+
+    // The thumbnails' previews, their animation's clock and the menu setting its interval
+    // (workfiles/20261120-surface-thumbnails.md § Animation).
+    private SurfacePreviews? _surfacePreviews;
+    private readonly System.Windows.Forms.Timer _surfacePreviewTimer = new();
+    private long _surfacePreviewTick;
+    private int _surfacePreviewInterval = AppSettings.SurfacePreviewInterval;
+    private readonly ContextMenuStrip _surfaceMenu = new();
+    private readonly ToolStripMenuItem _surfaceMenuAnimation = new(Strings.SurfaceMenuAnimation);
     private readonly Button _surfaceAdd = IconButton();
     private readonly Button _surfaceDuplicate = IconButton();
     private readonly Button _surfaceDelete = IconButton();
@@ -74,6 +83,8 @@ internal sealed partial class MainForm
                 this.SetSurfaceDuration(this._activeDuration.WithFixed(TimeSpan.FromSeconds(this._surfaceDuration.Value / 10.0)));
             }
         };
+
+        this.BuildSurfacePreviews();
 
         // The multi-surface checkbox, a line of its own after the text's settings.
         ((FeatureLinesPanel)this._globalOptions[GlobalEffect.Layers]).AddLine(this._layerOnEverySurface);
@@ -479,36 +490,22 @@ internal sealed partial class MainForm
     /// The Surfaces tab's options as the surfaces stand: one button per surface — its number and length, the active one
     /// pressed —, the buttons enabled where they act, the active surface's duration; the Layers' checkbox on the selected layer.
     /// </summary>
-    private void ShowSurfaceOptions()
-    {
-        var schedule = this.ActiveSchedule ?? new SurfaceSchedule(this._surfaces.Select((s, i) => i == this._activeSurface
+    /// <summary>Every surface's duration as the Surfaces tab shows it, the effect on or off.</summary>
+    private SurfaceSchedule ShownSurfaceSchedule() =>
+        this.ActiveSchedule ?? new SurfaceSchedule(this._surfaces.Select((s, i) => i == this._activeSurface
             ? this._activeDuration.Resolve(this.ActiveGridLength)
             : s!.Length));
-        while (this._surfaceStrip.Controls.Count > this._surfaces.Count)
-        {
-            var last = this._surfaceStrip.Controls[^1];
-            this._surfaceStrip.Controls.Remove(last);
-            last.Dispose();
-        }
 
-        while (this._surfaceStrip.Controls.Count < this._surfaces.Count)
-        {
-            int index = this._surfaceStrip.Controls.Count;
-            var button = new CheckBox { Appearance = Appearance.Button, AutoCheck = false, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(1), Padding = new Padding(2) };
-            button.Click += (_, _) => this.SwitchSurface(index);
-            this._surfaceStrip.Controls.Add(button);
-        }
-
+    private void ShowSurfaceOptions()
+    {
+        var schedule = this.ShownSurfaceSchedule();
         bool enabled = !this.IsExporting;
-        for (int i = 0; i < this._surfaces.Count; i++)
-        {
-            var button = (CheckBox)this._surfaceStrip.Controls[i];
-            string length = Seconds(schedule.Durations[i]);
-            button.Text = Texts.Format(Strings.MainSurfaceButton, i + 1, length);
-            button.Checked = i == this._activeSurface;
-            button.Enabled = enabled;
-            this._toolTip.SetToolTip(button, Texts.Format(Strings.MainSurfaceButtonTip, i + 1, length));
-        }
+        this._surfaceStrip.Show(
+            this._surfaces.Count,
+            i => i == this._activeSurface,
+            i => Texts.Format(Strings.MainSurfaceButton, i + 1, Seconds(schedule.Durations[i])),
+            this.SurfaceTip);
+        this._surfaceStrip.Enabled = enabled;
 
         this._surfaceAdd.Enabled = this._surfaceDuplicate.Enabled = enabled;
         this._surfaceDelete.Enabled = enabled && this._surfaces.Count > 1;

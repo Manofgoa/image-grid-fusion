@@ -1571,6 +1571,9 @@ internal sealed partial class MainForm : Form
     {
         if (disposing)
         {
+            // Before the images they draw from.
+            this.DisposeSurfacePreviews();
+
             // Before the preview, which disposes the images it shows: the history disposes the others.
             this._history.Dispose();
             this._cutouts.Dispose();

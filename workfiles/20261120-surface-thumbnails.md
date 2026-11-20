@@ -95,9 +95,9 @@ beach.jpg, clip.mp4, logo.png +1
 
 | Behaviour to pin | Test file | Create / Update |
 |---|---|---|
-| The first image of a surface: first cell holding a content, the fallbacks | `tests/…/SurfacePreviewTests.cs` | Create |
-| A preview's frame at a tick: starting point, trim, speed, loop | `tests/…/SurfacePreviewTests.cs` | Create |
-| The tooltip's lines from a `SurfaceState` | `tests/…/SurfacePreviewTests.cs` | Create |
+| The first image of a surface: first cell holding a content, the fallbacks | — | Not unit-tested (in `MainForm`, see Iteration 5) |
+| A preview's times and its frame at a tick: one per interval, capped, looping | `tests/ImageGridFusion.Tests/Composition/SurfacePreviewTests.cs` | Create |
+| The tooltip's lines from a surface's summary | `tests/ImageGridFusion.Tests/Composition/SurfacePreviewTests.cs` | Create |
 
 ---
 
@@ -133,16 +133,46 @@ first image is drawn with its cell's look minus the Background, the first cell h
 A text or a PDF previews as in the grid. The tooltip gets a fourth line, the first file names, and its effects line
 names the Borders and the Seams too. No open question left.
 
+### Iteration 4 — 2026-11-20 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a worktree on `feature/surface-thumbnails`.
+
+### Iteration 5 — 2026-11-20 — 🧭 Implementation choices
+
+No project rule broken. Choices the frozen design did not state:
+
+- **Pieces**: `Composition/SurfacePreview` (times, frame at a tick, tooltip — pure), `UI/SurfaceStrip`
+  (`ThumbnailStrip<int>`), `UI/SurfacePreviews` (the cache and its worker), `UI/MainForm.SurfacePreviews.cs` (keys,
+  painting, timer, menu); `GridPreview.SourceName` made internal for the tooltip's names.
+- **The cell's shape**: the surface's layout on a canvas 1000 px wide at the format's ratio, shrunk by its Borders' gap
+  when on (`Compositor.Cells`); its first cell fitted whole in the box, centered, the grey box showing around it.
+- **Drawn small**: `Compositor.DrawCell` straight into a bitmap of the box's size, not `CellCopy.Render` at native size
+  then reduced — the same effects, without a large render per frame.
+- **The timing of a waiting surface's content** (trim, speed, starting point) is read from the image's state as it
+  stands, not from the waiting surface's look: an image shared by two surfaces with different Frames settings previews
+  with the other's timing. Its look (crop, colors…) is the surface's own.
+- **At most 600 frames** a preview (`SurfacePreview.MaxFrames`): past it, the preview loops on the beginning of the
+  content (60 s at 0.10 s). Until its frames are drawn, a playing content shows its current bitmap.
+- **Not animated still refreshes** the strip twice a second, so the active surface's thumbnail follows the grid's
+  changes; the clock stops while the tab is hidden or the window minimized, every preview released then.
+- **The tooltip** gains a last line, what a click and a right click do (replacing the old `MainSurfaceButtonTip`,
+  removed); it is set when the pointer enters a thumbnail, so it does not change while it stays there.
+- **The menu**: one item, *Preview animation* (🎞️), its submenu the five values, checked as in force — values without
+  icons (RULES.md § Icons). A save failure says so on the status line (`MainStatusNotSavedSurfacePreview`).
+- **Test Impact row 1** (the first image and its fallbacks) is not unit-tested: it reads the live grid and the waiting
+  surfaces in `MainForm`; rows 2 and 3 are (`SurfacePreviewTests`, 12 tests).
+- **SHORTCUTS.md untouched**: it lists no context menu, and the right click opens one.
+
 ---
 
 ## Implementation Log
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | | | |
-| Unit tests | | | |
-| README | | | |
-| SHORTCUTS | | | |
+| Code | 5 | 2026-11-20 | Strip, previews cache, menu, setting, texts (en + fr) |
+| Unit tests | 5 | 2026-11-20 | `SurfacePreviewTests`, 12 tests, passing |
+| README | 5 | 2026-11-20 | README, GLOSSARY, RULES — both languages where they exist |
+| SHORTCUTS | 5 | 2026-11-20 | Not applicable: no key nor mouse shortcut, a context menu only |
 
 ---
 

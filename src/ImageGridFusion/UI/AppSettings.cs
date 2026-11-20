@@ -49,6 +49,7 @@ internal static class AppSettings
     private const string MaxZoomName = "MaxZoom";
     private const string GuideApproachName = "GuideApproach";
     private const string GapBarsFromEdgesName = "GapBarsFromEdges";
+    private const string SurfacePreviewIntervalName = "SurfacePreviewInterval";
     private const string WindowWidthName = "WindowWidth";
     private const string WindowHeightName = "WindowHeight";
     private const string WindowScreenName = "WindowScreen";
@@ -328,6 +329,16 @@ internal static class AppSettings
 
     /// <summary>Saves how far before its stop a guide shows; throws an <see cref="IsSaveError"/> exception on failure.</summary>
     public static void SaveGuideApproach(int percent) => Save((GuideApproachName, percent));
+
+    /// <summary>
+    /// The interval the Surfaces tab's thumbnails are animated at, in milliseconds, 0 for Not animated — one of
+    /// <see cref="SurfacePreview.Intervals"/>; <see cref="SurfacePreview.DefaultInterval"/> when nothing was saved or the value is not one of them.
+    /// </summary>
+    public static int SurfacePreviewInterval =>
+        Int(SurfacePreviewIntervalName) is int value && SurfacePreview.Intervals.Contains(value) ? value : SurfacePreview.DefaultInterval;
+
+    /// <summary>Saves the interval the Surfaces tab's thumbnails are animated at; throws an <see cref="IsSaveError"/> exception on failure.</summary>
+    public static void SaveSurfacePreviewInterval(int milliseconds) => Save((SurfacePreviewIntervalName, milliseconds));
 
     /// <summary>Whether the guides' gap bars run from the image's edges rather than its center; its center when nothing was saved.</summary>
     public static bool GapBarsFromEdges => Int(GapBarsFromEdgesName) is int value && value != 0;

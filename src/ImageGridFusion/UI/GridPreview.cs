@@ -4249,7 +4249,7 @@ internal sealed partial class GridPreview : Control
     }
 
     /// <summary>The name the selected cell shows: its file's, else how it arrived.</summary>
-    private static string SourceName(SourceImage image) =>
+    internal static string SourceName(SourceImage image) =>
         image.FilePath is { } path ? Path.GetFileName(path)
         : image.CroppedFrom is { } from ? Texts.Format(Strings.UiSourceCrop, Path.GetFileNameWithoutExtension(from))
         : image.Pages is TextPages ? (image.Dropped ? Strings.UiSourceDroppedText : Strings.UiSourcePastedText)

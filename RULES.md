@@ -977,6 +977,13 @@ the format, the Soundtrack, the Fade and the range shared:
   gives the active surface.
 - **Layer.OnEverySurface**: one layer carried from surface to surface over its own layers (`GridLayers.Own`,
   `GridLayers.Joined`), shown where the surface's Layers are on.
+- **The surface thumbnails** (origin: `workfiles/20261120-surface-thumbnails.md`), `UI/SurfaceStrip`: each surface's first
+  image — the active one's from the live grid, a waiting one's from its `SurfaceState`, with the look it has there —
+  drawn by `Compositor.DrawCell` in its first cell's shape, the Background aside, by `UI/SurfacePreviews` only: a still at
+  once, a content that plays its pages rendered off the UI thread, one preview at a time, at the times
+  `SurfacePreview.Times` gives — never from the player's readers. Animated by one timer at the interval of the strip's
+  right-click menu (`AppSettings.SurfacePreviewInterval`), running while the Surfaces tab shows; the previews no longer
+  wanted are released (`SurfacePreviews.Keep`), all of them when the tab hides. The tooltip is `SurfacePreview.Tip`.
 
 ### Played Part
 
