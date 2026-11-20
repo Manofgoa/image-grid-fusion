@@ -56,12 +56,16 @@ then drawn **enlarged** to the tile — pixelated, on purpose.
 
 - **The ladder**: the steps in use, from the lowest to 100 %. **100 % is always the last step**.
 - **Configurable among logical values** (scoping, 2026-11-20): the user picks the steps among a fixed set —
-  **5 %, 10 %, 25 %, 33 %, 50 %** — never a free percentage. The default ladder and the shape of the setting: Open
-  Questions.
+  **5 %, 10 %, 25 %, 33 %, 50 %** — never a free percentage: an app setting, a ⚙ submenu *Thumbnail steps* of checkable
+  values, **100 %** listed always checked and greyed (`AppSettings.ThumbnailSteps`).
+- **The default ladder**: **10 → 25 → 50 → 100 %**.
 - **A tile never goes back down**: a step is shown only when it is above the one shown; the tile keeps its picture until
   the next one arrives.
-- **A step below what Windows answers cheaply** brings nothing: a step's size is floored at a minimum in pixels
-  (value to be set by the run's measurement, Open Questions).
+- **The steps below 100 % are read from Windows' cache only** (`SIIGBF_INCACHEONLY`): a file Windows has a thumbnail
+  of answers at once, at the step's size; a file it has none of skips them and goes **straight to 100 %**, extracted
+  once. A small step never costs an extraction.
+- **A step below what Windows answers cheaply** brings nothing: a step's size is floored at a minimum in pixels, set by
+  the run's measurement.
 
 ---
 
@@ -82,8 +86,10 @@ The order the user described, generalised — a request's **priority** is its **
 
 - **A scroll re-orders** the queue: the bands are computed again from the new viewport; a request for a tile gone out of
   the loaded pages is dropped. The request in flight finishes.
-- **Several workers**: the Shell is called from a few threads at once (count: Open Questions), each with its own COM
-  apartment; the faces' full decodes count among them.
+- **Several workers**: the Shell is called from several threads at once, each with its own COM apartment; the faces'
+  full decodes count among them. Their number is an **app setting**, a ⚙ submenu *Thumbnail workers* of values **1 to
+  8**, one item each, **4** by default (`AppSettings.ThumbnailWorkers`); a change applies to the next requests, the one
+  in flight finishing.
 - **One scheduler** for the file tiles, the folder tiles, the faces and the Details strips — the strips' cells taking
   their row's band.
 - **The tile size changing** keeps every picture as it is, enlarged or reduced, and asks for the steps again at the new
@@ -110,6 +116,8 @@ The order the user described, generalised — a request's **priority** is its **
 | The order of the requests: the lowest step of every loaded tile first, visible → ahead → behind; then the visible tiles at a step alongside the ahead tiles at the step below | `tests/ImageGridFusion.Tests/Explorer/ThumbnailScheduleTests.cs` | Create |
 | A scroll re-orders the queue and drops the tiles out of the loaded pages | `tests/ImageGridFusion.Tests/Explorer/ThumbnailScheduleTests.cs` | Create |
 | A tile never goes back down a step; a step arriving late is ignored | `tests/ImageGridFusion.Tests/Explorer/ThumbnailScheduleTests.cs` | Create |
+| The workers' setting: 1 to 8, 4 by default, an out-of-range value in the settings clamped | `tests/ImageGridFusion.Tests/Explorer/ThumbnailStepsTests.cs` | Create |
+| A step below 100 % missing from Windows' cache goes straight to 100 % | `tests/ImageGridFusion.Tests/Explorer/ThumbnailScheduleTests.cs` | Create |
 | The ladder: the steps from the setting, sorted, 100 % always last, a step floored at its minimum size, an unknown value in the settings ignored | `tests/ImageGridFusion.Tests/Explorer/ThumbnailStepsTests.cs` | Create |
 | GIPHY: the still rendition read when present, the item kept without it | `tests/ImageGridFusion.Tests/Web/GiphyTests.cs` | Create |
 
@@ -117,14 +125,10 @@ The order the user described, generalised — a request's **priority** is its **
 
 ## Open Questions
 
-- [ ] **The setting's shape**: the steps picked how? (a) checkable values in a ⚙ submenu *Thumbnail steps* — 5, 10, 25, 33,
-  50 %, 100 % always on, greyed; (b) a few ladders to choose from (*Fast*: 5 → 25 → 100, *Balanced*: 10 → 50 → 100,
-  *Quality*: 50 → 100…); recommended: (a).
-- [ ] **The default ladder**: 10 → 25 → 50 → 100? 25 → 50 → 100 (the user's second idea)?
-- [ ] **The cost of a small step**: if the run measures that a small step costs as much as 100 % for a file Windows has not
-  thumbnailed yet, (a) keep the ladder anyway — the visible tiles still go first —, (b) ask the small step from Windows'
-  cache only (`SIIGBF_INCACHEONLY`), falling straight to 100 % on a miss; recommended: (b).
-- [ ] **How many workers**: 2, 4, the processor count capped?
+- [x] ~~The setting's shape: checkable values or a few ladders?~~ → Checkable values in a ⚙ submenu, 100 % always on
+- [x] ~~The default ladder?~~ → 10 → 25 → 50 → 100 %
+- [x] ~~A small step costing as much as 100 %?~~ → The steps below 100 % from Windows' cache only, straight to 100 % on a miss
+- [x] ~~How many workers?~~ → An app setting, 1 to 8 one menu item each, 4 by default
 - [ ] **Folder tiles**: (a) one step, 256 as today, scheduled with the others; (b) a step too — enlarged, the folder
   pixelated —, its transparency the same; recommended: (a).
 - [ ] **Face tiles**: the lowest step (a) a crop of the file's Shell thumbnail — cheap, very rough on a small face —,
@@ -150,6 +154,12 @@ Initial design from the user's request and the scoping answers: steps as fractio
 the next pages at the step below; one scheduler for files, folders, strips and faces, several workers, re-ordered on
 scroll; no tile ever blank again on a tile size change. Exploration found the single FIFO worker, the cache clearing on a
 bucket change, and the Shell's cost not following the size asked — the last one an Open Question for the run's measurement.
+
+### Iteration 2 — 2026-11-20
+
+Q&A 5-8: the steps are checkable values of a ⚙ submenu, 100 % always on; the default ladder 10 → 25 → 50 → 100 %; the
+steps below 100 % read from Windows' cache only, a file it has no thumbnail of going straight to 100 %; the workers an
+app setting, 1 to 8, 4 by default.
 
 ---
 
@@ -177,10 +187,14 @@ Questions asked by the agent during design, with user responses.
 | 2 | Are the steps configurable? | Not free, but logical values — e.g. 50 %, 33 %, 25 %, 10 %, 5 % | 2026-11-20 |
 | 3 | How far does the very low step go "for everything"? | The loaded pages | 2026-11-20 |
 | 4 | Straightforward or tricky? | Tricky / long | 2026-11-20 |
-| 5 | The setting's shape: checkable values or a few ladders? | | |
-| 6 | The default ladder? | | |
-| 7 | A small step costing as much as 100 %: keep it, or ask it from Windows' cache only? | | |
-| 8 | How many workers? | | |
+| 5 | The setting's shape: checkable values or a few ladders? | Checkable values | 2026-11-20 |
+| 6 | The default ladder? | 10 → 25 → 50 → 100 | 2026-11-20 |
+| 7 | A small step costing as much as 100 %: keep it, or ask it from Windows' cache only? | Windows' cache only | 2026-11-20 |
+| 8 | How many workers? | Configurable, 4 by default, 1 to 8 one by one, a menu item each | 2026-11-20 |
+| 9 | Folder tiles: one step at 256, or the ladder too? | | |
+| 10 | Face tiles: a crop of the Shell thumbnail first, or the full decode only? | | |
+| 11 | GIPHY: the still first, then the animated GIF? | | |
+| 12 | Memory: one picture per tile, or the lowest step kept apart? | | |
 
 ---
 
