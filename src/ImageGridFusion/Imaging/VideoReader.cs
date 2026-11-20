@@ -32,6 +32,9 @@ internal sealed class VideoReader : AnimationReader
     /// <summary>Time of the frame returned last; <c>null</c> when none since the last seek.</summary>
     private long? _shownTime;
 
+    /// <summary>Where the decoder was last placed: the file's start when opened, the time of the last seek.</summary>
+    private long _placedAt;
+
     private VideoReader(IMFSourceReader reader)
     {
         _reader = reader;
@@ -100,7 +103,11 @@ internal sealed class VideoReader : AnimationReader
     protected override Bitmap? Read(TimeSpan time)
     {
         long target = time.Ticks;
-        if (_shownTime is { } shown && (target < shown || target - shown > SeekAhead.Ticks))
+        // A time far past where the decoder stands is sought, a frame shown or not: a first frame minutes into a long
+        // video — its starting point, its trim — was decoded from the file's start otherwise, the preview blank and
+        // the export at 0 % meanwhile (workfiles/20261120-long-video-export-speed.md, Iteration 6).
+        long from = _shownTime ?? _placedAt;
+        if (target < from || target - from > SeekAhead.Ticks)
         {
             Seek(target);
         }
@@ -150,7 +157,8 @@ internal sealed class VideoReader : AnimationReader
         _ahead = null;
         _ended = false;
         _shownTime = null;
-        _reader.SetCurrentPosition(Guid.Empty, PropVariant.FromLong(Math.Max(0, target)));
+        _placedAt = Math.Max(0, target);
+        _reader.SetCurrentPosition(Guid.Empty, PropVariant.FromLong(_placedAt));
     }
 
     /// <summary>Reads the next frame into <see cref="_ahead"/>; false at the end of the video.</summary>
