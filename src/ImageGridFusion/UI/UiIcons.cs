@@ -305,6 +305,7 @@ internal static class UiIcons
     public static readonly UiIcon DeleteSurface = UiIcon.Emoji("\U0001F5D1️");
     public static readonly UiIcon SurfaceEarlier = UiIcon.Emoji("◀️");
     public static readonly UiIcon SurfaceLater = UiIcon.Emoji("▶️");
+    public static readonly UiIcon SurfacePreviewAnimation = UiIcon.Emoji("\U0001F39E️");
     public static readonly UiIcon Preset = UiIcon.Emoji("⭐");
     public static readonly UiIcon Reset = UiIcon.Emoji("↩️");
 
