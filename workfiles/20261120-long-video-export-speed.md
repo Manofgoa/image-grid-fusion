@@ -243,6 +243,23 @@ branch `feature/long-video-export-speed`). The scope is the design sections as t
 - **Not verified in the app's UI** by the run — no UI automation: the menus, the trials, the readout and the
   time left are left to the hand test.
 
+### Iteration 6 — 2026-11-20 — ⚙️ Post-implementation — A long video's preview and export
+
+User, on a 7-minute video downloaded from X (1920 × 1080, 30 fps, 7 min 24 s, 316 MB): the preview does not
+show — it should, even degraded —, and 20 minutes to export is too long.
+
+Measured on that file, with the run's code:
+
+- **The preview's first frame takes 20 s**: the video starts at 10 % of its length (`VideoFrames.InitialPage`,
+  44 s), and a reader that has shown nothing yet decodes from the start instead of seeking
+  (`VideoReader.Read` seeks only from a frame already shown). The longer the video, the longer the preview
+  stays blank; the export's first frame pays it too. Fix: a reader seeks whenever the time asked lies more
+  than `SeekAhead` past where its decoder stands, a frame shown or not.
+- **The export** with the run's code: 600 frames at 33.6 fps on the CPU, 37.7 on the GPU — the whole video
+  in about 6.6 and 5.9 minutes; the composition is the stage the export waits for (29 ms a frame), then the
+  decoding (19 ms). The 20 minutes were likely measured on the former code. Going further is Q9 (the
+  composition on two threads) and hardware decoding (kept out: frames not identical): asked.
+
 ---
 
 ## Implementation Log
