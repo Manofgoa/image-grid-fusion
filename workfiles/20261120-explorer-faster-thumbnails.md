@@ -42,6 +42,14 @@ Components: `UI/ThumbnailCache.cs` (`Run`, `Store`, the lowest steps' cache), `E
   - **32, 64, 128 px**: one pack per level, a table of offsets then the compressed thumbnails.
   - **Keyed** like the index: the file's relative path, its size and its last write (`IndexEntry.Stamp`); a changed file
     is written again; the entries of files gone are dropped when the pack is compacted.
+- **What it holds** (the user, 2026-11-20): every picture the explorer draws from a file — the **file tiles**, the
+  **folder tiles** and the **People faces** — the Details strips reading the files' entries.
+  - A **folder** is keyed by its relative path and its last write; its levels are made from its 256 px Shell picture,
+    transparency kept: the folder tiles gain the low steps they had none of.
+  - A **face** is keyed by its face key (`FaceKeys`) and its file's stamp; its levels are the face crop reduced, the
+    rough crop of the file's Shell thumbnail no longer needed when the cache holds it.
+- **Transparency kept** (the user, 2026-11-20): a thumbnail with alpha is stored with it — the 16 px cells hold four
+  channels, a pack entry with alpha is a PNG, the others JPEG — so the tile's checkerboard still shows.
 - **One cache per index**: in the index's folder (`IndexFiles`) — the base folder's in `index\`, each secondary source's
   in `index\secondary-sources\<id>\` — its file names in one constant each, kebab-case (`../CLAUDE.md` § Folder Names,
   § Config Files).
@@ -69,6 +77,16 @@ Two routes, both kept (the user's choice, 2026-11-20):
   folder opens fast afterwards.
 - **A cloud file** gives the pass **Windows' cached thumbnail only** (`ShellThumbnail.TryLoad`'s `cacheOnly`), never
   downloaded (RULES.md § Cloud Files); none cached, it is left for a later run.
+- **The pass covers the files and the folders**; the faces are filled **at display** only — their 100 % step decodes the
+  whole image, too costly for a pass over every face.
+- **Secondary sources**: their cache is filled at display, and by the pass only within their own 🔄 run (RULES.md
+  § Secondary Sources: analysed on demand).
+
+## Forgetting
+
+- A ⚙ entry, **Forget thumbnails…** / *Oublier les miniatures…*, deletes every cache's files — the base folder's and
+  the secondary sources' — after a confirmation naming the size freed, as *Forget faces…*; the next display and the next
+  pass fill them again. Out of the undo history.
 
 ---
 
@@ -92,6 +110,9 @@ Two routes, both kept (the user's choice, 2026-11-20):
 | Compaction drops the entries of files no longer in the index, keeps the others | `tests/ImageGridFusion.Tests/Explorer/ThumbnailDiskCacheTests.cs` | Create |
 | A corrupt or truncated pack reads as misses, never throws | `tests/ImageGridFusion.Tests/Explorer/ThumbnailDiskCacheTests.cs` | Create |
 | The schedule with the disk cache: the lowest step served from it, the Shell asked only past it | `tests/ImageGridFusion.Tests/Explorer/ThumbnailScheduleTests.cs` | Update |
+| A thumbnail with alpha read back with its alpha; one without, opaque | `tests/ImageGridFusion.Tests/Explorer/ThumbnailDiskCacheTests.cs` | Create |
+| A folder's entry misses once its last write changes; a face's once its file's stamp changes | `tests/ImageGridFusion.Tests/Explorer/ThumbnailDiskCacheTests.cs` | Create |
+| The pass's setting: on by default, read from the settings | `tests/ImageGridFusion.Tests/Explorer/ThumbnailStepsTests.cs` | Update |
 
 ---
 
@@ -101,10 +122,10 @@ Two routes, both kept (the user's choice, 2026-11-20):
 - [x] ~~Its place among the passes: first, before the Windows OCR pass, so the tiles fill before the texts?~~ → First
 - [x] ~~A file Windows' cache lacks during the pass: extracted by the Shell (a video costly), or left for its display?~~ → Extracted by the Shell
 - [x] ~~Cloud files: the pass takes Windows' cached thumbnail only, or leaves them out like the other passes?~~ → Windows' cached thumbnail only
-- [ ] Folder tiles and People faces: in the disk cache too, or files only?
-- [ ] A thumbnail with transparency (a PNG, a sticker): kept with its alpha (larger), or flattened over white?
-- [ ] A ⚙ entry to forget the thumbnail cache (delete its files), as *Forget faces…*?
-- [ ] Secondary sources: their cache filled by their 🔄 run only, like their other passes?
+- [x] ~~Folder tiles and People faces: in the disk cache too, or files only?~~ → Files, folders and faces
+- [x] ~~A thumbnail with transparency (a PNG, a sticker): kept with its alpha (larger), or flattened over white?~~ → Alpha kept
+- [x] ~~A ⚙ entry to forget the thumbnail cache (delete its files), as *Forget faces…*?~~ → Yes
+- [x] ~~Secondary sources: their cache filled by their 🔄 run only, like their other passes?~~ → Yes, plus at display
 
 ---
 
@@ -127,6 +148,12 @@ memory is. Chosen: levels 16 to 128 px, filled at display and by a pass, no timi
 
 The Thumbnails pass settled: a ⚙ setting on by default, the first pass, a missing thumbnail extracted by the Shell, a
 cloud file from Windows' cache only.
+
+### Iteration 3 — 2026-11-20
+
+The cache covers the files, the folders and the faces, keeps transparency, has a *Forget thumbnails…* entry, and a
+secondary source's pass runs within its 🔄 only. Decided with them: the pass fills the files and the folders, the faces
+at display only (their full decode too costly for a pass). Every open question answered.
 
 ---
 
@@ -158,10 +185,11 @@ Questions asked by the agent during design, with user responses.
 | 7 | The pass's place: first? | First | 2026-11-20 |
 | 8 | Windows' cache missed during the pass: extract, or leave? | Extract by the Shell | 2026-11-20 |
 | 9 | Cloud files in the pass? | Windows' cached thumbnail only | 2026-11-20 |
-| 10 | Folder tiles and faces in the disk cache? | | 2026-11-20 |
-| 11 | Transparency: alpha kept, or flattened? | | 2026-11-20 |
-| 12 | A ⚙ entry to forget the cache? | | 2026-11-20 |
-| 13 | Secondary sources: filled by their 🔄 run only? | | 2026-11-20 |
+| 10 | Folder tiles and faces in the disk cache? | Files, folders and faces | 2026-11-20 |
+| 11 | Transparency: alpha kept, or flattened? | Alpha kept | 2026-11-20 |
+| 12 | A ⚙ entry to forget the cache? | Yes | 2026-11-20 |
+| 13 | Secondary sources: filled by their 🔄 run only? | Yes | 2026-11-20 |
+| 14 | Go: scope, and where? | | 2026-11-20 |
 
 ---
 
