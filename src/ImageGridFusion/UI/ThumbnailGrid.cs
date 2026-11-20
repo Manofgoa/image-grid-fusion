@@ -27,15 +27,18 @@ namespace ImageGridFusion.UI;
 /// <paramref name="FullPath"/> a key of no file, a file only once fetched (workfiles/20261105-online-library-giphy.md).
 /// <paramref name="Source"/>: a secondary source's own tile, drawn in that source's color, another environment
 /// (§ Source Colors); <paramref name="Unavailable"/>: a secondary source not found on the disk, drawn faded,
-/// its tooltip saying so (workfiles/20261105-secondary-file-sources.md § In the Folder View).
+/// its tooltip saying so (workfiles/20261105-secondary-file-sources.md § In the Folder View) — or a previous download
+/// whose file is gone. <paramref name="Download"/>: an entry of the download history, its picture its stored thumbnail,
+/// never asked from the Shell, no heart (workfiles/20261120-download-history.md § The Downloads View).
 /// </summary>
-internal sealed record ExplorerRow(string FullPath, string Name, bool IsFolder = false, string? ContentWord = null, long? Size = null, int? Count = null, EffectPreset? Preset = null, string? DescriptionWord = null, string? GroupId = null, RectangleF? Face = null, string? FaceKey = null, float? Closeness = null, string? Section = null, Web.GiphyItem? Online = null, SourceColor? Source = null, bool Unavailable = false)
+internal sealed record ExplorerRow(string FullPath, string Name, bool IsFolder = false, string? ContentWord = null, long? Size = null, int? Count = null, EffectPreset? Preset = null, string? DescriptionWord = null, string? GroupId = null, RectangleF? Face = null, string? FaceKey = null, float? Closeness = null, string? Section = null, Web.GiphyItem? Online = null, SourceColor? Source = null, bool Unavailable = false, Web.DownloadEntry? Download = null)
 {
     /// <summary>Whether the tile is a secondary source's own, drawn in its color.</summary>
     public bool InSource => this.Source is not null;
 
     /// <summary>What tells a tile from the others: a file's presets share its path, and its faces.</summary>
-    public string Key => this.GroupId is { } group ? "group:" + group : this.FaceKey ?? this.Preset?.Id ?? this.FullPath;
+    public string Key => this.Download is { } download ? "download:" + download.Url
+        : this.GroupId is { } group ? "group:" + group : this.FaceKey ?? this.Preset?.Id ?? this.FullPath;
 
     /// <summary>A face group's tile: no heart, opened rather than added.</summary>
     public bool IsGroup => this.GroupId is not null;
@@ -47,7 +50,8 @@ internal sealed record ExplorerRow(string FullPath, string Name, bool IsFolder =
     public string ThumbnailKey => this.Face is { } face ? FaceCrops.Key(this.FullPath, face) : this.FullPath;
 
     /// <summary>The tile's tooltip: its path, after a preset's description, then its closeness; a group's name and files; an online result's title.</summary>
-    public string Tip => this.Online is not null ? this.Name
+    public string Tip => this.Download is { } download ? download.Tip
+        : this.Online is not null ? this.Name
         : this.IsGroup ? $"{this.Name}\n{ThumbnailGrid.FileCount(this.Count ?? 0)}"
         : this.Unavailable ? $"{this.FullPath}\n{Strings.SourcesNotFoundTip}"
         : (this.Preset is { Description.Length: > 0 } preset ? $"{preset.Description.Trim()}\n\n{this.FullPath}" : this.FullPath)
@@ -83,6 +87,9 @@ internal sealed class ThumbnailGrid : ScrollableControl
     public const int Gap = 8;
     public const int Inset = 4;
     private const int Medallion = 24;
+
+    // The opacity of a previous download's picture once its file is gone.
+    private const float FadedOpacity = 0.4f;
     private const int MedallionInset = 4;
 
     // The Details view: its thumbnail's share of the tile size, the smallest its medallions shrink to,
@@ -267,6 +274,11 @@ internal sealed class ThumbnailGrid : ScrollableControl
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public Func<ExplorerRow, Image?> OnlineFrame { get; set; } = _ => null;
+
+    /// <summary>A download history tile's picture: its stored thumbnail, null without one.</summary>
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public Func<ExplorerRow, Image?> DownloadFrame { get; set; } = _ => null;
 
     /// <summary>
     /// How far an online library's tile is fetched: null when it is not, 0 to 1 while it downloads — a gauge on
@@ -1232,7 +1244,7 @@ internal sealed class ThumbnailGrid : ScrollableControl
         for (int i = 0; i < this._rows.Count && i < this._slotLine.Length; i++)
         {
             var row = this._rows[i];
-            if (row.Online is not null)
+            if (row.Online is not null || row.Download is not null)
             {
                 continue;
             }
@@ -1316,6 +1328,11 @@ internal sealed class ThumbnailGrid : ScrollableControl
             image = this.OnlineFrame(row);
             known = image is not null;
         }
+        else if (row.Download is not null)
+        {
+            image = this.DownloadFrame(row);
+            known = true;
+        }
         else
         {
             known = _thumbnails.TryGet(row.ThumbnailKey, out var thumbnail);
@@ -1340,6 +1357,13 @@ internal sealed class ThumbnailGrid : ScrollableControl
                 using var tinted = new ImageAttributes();
                 tinted.SetColorMatrix(source.Tint);
                 g.DrawImage(image, target, 0, 0, image.Width, image.Height, GraphicsUnit.Pixel, tinted);
+            }
+            else if (row.Unavailable)
+            {
+                // A previous download whose file is gone: its picture faded.
+                using var faded = new ImageAttributes();
+                faded.SetColorMatrix(new ColorMatrix { Matrix33 = FadedOpacity });
+                g.DrawImage(image, target, 0, 0, image.Width, image.Height, GraphicsUnit.Pixel, faded);
             }
             else
             {
@@ -1368,8 +1392,8 @@ internal sealed class ThumbnailGrid : ScrollableControl
 
         this.PaintDropTarget(g, row, tile);
 
-        // Favorites never hold folders: a folder tile has no heart.
-        if (!row.IsFolder)
+        // Favorites never hold folders, nor the download history's temporary files: their tiles have no heart.
+        if (!row.IsFolder && row.Download is null)
         {
             var heart = Scrolled(HeartBounds(index));
             bool favorite = row.Preset is not null || IsFavorite(row.FullPath);
@@ -1429,7 +1453,7 @@ internal sealed class ThumbnailGrid : ScrollableControl
 
         // A cloud placeholder, not downloaded: a ☁ in a medallion at the bottom right, the heart's size
         // (workfiles/20261105-cloud-placeholders.md § Tiles and Tooltip).
-        if (row.IsFile && row.Online is null && this._thumbnails.IsCloud(row.ThumbnailKey))
+        if (row.IsFile && row.Online is null && row.Download is null && this._thumbnails.IsCloud(row.ThumbnailKey))
         {
             this.PaintCloudBadge(g, tile);
         }
@@ -1839,7 +1863,7 @@ internal sealed class ThumbnailGrid : ScrollableControl
     }
 
     /// <summary>A tile's indexed content for its tooltip: a file's only, groups and folders none.</summary>
-    private TileIndex? IndexOf(ExplorerRow row) => row.IsFile && row.Online is null ? this.IndexedContent(row) : null;
+    private TileIndex? IndexOf(ExplorerRow row) => row.IsFile && row.Online is null && row.Download is null ? this.IndexedContent(row) : null;
 
     private bool OnBulb(int index, Point client) => index >= 0 && this._rows[index].ByContent && this.BulbBounds(index).Contains(this.Unscrolled(client));
 
@@ -2030,7 +2054,7 @@ internal sealed class ThumbnailGrid : ScrollableControl
         return index < end ? index : -1;
     }
 
-    private bool OnHeart(int index, Point client) => index >= 0 && _rows[index].IsFile && HeartBounds(index).Contains(Unscrolled(client));
+    private bool OnHeart(int index, Point client) => index >= 0 && _rows[index].IsFile && _rows[index].Download is null && HeartBounds(index).Contains(Unscrolled(client));
 
     private int IndexOf(string path)
     {
