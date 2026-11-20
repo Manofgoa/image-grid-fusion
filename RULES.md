@@ -1093,6 +1093,10 @@ What makes an MP4 export fast, and what the user trades for speed (origin:
   Media Foundation's video processor (`PageSource.OpenAnimation(scale)`, `VideoReader.Open(path, scale)`), its
   first frame staying full; the pixels differ a little from GDI+'s bicubic of the full frame. The layers and the
   Grid background's image keep their full frames.
+- **The surface cascade's export** (`GridExport.RenderSequence`, § Surface Cascade) takes the user's encoder and
+  quality-vs-speed, the CPU's taking over a failing GPU, and shows the time left; it still writes 30 fps, one frame
+  at a time, its videos decoded at their own size — the pipeline, the levels' frame rate and the reduced decoding are
+  the single grid's (`RenderAnimation`) so far.
 - **A reader seeks a far time even before its first frame** (`VideoReader.Read`): a starting point or a trim minutes
   into a long video is sought, never decoded from the file's start; a seek past the end ends the reading.
 - **No copy through managed memory**: the frames go from Media Foundation to a bitmap, and from the
