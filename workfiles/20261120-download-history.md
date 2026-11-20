@@ -154,6 +154,13 @@ Seven questions left open.
 | 2 | A history file deleted from the disk: what does a click or a drag do? | Puts its URL back into the URL zone's field | 2026-11-20 |
 | 3 | Which downloads enter the history? | The URL zone's only | 2026-11-20 |
 | 4 | Is the subject straightforward or tricky? | Straightforward — one exploration pass | 2026-11-20 |
+| 5 | The temp folder emptied at start-up: keep it so, or keep the files the history holds? | | 2026-11-20 |
+| 6 | The thumbnail's stored size? | | 2026-11-20 |
+| 7 | The same URL loaded again: one entry moved up, or a second one? | | 2026-11-20 |
+| 8 | Lowering the limit or None: entries dropped at once, or as new ones arrive? | | 2026-11-20 |
+| 9 | Does the search box filter the Downloads view? | | 2026-11-20 |
+| 10 | Removing entries by hand: per tile, a Clear history…, both, none? | | 2026-11-20 |
+| 11 | Does a `--new-instance` record its loads? | | 2026-11-20 |
 
 ---
 
