@@ -57,7 +57,7 @@ internal sealed class ThumbnailStore : IDisposable
     private readonly Pack[] _packs;
 
     /// <param name="indexFolder">The index's folder: the cache lives in its <see cref="FolderName"/>.</param>
-    /// <param name="writes">Whether entries are written — false for a <c>--new-instance</c>, which writes nothing of its own accord.</param>
+    /// <param name="writes">Whether entries are written; a pack another process writes already is only read.</param>
     public ThumbnailStore(string indexFolder, bool writes)
     {
         this.Folder = Path.Combine(indexFolder, FolderName);
@@ -344,6 +344,7 @@ internal sealed class ThumbnailStore : IDisposable
         private long _end;
         private long _dead;
         private bool _failed;
+        private bool _writing;
 
         public Slot? Find(string key, ThumbnailStamp stamp)
         {
@@ -392,7 +393,7 @@ internal sealed class ThumbnailStore : IDisposable
         {
             lock (this._lock)
             {
-                if (!writes || !this.Open())
+                if (!writes || !this.Open() || !this._writing)
                 {
                     return;
                 }
@@ -445,7 +446,7 @@ internal sealed class ThumbnailStore : IDisposable
         {
             lock (this._lock)
             {
-                if (!this.Open())
+                if (!this.Open() || !this._writing)
                 {
                     return;
                 }
@@ -508,6 +509,7 @@ internal sealed class ThumbnailStore : IDisposable
                     this._slots = null;
                     this._stream?.Dispose();
                     this._stream = null;
+                    this._writing = false;
                     this._failed = false;
                 }
             }
@@ -539,10 +541,9 @@ internal sealed class ThumbnailStore : IDisposable
 
             try
             {
-                if (writes)
+                // One writer per pack: another process writing it already — a second instance of the same exe —, this one only reads.
+                if (writes && this.TryOpenForWriting())
                 {
-                    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                    this._stream = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read | FileShare.Delete);
                 }
                 else if (File.Exists(path))
                 {
@@ -562,6 +563,21 @@ internal sealed class ThumbnailStore : IDisposable
                 this._stream?.Dispose();
                 this._stream = null;
                 this._failed = true;
+                return false;
+            }
+        }
+
+        private bool TryOpenForWriting()
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                this._stream = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read | FileShare.Delete);
+                this._writing = true;
+                return true;
+            }
+            catch (IOException)
+            {
                 return false;
             }
         }
@@ -648,7 +664,7 @@ internal static class ThumbnailStores
     private static readonly object Lock = new();
     private static readonly List<(string Root, ThumbnailStore Store)> Roots = [];
 
-    /// <summary>Whether the stores write — false for a <c>--new-instance</c>; set once at start-up, before any store.</summary>
+    /// <summary>Whether the stores write; set before any store — the tests' stores pass their own.</summary>
     public static bool Writes { get; set; } = true;
 
     /// <summary>
