@@ -167,6 +167,11 @@ the table, the shortcut working in a text field too, nothing while the toolbar i
 while Alt is held plus a tooltip on hover. § Keys, § Behaviour and § Display updated; § Display now states which
 occurrence is underlined and how the tooltip combines with a disabled checkbox's reason; two test rows added.
 
+### Iteration 3 — 2026-11-20 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a worktree (`.claude/worktrees/effect-tab-shortcuts`, branch
+`feature/effect-tab-shortcuts`).
+
 ---
 
 ## Implementation Log
