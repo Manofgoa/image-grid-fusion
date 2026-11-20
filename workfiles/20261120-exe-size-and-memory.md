@@ -1,0 +1,238 @@
+# Exe Size and Memory
+
+> Working document — a smaller published exe, less memory at rest and under load, a start-up no slower.
+> This file is the source of truth for the planned work until implemented,
+> then the log of every adjustment made to it afterwards.
+
+---
+
+## Overview
+
+The user asked whether splitting the app into several projects, loaded lazily — a rare effect accepting a few
+milliseconds to load its DLL — would make the exe smaller and the app lighter in memory.
+
+Every axis matters (scoping, 2026-11-20): the exe's size, the memory at rest, the memory under heavy use, the
+start-up time. Every feature stays **shipped** — nothing new becomes a downloadable component. The distribution
+form is **compared** here before the user decides.
+
+The measurements below show that the exe's weight is one assembly the app barely uses — the Windows SDK's WinRT
+projection — and that the memory at rest holds indexes the app loads whether their feature is on or not. Splitting
+the app into projects addresses neither (§ Project Split, Rejected).
+
+---
+
+## Measured State (2026-11-20)
+
+### The published exe
+
+`dotnet publish -c Release`, the csproj as it stands: **framework-dependent** (`SelfContained` false — the .NET 10
+Desktop Runtime installed on the machine is required), single-file, ReadyToRun.
+
+| Variant | Exe |
+|---|---|
+| **Current** — framework-dependent, single-file, ReadyToRun | **39.7 MB** |
+| Framework-dependent, single-file, IL only (no ReadyToRun) | 31.4 MB |
+| Self-contained, single-file, compressed, ReadyToRun | 82.3 MB |
+
+Beside the exe the publish folder holds `WebView2Loader.dll` (195 KB, native, needed), the pdb (593 KB) and the
+WebView2 packages' XML docs (657 KB, useless at run time).
+
+### What the exe holds (IL sizes, Debug build)
+
+| Assembly | Size | Share | Why it is there |
+|---|---|---|---|
+| `Microsoft.Windows.SDK.NET.dll` | **24.9 MB** | ~70 % | The WinRT projection of the **whole** Windows SDK, brought by the `windows10.0.19041.0` target |
+| `ImageGridFusion.dll` | 2.7 MB | ~8 % | The app (~69 000 lines) |
+| `Microsoft.Web.WebView2.Core.dll` + WinForms | 0.7 MB | | X sign-in window |
+| `WinRT.Runtime.dll` | 0.6 MB | | CsWinRT's runtime |
+| `SkiaSharp.dll` | 0.56 MB | | RapidOCR |
+| `Google.Protobuf.dll` | 0.49 MB | | Tokenizers (SentencePiece) |
+| `System.Numerics.Tensors.dll` | 0.41 MB | | ONNX Runtime |
+| `Microsoft.ML.Tokenizers.dll` | 0.33 MB | | SigLIP 2's tokenizer |
+| `Microsoft.ML.OnnxRuntime.dll` (managed) | 0.24 MB | | The engines |
+| `Clipper2Lib.dll`, `RapidOcrNet.dll` | 0.18 MB | | RapidOCR |
+
+The app uses **eight** WinRT namespaces of the thousands the projection holds: `Windows.Data.Pdf`
+(`Imaging/PdfPages`), `Windows.Media.Editing` (`Imaging/VideoFrames`), `Windows.Media.Audio` and
+`Windows.Media.Render` (`UI/PreviewSound`), `Windows.Media.Ocr`, `Windows.Graphics.Imaging` and
+`Windows.Globalization` (`Explorer/ContentExtractor`), `Windows.Storage` / `Windows.Storage.Streams`.
+
+ReadyToRun adds 8.3 MB (precompiled native code beside the IL) and buys the start-up time it was chosen for.
+
+### Memory at rest
+
+Read in the code (`FileExplorerPanel.LoadAndScanAsync`): at start-up the explorer loads, besides the file index,
+
+| Index | Loaded | Weight |
+|---|---|---|
+| `files.content` (OCR texts, tags, captions) | Always | Up to 32 KB of text a file; the word boxes decoded only when the arrow needs them (RULES.md § Content OCR Passes) |
+| `files.faces` (`FaceIndex`) | **Always — Face analysis off included** (off by default) | An embedding per face, then `Regroup()` computes the groups at once |
+| `files.vision` (`VisionIndex`) | **Always — Visual analysis off included** (off by default) | 768 `float` per image — ~3 KB, ~30 MB for 10 000 images — per root, each secondary source's too |
+
+Already bounded, nothing to do: the thumbnail cache (LRU, 200 items / 64 MB), the online thumbnails (200), the
+enlargements (`SourceImage.KeptUpscales`, 2), the ONNX sessions (released after 5 minutes or at the end of their pass,
+RULES.md § Engine Memory). The GC runs on its defaults (workstation, concurrent): no runtimeconfig setting.
+
+---
+
+## Project Split, Rejected
+
+Splitting the app into projects, each a DLL loaded when its feature is first used, gains **nothing** here:
+
+- **Memory**: .NET already loads an assembly at its first use, and a single-file bundle maps the exe — the pages of
+  a code never run are never read into memory. A rare effect's code costs no RAM until it runs, split or not.
+- **Size**: with every feature shipped (scoping answer), the DLLs sum to the same bytes as the bundle. The size would
+  only drop by moving a DLL out of the distribution — a downloadable component, refused.
+- **Cost**: a plugin boundary — interfaces, loading by reflection, the internal types the effects share
+  (`ImageLook`, `Compositor`, `GridPreview`) made public — across a codebase whose rules lean on one definition per
+  thing.
+
+What does weigh, and what this workfile acts on: the WinRT projection (size), the indexes loaded for features that
+are off (memory at rest), what is kept while the window is hidden (memory at rest).
+
+---
+
+## Distribution Comparison
+
+| Option | Exe | Needs on the machine | Start-up | Verdict |
+|---|---|---|---|---|
+| **A** — Current: framework-dependent, ReadyToRun | 39.7 MB | .NET 10 Desktop Runtime | Fast | Reference |
+| **B** — Framework-dependent, IL only | 31.4 MB | Same | Slower: everything JIT-compiled at first use (to measure) | −8 MB for a slower start |
+| **C** — Self-contained, compressed | 82.3 MB | Nothing | Slower: the bundle decompressed into memory at each start | Twice the size; the only one without the runtime |
+| **D** — A + a WinRT projection of the eight namespaces | **≈ 15–20 MB** (estimated) | Same as A | Same as A | The size gain without a trade-off |
+
+**D is the proposal**: the 24.9 MB projection replaced by one generated for the namespaces the app uses and what they
+depend on (`Windows.Foundation`, `Windows.Media.Core`, `Windows.Media.MediaProperties`, `Windows.Devices.Enumeration`
+for the AudioGraph…), compiled into the app's assembly. Its exact size is only known once built — the run measures it
+before going further (§ WinRT Projection).
+
+---
+
+## WinRT Projection
+
+- The target becomes **`net10.0-windows`** (no SDK version), which drops `Microsoft.Windows.SDK.NET.dll`; the
+  supported OS stays Windows 10 2004 (`SupportedOSPlatformVersion` 10.0.19041.0).
+- **`Microsoft.Windows.CsWinRT`** generates the projection at build time from the Windows SDK's metadata,
+  restricted by **`CsWinRTIncludes`** to the namespaces used — listed in the csproj, one per line, each with the file
+  that needs it. A new WinRT type used outside them fails the build: its namespace is added there.
+- **Its closure** is what CsWinRT needs to compile the eight namespaces; the list grows until the build passes,
+  no wider.
+- **Spike first**: the projection is built and measured before anything else. If the exe does not drop by at least
+  **10 MB**, or a namespace cannot be projected (the AudioGraph is the risk), the run stops this part, keeps option
+  A, and reports the measurement.
+- Checked by hand after it: a PDF page and a video frame shown, a video heard (AudioGraph), the Windows OCR pass run.
+
+---
+
+## Indexes Loaded on Need
+
+- **`files.faces`** is loaded — and the groups computed — only while **Face analysis** is on: at start-up when it
+  is on, when it is turned on otherwise. Turned off, the index and the groups are released. Each secondary source
+  alike.
+- **`files.vision`** is loaded only while **Visual analysis** is on, the same way. Turned off, released.
+- **The embeddings are kept as `Half`** in memory (`VisionIndex`): half the weight, the file unchanged on disk —
+  read as `float`, converted at load, converted back at write. The dot products convert on the fly; a similarity
+  differing by ~1e-3 keeps the same ranking in practice (to be pinned by a test).
+- `files.content` stays loaded at start-up: the content search is on by default and reads it at the first query.
+
+---
+
+## Memory While Hidden
+
+When the window is **hidden in the tray** (closed to the tray, or minimised), the app gives back what it can rebuild:
+
+- the file explorer's thumbnail cache (up to 64 MB) and the online thumbnails;
+- the preview's draw cache (`GridPreview._cache`) and the reduced copies (`SourceImage.ShownBitmap`);
+- then one compacting GC (`GCSettings.LargeObjectHeapCompactionMode` once), as *Unload engines* does.
+
+Shown again, they are rebuilt as they are drawn. The grid's images, their enlargements and cut-outs are kept: they
+cost a computation to rebuild.
+
+---
+
+## GC Settings
+
+- **`GCConserveMemory`** (runtimeconfig, 0–9) compacts the large object heap when it fragments — where the bitmaps'
+  buffers live. Tried at 5, measured; kept if the private bytes at rest drop without the preview stuttering.
+- **Concurrent GC** stays on: turning it off saves a background thread's memory but pauses the UI on every full
+  collection.
+
+---
+
+## Publish Folder
+
+- The WebView2 XML docs are left out of the publish (`PublishReferencesDocumentationFiles` false).
+- The pdb stays: `errors.log`'s stack traces read it for line numbers.
+
+---
+
+## Measurement Protocol
+
+Before the first change and after each part, the same three numbers, kept in `## Implementation Log`:
+
+| Number | How |
+|---|---|
+| Exe size | `dotnet publish -c Release`, the exe's bytes |
+| Start-up | Time from the process start to the window shown (`MainForm.OnShown`), median of 5 launches |
+| Memory at rest | The process's private bytes 30 s after start-up, the explorer on its favorites, the grid empty — with the user's real index next to the exe measured (§ Open Questions) |
+
+---
+
+## Test Impact
+
+| Behaviour to pin | Test file | Create / Update |
+|---|---|---|
+| An embedding stored as `Half` gives a dot product within 1e-3 of the `float` one, and the same ranking over a set of embeddings | `tests/ImageGridFusion.Tests/Explorer/VisionIndexHalfTests.cs` | Create |
+| `files.vision` written then read keeps its embeddings (format unchanged on disk) | `tests/ImageGridFusion.Tests/Explorer/VisionIndexHalfTests.cs` | Create |
+| Which indexes load for which settings (faces with Face analysis, vision with Visual analysis) — the decision extracted into a pure function | `tests/ImageGridFusion.Tests/Explorer/IndexLoadsTests.cs` | Create |
+
+The WinRT projection, the release while hidden and the GC setting are checked by measurement and by hand, not by unit
+tests.
+
+---
+
+## Open Questions
+
+- [ ] Option D (the trimmed WinRT projection, ≈ −20 MB, same start-up) — go, with the spike's 10 MB floor?
+- [ ] Option B too (IL only, −8 MB more, a slower start-up) — or keep ReadyToRun?
+- [ ] Release the caches while the window is hidden in the tray?
+- [ ] Which index measures the memory at rest — the Debug build's in the repository, or the exe the user runs daily
+      (its path)?
+
+---
+
+## Design Iterations
+
+### Iteration 1 — 2026-11-20
+
+Initial design from the scoping answers (every axis, every feature shipped, distribution compared) and the
+measurements: the project split rejected; the exe's weight traced to the WinRT projection (24.9 MB of 39.7 MB), a
+projection of the eight namespaces used proposed; the faces and vision indexes loaded only while their analysis is on,
+the embeddings as `Half` in memory; caches released while hidden; `GCConserveMemory` tried; the WebView2 docs left out
+of the publish.
+
+---
+
+## Implementation Log
+
+| Step | Iteration | Date | Notes |
+|---|---|---|---|
+| Code | | | |
+| Unit tests | | | |
+| README | | | |
+
+---
+
+## Q&A Log
+
+| # | Question | Answer | Date |
+|---|---|---|---|
+| 1 | What matters most? | The exe's size, the memory at rest, the memory under heavy use, the start-up time — all four | 2026-11-20 |
+| 2 | Which distribution form is acceptable? | Compare the options before deciding | 2026-11-20 |
+| 3 | Could rare features become downloadable components? | No — everything shipped | 2026-11-20 |
+| 4 | Simple or tricky subject? | Simple — one scout pass | 2026-11-20 |
+| 5 | Is .NET included in the exe or required on the machine? | Required: the exe is framework-dependent (answered by the agent) | 2026-11-20 |
+
+---
+
+*Last updated: 2026-11-20*
