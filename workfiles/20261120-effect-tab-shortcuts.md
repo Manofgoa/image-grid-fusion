@@ -62,7 +62,7 @@ Components: `UI/EffectTabs.cs` (drawing the tabs, their tooltip), `UI/MainForm.c
 
 - **Where the letters live**: one resource entry per tab and language, beside its label (`MainEffectCropKey` = `C`
   / `R`), never an `&` inside the label itself — the labels are read elsewhere (tooltips, preset descriptions),
-  where an `&` would show. A new tab gets its letter there.
+  where an `&` would show. A new tab gets its letter there. They are read through `UI/TabAccessKeys`.
 - **No conflict found**: no Alt + letter is taken in the main window today — `ProcessCmdKey` handles none, no
   control of the main window has an `&` mnemonic (the only one, `PanelPresetDescription`, is in the preset dialog),
   and the app has no menu bar. `SHORTCUTS.md` lists Alt only with the wheel, ↑, ↓, F4 and Space.
@@ -172,6 +172,24 @@ occurrence is underlined and how the tooltip combines with a disabled checkbox's
 Go given: code, unit tests and documentation, in a worktree (`.claude/worktrees/effect-tab-shortcuts`, branch
 `feature/effect-tab-shortcuts`).
 
+### Iteration 4 — 2026-11-20 — 🧭 Implementation choices
+
+No rule broken. Choices the frozen design did not state:
+
+- **`UI/TabAccessKeys`** holds the letters (read from `Strings.Main…Key`), the key resolution (`CellEffectFor` /
+  `GlobalEffectFor`: exactly Alt, or exactly Alt + Shift, and a letter A to Z), the underline's index
+  (`UnderlineIndex`, the label folded by Unicode decomposition) and the tooltip's shortcut text (`Shortcut`).
+- **`EffectTabs`** takes an optional `access` function — a tab's letter and its shortcut text — so the class stays
+  generic; it underlines through `TextRenderer`'s `&` prefix (`TabAccessKeys.WithPrefix`, the label's own `&`
+  doubled) while `ShowKeyboardCues`, and repaints on `OnChangeUICues`.
+- **The tooltip's text** is a resource of its own, `MainEffectShortcutTip` (`{0} ({1})`), in both files.
+- **`MainForm.SelectTabByKey`** runs right after F1 in `ProcessCmdKey`, before the text-field whitelist, so a text
+  field never keeps the key.
+- **`SHORTCUTS.md` / `.fr.md`** got their `## Effect Tabs` / `## Onglets d'effets` section right after *Anywhere*,
+  with a paragraph under the table; they are committed **with the code**, as RULES.md § Keyboard Shortcuts requires,
+  rather than in the documentation commit.
+- **README** unchanged: it lists no keys (RULES.md § Keyboard Shortcuts › One place per fact).
+
 ---
 
 ## Implementation Log
@@ -181,12 +199,12 @@ says so rather than staying blank.
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | | | |
-| Unit tests | | | |
-| SHORTCUTS.md / SHORTCUTS.fr.md | | | |
-| RULES.md | | | |
-| GLOSSARY.md / GLOSSARY.fr.md | | | |
-| README | | | |
+| Code | 3 | 2026-11-20 | `TabAccessKeys`, `EffectTabs`, `MainForm`, both resource files |
+| Unit tests | 3 | 2026-11-20 | `TabAccessKeysTests`, 9 passing |
+| SHORTCUTS.md / SHORTCUTS.fr.md | 3 | 2026-11-20 | Committed with the code |
+| RULES.md | 3 | 2026-11-20 | § Effects Toolbar |
+| GLOSSARY.md / GLOSSARY.fr.md | 3 | 2026-11-20 | *Effect tab* |
+| README | 3 | 2026-11-20 | Not applicable — lists no keys |
 
 ---
 
