@@ -570,15 +570,15 @@ Les moteurs et votre fichier d'étiquettes (vision-tags.txt) restent.</value></d
   <data name="MainLabelDepth" xml:space="preserve"><value>Profondeur : {0} %</value></data>
   <data name="MainLabelDuration" xml:space="preserve"><value>Durée : {0:0.0} s</value></data>
   <data name="MainLabelEdges" xml:space="preserve"><value>Bords : {0} %</value></data>
-  <data name="MainLabelGaps" xml:space="preserve"><value>Interstices : {0:0.0} %</value></data>
-  <data name="MainLabelGrow" xml:space="preserve"><value>Étendre : {0:+0.0;-0.0;0.0} %</value></data>
+  <data name="MainLabelGaps" xml:space="preserve"><value>Interstices : {0:0.00} %</value></data>
+  <data name="MainLabelGrow" xml:space="preserve"><value>Étendre : {0:+0.00;-0.00;0.00} %</value></data>
   <data name="MainLabelHue" xml:space="preserve"><value>Teinte : {0:+0;-0;0}°</value></data>
   <data name="MainLabelIntensity" xml:space="preserve"><value>Intensité : {0}%</value></data>
   <data name="MainLabelOpacity" xml:space="preserve"><value>Opacité : {0} %</value></data>
   <data name="MainLabelPause" xml:space="preserve"><value>Pause : {0:0.0} s</value></data>
   <data name="MainLabelPixels" xml:space="preserve"><value>Pixels : {0} %</value></data>
   <data name="MainLabelSignedPercent" xml:space="preserve"><value>{0} : {1:+0;-0;0} %</value></data>
-  <data name="MainLabelSoften" xml:space="preserve"><value>Adoucir : {0:0.0} %</value></data>
+  <data name="MainLabelSoften" xml:space="preserve"><value>Adoucir : {0:0.00} %</value></data>
   <data name="MainLabelSpeed" xml:space="preserve"><value>Vitesse : {0}</value></data>
   <data name="MainLabelThickness" xml:space="preserve"><value>Épaisseur : {0:0.0} %</value></data>
   <data name="MainLabelTolerance" xml:space="preserve"><value>Tolérance : {0} %</value></data>
@@ -1298,4 +1298,5 @@ Son index — les fichiers listés, les textes lus, les visages et l'analyse vis
   <data name="UiUpscaleTooLarge" xml:space="preserve"><value>Trop grande pour ×{0} : l'image dépasserait {1} px sur son plus grand côté</value></data>
   <data name="UiZoomContainTip" xml:space="preserve"><value>Garde toute l'image dans sa cellule, quelle que soit sa taille : des bandes d'un côté</value></data>
   <data name="UiZoomFillTip" xml:space="preserve"><value>Garde la cellule couverte par l'image, quelle que soit sa taille : le surplus est rogné</value></data>
+  <data name="ValueFieldTip" xml:space="preserve"><value>Cliquer pour taper une valeur ({0} à {1})</value></data>
 </root>

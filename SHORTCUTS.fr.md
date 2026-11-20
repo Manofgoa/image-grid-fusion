@@ -103,6 +103,10 @@ Tant que l'onglet Format est sélectionné : les bords et les coins du canevas m
 | <kbd>Ctrl</kbd>+<kbd>Molette</kbd> sur un curseur | 5 % par cran, sur les multiples de 5 |
 | <kbd>Molette</kbd> sur le curseur Zoom | Les pas de zoom de la molette sur une cellule — <kbd>Ctrl</kbd> pour les plus fins |
 | <kbd>←</kbd> <kbd>→</kbd>, <kbd>PageUp</kbd> <kbd>PageDown</kbd>, <kbd>Home</kbd> <kbd>End</kbd> sur un curseur | Le déplacer d'un petit pas, d'un grand pas, jusqu'à un bout |
+| <kbd>Clic</kbd> sur le nom ou la valeur d'un curseur | Taper sa valeur, dans l'unité affichée |
+| <kbd>F2</kbd> ou <kbd>Enter</kbd> sur un curseur | Taper sa valeur, dans l'unité affichée |
+| <kbd>Enter</kbd> dans le champ de valeur d'un curseur | Appliquer le nombre saisi — ramené dans les bornes, un angle ramené sur le tour — et fermer le champ |
+| <kbd>Escape</kbd> dans le champ de valeur d'un curseur | Fermer le champ, la valeur telle qu'elle était |
 | <kbd>↑</kbd> <kbd>↓</kbd> dans un champ de temps (Lecture, Bande son, la plage) | Une image de plus ou de moins, reportée d'un champ à l'autre |
 | <kbd>Ctrl</kbd>+<kbd>↑</kbd> <kbd>Ctrl</kbd>+<kbd>↓</kbd> dans un champ de temps (Lecture, Bande son, la plage) | 5 images |
 | <kbd>Molette</kbd> sur un champ de temps (Lecture, Bande son, la plage) | Une image par cran — 5 avec <kbd>Ctrl</kbd> |

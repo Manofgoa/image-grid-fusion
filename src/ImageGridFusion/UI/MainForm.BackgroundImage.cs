@@ -20,12 +20,12 @@ internal sealed partial class MainForm
     private readonly BackgroundFitStrip _backgroundFit = new() { Anchor = AnchorStyles.Left };
     private readonly PictureBox _backgroundImageOpacityIcon = OpacityIcon();
     private readonly StepSlider _backgroundImageOpacity = OptionSlider(0, 100, 10);
-    private readonly Label _backgroundImageOpacityLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _backgroundImageOpacityLabel = new();
 
     // The image's Zoom effect, under its opacity (workfiles/20261104-grid-background-image.md, Iteration 7): the cell Zoom slider's scale.
     private readonly PictureBox _backgroundImageZoomIcon = OpacityIcon();
     private readonly StepSlider _backgroundImageZoom = OptionSlider((int)Math.Round(Math.Log2(ImageLook.MinZoom) * 100), (int)Math.Round(Math.Log2(ImageLook.MaxZoom) * 100), 10);
-    private readonly Label _backgroundImageZoomLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _backgroundImageZoomLabel = new();
     private int _backgroundIconSize;
     private bool? _backgroundEditShowsDone;
 
@@ -167,6 +167,21 @@ internal sealed partial class MainForm
         this._toolTip.SetToolTip(this._backgroundImageBox, image?.Image.FilePath is { } path
             ? Texts.Format(Strings.PanelBgImageBoxTipFile, Path.GetFileName(path))
             : Strings.PanelBgImageBoxTipEmpty);
+    }
+
+    /// <summary>
+    /// A zoom typed in the background image's Zoom field, applied exactly — the log scale of the slider too coarse for
+    /// it — the thumb rounded to it (workfiles/20261105-slider-exact-value.md).
+    /// </summary>
+    private void ApplyTypedBackgroundImageZoom(double zoom)
+    {
+        zoom = Math.Clamp(zoom, ImageLook.MinZoom, ImageLook.MaxZoom);
+        bool syncing = this._syncingEffects;
+        this._syncingEffects = true;
+        this._backgroundImageZoom.Value = Math.Clamp((int)Math.Round(Math.Log2(zoom) * 100), this._backgroundImageZoom.Minimum, this._backgroundImageZoom.Maximum);
+        this._syncingEffects = syncing;
+        this._backgroundImageZoomLabel.Text = ZoomText(zoom);
+        this.ChangeBackgroundImage(image => this.Zoomed(image, zoom));
     }
 
     private static string ZoomText(double zoom) => Texts.Format(Strings.PanelBgImageZoomText, zoom * 100);
