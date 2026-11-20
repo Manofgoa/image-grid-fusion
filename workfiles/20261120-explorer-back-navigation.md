@@ -153,6 +153,10 @@ the breadcrumb; nothing while collapsed; not persisted, 50 places; selection and
 reading: a place gone gives its nearest existing one; a new GIPHY key or rating drops the kept lists
 from the history.
 
+### Iteration 3 — 2026-11-20 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a worktree on `feature/explorer-back-navigation`.
+
 ---
 
 ## Implementation Log
