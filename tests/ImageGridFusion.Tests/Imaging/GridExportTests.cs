@@ -84,6 +84,41 @@ public sealed class GridExportTests
     }
 
     [TestMethod]
+    public void VideoDecodedSmallerKeepsItsPictureToTheBottomRow()
+    {
+        var pages = VideoFrames.TryOpen(_source);
+        Assert.IsNotNull(pages);
+        using (pages)
+        using (var reader = pages.OpenAnimation(0.5))
+        using (var frame = reader.FrameAt(TimeSpan.Zero))
+        {
+            Assert.IsNotNull(frame);
+            Assert.AreEqual(new Size(320, 180), frame.Size);
+
+            // The source's frames are 360 rows, decoded padded to 368: the bottom row is still the picture's background.
+            var expected = Color.FromArgb(20, 40, 90);
+            foreach (int y in new[] { 0, frame.Height - 1 })
+            {
+                var pixel = frame.GetPixel(frame.Width / 2, y);
+                Assert.IsTrue(Math.Abs(pixel.R - expected.R) + Math.Abs(pixel.G - expected.G) + Math.Abs(pixel.B - expected.B) < 30, $"Row {y}: {pixel}");
+            }
+        }
+    }
+
+    [TestMethod]
+    public void ReducedExportDecodesSmallAndWritesEveryFrame()
+    {
+        using var image = Load();
+        using var job = GridExport.Job.Capture([image], GridLayout.Default(1), OutputFormats.TwitterRatio, GridBorders.Initial(Color.Lime, rounded: false), videoMaxSide: 1280, exact: new Size(240, 126));
+        string path = Path.Combine(_folder, $"reduced-{Guid.NewGuid():N}.mp4");
+
+        var result = GridExport.RenderAnimation(job, GridExport.Format.Mp4, path, null, CancellationToken.None, choice: new ExportChoice(VideoEncoderChoice.Cpu, ExportLevel.Quality));
+
+        Assert.AreEqual(new Size(240, 126), result.Size);
+        Assert.AreEqual(FrameRate.Default.FrameCount(SourceLength), VideoFrames.TryOpen(path)!.Count);
+    }
+
+    [TestMethod]
     public void TrialRenderWritesItsFramesThenDeletesItsFile()
     {
         using var image = Load();
