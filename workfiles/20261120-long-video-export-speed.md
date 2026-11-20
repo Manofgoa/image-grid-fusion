@@ -167,6 +167,8 @@ The duration and the size the export will take with the choices made (Q4):
   compose two frames at once (Q9)?~~ → Both (Iteration 7)
 - [ ] Q12 — The Background's extending fills cost ~18 ms a frame whatever the canvas: make them cheaper (the
   extension computed once while the image does not move, only its edges' pixels read again)? Found by the run.
+- [ ] Q13 — The surface cascade's export on the pipeline too — the levels' frame rate, decoding at the drawn size, two
+  composers? Found at the merge (Iteration 9).
 
 ---
 
@@ -316,6 +318,16 @@ User: both (Q9, Q11).
 - **Found, out of scope**: the Background's extending fills (Corner pixel, Miter, Background corners) cost ~18 ms a
   frame whatever the canvas — the cell's pixels filled and painted through a bitmap at every frame — the stage the
   export waits for when they are on. Q12.
+
+### Iteration 9 — 2026-11-21 — ⚙️ Post-implementation — Merged with main
+
+User: bring `main` into the branch, then merge (86 commits on `main` meanwhile: the surface cascade, the settings menu
+grouping, the exe size work). Four files in conflict, both sides kept — the texts, `MixedSound`'s windows beside
+`VideoEncoding` —, the output readout and the export choices reading the video length through `VideoLengthNow`, so the
+surface cascade counts. The surface cascade's export (`GridExport.RenderSequence`) takes the encoder choice and its
+quality-vs-speed, the CPU taking over a failing GPU, and the time left; it keeps its own loop — 30 fps, one frame at a
+time, full-size decoding — and its exports keep no throughput. Q13 asked. 294 tests passing.
+
 
 ---
 
