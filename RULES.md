@@ -302,7 +302,31 @@ others keeping their `FlowLayoutPanel` until then:
   at one frame among many `LongWidth` (200) —, its icon at its left. Its caption is a `SliderCaption`: the text
   the code sets, `Name: value`, drawn split above the slider — the name at the left, the value at the right —
   or whole after it in the Grid; its `Caption` replaces the name, `""` drawing the value alone when the line's
-  caption names it already. `SliderCaption.ValueBounds` gives where the value is drawn.
+  caption names it already. `SliderCaption.ValueBounds` gives where the value is drawn — where the field typing
+  it lies (§ Typed Values).
+
+#### Typed Values
+
+Every option slider's value is typed too (origin: `workfiles/20261105-slider-exact-value.md`), one field,
+`UI/ValueField`:
+
+- **Every value label is a `SliderCaption`** — above its slider in a tab laid out as feature lines, inline elsewhere —
+  attached by `ValueField.Attach` with its **`SliderValue`**: from the slider's value to the number shown and back
+  (`Plain`, `Angle`, `Negated`, `Scaled`, `Zoom`), its bounds the slider's ends read through it. A new slider attaches
+  its caption with its `SliderValue`; a value its slider cannot hold exactly applies through `SliderValue.Exact` (the
+  zooms).
+- **Opened** by a click on the caption — its name as much as its value —, or F2 or Enter on the slider; a disabled
+  slider opens nothing. A text box floats over the value (`ValueBounds`), its number selected; its tooltip gives the
+  bounds in the unit shown (`ValueFieldTip`).
+- **The unit shown is typed**, read leniently (`ValueField.Parse`): `.` or `,` in both languages, the unit and spaces
+  ignored; a value out of the bounds is clamped, an angle wrapped round its turn (`ValueField.Bounded`); finer than
+  the slider's grain, it is brought onto it — the zooms aside, exact. Not a number, or the value shown: nothing applied.
+- **Applied through the slider's own route** — its value set, so `ChangeLook` turns the effect on as any option does
+  (§ above) — on Enter, the focus back on the slider, or on a click anywhere else, applied before that click acts (the
+  field's message filter); the field's options hidden, it applies and closes; disabled — an export —, it closes
+  applying nothing. Escape closes it as it was. One value applied, one undo step.
+- **↑ ↓ and the wheel do nothing in it**; while it is focused it keeps the editing keys (`ValueField.IsEditing`, the
+  whitelist in `MainForm.ProcessCmdKey`).
 
 ### Color Options
 
