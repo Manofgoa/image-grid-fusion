@@ -1150,6 +1150,30 @@ What the URL zone loads (origin: `workfiles/20261009-url-content.md`), `Web/`:
 - The zone — its URL, its preview — is **not persisted** and is **out of the undo history**; a newer
   load cancels the one running, its partial file deleted.
 
+## Explorer Thumbnails
+
+How the file explorer's tiles get their pictures (origin: `workfiles/20261120-explorer-progressive-thumbnails.md`),
+`UI/ThumbnailCache.cs`, `Explorer/ThumbnailSchedule.cs`:
+
+- **Steps**: a tile's picture climbs **steps** — shares of the size it is drawn at, the ⚙ menu's *Thumbnail steps* among
+  5, 10, 25, 33, 50 % (`AppSettings.ThumbnailStepPercents`, 10 → 25 → 50 by default), 100 % always last
+  (`ThumbnailSteps.Sides`). A file's steps below 100 % are read from **Windows' cache only** (`ShellThumbnail.TryLoad`'s
+  `cacheOnly`): never an extraction, a miss sending the tile straight to 100 %. A folder has one step; a face's lowest is
+  cut out of its file's thumbnail (`FaceCrops.FromThumbnail`). A tile never goes back down a step.
+- **One order**, `ThumbnailSchedule`: the lowest step of **every loaded tile** — visible, then ahead, then behind —; then
+  each step of the visible tiles alongside the step below of the tiles ahead, two below for those behind. The grid tells
+  the caches where each loaded tile stands whenever the scroll, the list, the height or the layout change
+  (`ThumbnailGrid.UpdateWanted`); a tile no longer loaded is dropped, its step in flight refused. A new kind of tile
+  picture is a `ThumbnailKind`, its steps in `ThumbnailCache.LevelsOf` and its load in `ThumbnailCache.Run`.
+- **Shared workers**: every `ThumbnailCache` — the tiles', the Details strips' — is loaded by `ThumbnailWorkers`, as many
+  at once as the ⚙ menu's *Thumbnails loaded at once* (`AppSettings.ThumbnailWorkers`, 1 to 8, 4 by default), each taking
+  the step that comes first across the caches.
+- **Memory**: the lowest step of every tile is kept apart from the others, so a tile the main cache dropped shows it at
+  once; only the tiles nearest the view climb past it — as many as the main cache holds — so a picture loaded never
+  evicts the next. A tile size change keeps every picture, stale, until a sharper step arrives: no tile goes blank.
+- **GIPHY** keeps its own downloads (`OnlineThumbnails`): its still (`GiphyItem.Still`) before its animated GIF, the
+  stills first, then the tiles painted last.
+
 ## Online Libraries
 
 A web service of media searched from the file explorer, in views of its own — GIPHY the first, its GIFs and its
