@@ -1179,6 +1179,32 @@ What the URL zone loads (origin: `workfiles/20261009-url-content.md`), `Web/`:
 - The zone — its URL, its preview — is **not persisted** and is **out of the undo history**; a newer
   load cancels the one running, its partial file deleted.
 
+## Download History
+
+The URL zone's previous loads, kept between sessions with their thumbnails and shown in the file explorer's
+**Downloads view** (origin: `workfiles/20261120-download-history.md`), `Web/DownloadHistory`, `UI/FileExplorerPanel.Downloads.cs`:
+
+- **Recorded where a load succeeds**: `UrlZone.Loaded`, raised by `UrlZone.RunAsync` with the URL, its `UrlLoadResult`, its
+  facts and a thumbnail at `DownloadHistory.ThumbnailSide` (256 px). The URL zone's loads only — never GIPHY's. **One entry
+  per URL**: loading it again replaces its entry and moves it to the top.
+- **Kept like the index**, in `index\` next to the exe: the list in `download-history.json` (`DownloadHistory.FileName`),
+  the thumbnails in `download-history\` (`FolderName`), a JPEG — a PNG when it holds transparency — named by the URL's tag.
+  An unreadable list follows `../CLAUDE.md` § Config Files at start-up.
+- **The files are not kept**: `UrlDownloads.Clean` still empties `url-downloads\` at start-up. A tile whose file is gone
+  is drawn faded (`ExplorerRow.Unavailable`); a click, a double-click or a drag of it puts its URL back into the URL zone
+  (`UrlZone.ShowUrl`) — nothing downloads by itself. A tile whose file is there is a file tile: dragged, added, copied,
+  saved (§ Save Dialogs), never hearted.
+- **The limit** is an app setting (`AppSettings.DownloadHistoryLimit`, one of `DownloadHistory.Limits`: None, 100, 500,
+  1000 by default, 10000), set in the ⚙ menu's **Download history** submenu (`UI/MainForm.Downloads.cs`): a lower one
+  drops the oldest entries **at once**, their thumbnails with them, after a confirmation saying how many; **None** empties
+  the history, records nothing and takes the view out of the drop-down and the Ctrl+F cycle (`FileExplorerPanel.IsOffered`).
+  **Clear history…** and a tile's **Remove from history** drop entries the same way; no route touches a downloaded file.
+- **The search box filters it** locally (`DownloadHistory.Filter`): every query word in the name or the URL, ranked by
+  `FileSearch.LevelOf` (§ Search Word Levels), the newest first within a level. Never a network call.
+- **Written by the normal instance only** (`DownloadHistory.InstanceWrites`, set in `Program.Main`): a `--new-instance`
+  shows the history and writes nothing into it — no load recorded, no removal or trimming saved.
+- Out of the undo history; a place of the explorer history like any view (§ Explorer History).
+
 ## Explorer History
 
 The places the file explorer showed, walked back and forward like a browser's (origin:
