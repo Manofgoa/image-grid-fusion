@@ -228,10 +228,10 @@ says so rather than staying blank.
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | 4 | 2026-11-20 | `ThumbnailStore`, `ThumbnailStores`, `ThumbnailPass`; `ThumbnailCache.Run`; the pass in `Extract`; ⚙ entries |
-| Unit tests | 4 | 2026-11-20 | `ThumbnailDiskCacheTests` — 13 tests; the thumbnail suites, 28 passing |
-| README | 4 | 2026-11-20 | File explorer and ⚙ menu, both languages |
-| RULES.md / GLOSSARY | 4 | 2026-11-20 | § Explorer Thumbnails, § Content OCR Passes; a *Disk thumbnail cache* row in both glossaries |
+| Code | 4, 7 | 2026-11-20, 2026-11-21 | `ThumbnailStore`, `ThumbnailStores`, `ThumbnailPass`; `ThumbnailCache.Run`; the pass in `Extract`; ⚙ entries |
+| Unit tests | 4, 7 | 2026-11-20, 2026-11-21 | `ThumbnailDiskCacheTests` — 15 tests; the thumbnail suites, 30 passing |
+| README | 4, 6, 7 | 2026-11-20, 2026-11-21 | File explorer and ⚙ menu, both languages |
+| RULES.md / GLOSSARY | 4, 6, 7 | 2026-11-20, 2026-11-21 | § Explorer Thumbnails, § Content OCR Passes; a *Disk thumbnail cache* row in both glossaries |
 
 ---
 
