@@ -74,6 +74,14 @@
   <data name="CompUpscaleTitle" xml:space="preserve"><value>Agrandissement — {0}</value></data>
   <data name="CompUrlCompanionsHint" xml:space="preserve"><value>{0} pour un plus grand format · {1} · {2}</value></data>
   <data name="CompUrlCompanionsLink" xml:space="preserve"><value>Installer les compagnons de yt-dlp…</value></data>
+  <data name="CompUrlSignInLink" xml:space="preserve"><value>Se connecter à X…</value></data>
+  <data name="CompUrlSignInAgainLink" xml:space="preserve"><value>Se reconnecter à X…</value></data>
+  <data name="CompUrlRatingSensitive" xml:space="preserve"><value>Sensible</value></data>
+  <data name="CompUrlRatingSensitiveTip" xml:space="preserve"><value>Contenu sensible</value></data>
+  <data name="CompUrlRatingAge" xml:space="preserve"><value>{0}+</value></data>
+  <data name="CompUrlRatingAgeTip" xml:space="preserve"><value>Déconseillé aux moins de {0} ans</value></data>
+  <data name="CompUrlViaAccount" xml:space="preserve"><value>Via compte X</value></data>
+  <data name="CompUrlViaAccountTip" xml:space="preserve"><value>Téléchargé avec votre compte X — indisponible en anonyme</value></data>
   <data name="CompUrlCompanionsNeed" xml:space="preserve"><value>yt-dlp charge les plus grands formats avec ses compagnons : Deno, l'environnement JavaScript dont ont besoin les formats de YouTube, et ffmpeg, qui assemble une piste vidéo et son son. Chargez à nouveau l'URL une fois qu'ils sont installés.</value></data>
   <data name="CompUrlDownloadingPercent" xml:space="preserve"><value>Téléchargement… {0} %</value></data>
   <data name="CompUrlDownloadingSize" xml:space="preserve"><value>Téléchargement… {0}</value></data>
@@ -86,10 +94,14 @@
   <data name="CompUrlMegabytes" xml:space="preserve"><value>{0} Mo</value></data>
   <data name="CompUrlMerging" xml:space="preserve"><value>Assemblage de la vidéo et de son son…</value></data>
   <data name="CompUrlNotAddress" xml:space="preserve"><value>Ce n'est pas une adresse web</value></data>
-  <data name="CompUrlPlaceholder" xml:space="preserve"><value>Collez une URL (publication X, image, vidéo…)</value></data>
+  <data name="CompUrlPlaceholder" xml:space="preserve"><value>Collez une URL (Ctrl+L)</value></data>
   <data name="CompUrlReadyTooltip" xml:space="preserve"><value>Glissez dans une cellule · clic droit pour plus d'options</value></data>
   <data name="CompUrlResolving" xml:space="preserve"><value>Recherche du média…</value></data>
+  <data name="CompUrlSeconds" xml:space="preserve"><value>{0} s</value></data>
   <data name="CompUrlSiteNeedsYtDlp" xml:space="preserve"><value>Ce site a besoin de yt-dlp</value></data>
+  <data name="CompUrlTitle" xml:space="preserve"><value>Téléchargement de contenu</value></data>
+  <data name="CompUrlTitleSources" xml:space="preserve"><value>(X / Twitter, YouTube, Instagram, TikTok, Reddit…)</value></data>
+  <data name="CompUrlTitleTip" xml:space="preserve"><value>Liens directs vers une image ou une vidéo, publications X / Twitter, et les plus de 1 800 sites que yt-dlp prend en charge — yt-dlp installé depuis la fenêtre Mises à jour des composants</value></data>
   <data name="CompUrlYtDlpNeed" xml:space="preserve"><value>Le média de ce site est chargé avec yt-dlp — avec Deno et ffmpeg, ses compagnons, pour les plus grands formats. Chargez à nouveau l'URL une fois qu'ils sont installés.</value></data>
   <data name="CompWebCouldntReach" xml:space="preserve"><value>Impossible de joindre {0} : {1}</value></data>
   <data name="CompWebCouldntSaveFile" xml:space="preserve"><value>Impossible d'enregistrer le fichier : {0}</value></data>
@@ -159,6 +171,7 @@ Les fonctionnalités qui en ont besoin les proposeront à nouveau.</value></data
   <data name="CompXPostCouldntRead" xml:space="preserve"><value>Impossible de lire la réponse de X : {0}</value></data>
   <data name="CompXPostNoMedia" xml:space="preserve"><value>Aucune photo ni vidéo dans cette publication</value></data>
   <data name="CompXPostNotFound" xml:space="preserve"><value>Publication introuvable ou privée</value></data>
+  <data name="CompXPostSignedInOnly" xml:space="preserve"><value>X ne montre cette publication qu'aux comptes connectés (contenu sensible)</value></data>
   <data name="CompXPostUnreadable" xml:space="preserve"><value>X a répondu quelque chose d'illisible</value></data>
   <data name="CompYtDlpFailed" xml:space="preserve"><value>yt-dlp a échoué (code de sortie {0})</value></data>
   <data name="CompZipAnswered" xml:space="preserve"><value>{0} a répondu {1} {2}</value></data>
@@ -283,6 +296,11 @@ Les fonctionnalités qui en ont besoin les proposeront à nouveau.</value></data
   <data name="ExplorerLookingForFaces" xml:space="preserve"><value> · recherche de visages…</value></data>
   <data name="ExplorerLowQuality" xml:space="preserve"><value>Faible qualité</value></data>
   <data name="ExplorerMenuCopy" xml:space="preserve"><value>Copier</value></data>
+  <data name="ExplorerMenuSave" xml:space="preserve"><value>Enregistrer…</value></data>
+  <data name="ExplorerSaveFilterType" xml:space="preserve"><value>Fichier {0} (*{1})</value></data>
+  <data name="ExplorerStatusSaved" xml:space="preserve"><value>{0} enregistré dans {1}</value></data>
+  <data name="ExplorerStatusSaveFailed" xml:space="preserve"><value>Échec de l'enregistrement : {0}</value></data>
+  <data name="ExplorerTipSaveNotDownloaded" xml:space="preserve"><value>Cliquez d'abord sur la tuile pour la télécharger</value></data>
   <data name="ExplorerMenuCopyFullPath" xml:space="preserve"><value>Copier le chemin complet</value></data>
   <data name="ExplorerMenuCopyPng" xml:space="preserve"><value>Copier en PNG</value></data>
   <data name="ExplorerMenuEditDescription" xml:space="preserve"><value>Modifier la description…</value></data>
@@ -490,7 +508,8 @@ Dans la vue Dossiers, les dossiers viennent en premier, de A à Z.</value></data
   <data name="MainFileMany" xml:space="preserve"><value>{0} fichiers</value></data>
   <data name="MainFileOne" xml:space="preserve"><value>1 fichier</value></data>
   <data name="MainFillHoles" xml:space="preserve"><value>Boucher les trous</value></data>
-  <data name="MainFolderNameExport" xml:space="preserve"><value>Export</value></data>
+  <data name="MainFitToSoundtrack" xml:space="preserve"><value>Caler sur la bande son</value></data>
+  <data name="MainFitToSoundtrackTip" xml:space="preserve"><value>La vidéo dure une lecture de la partie jouée de la bande son, depuis le début de la grille, Garder la plage cochée</value></data>
   <data name="MainForgetFacesAsk" xml:space="preserve"><value>Oublier chaque visage trouvé et chaque personne nommée, masquée ou fusionnée ? L'analyse des visages est désactivée ; réactivée, elle recherche les visages depuis le début.
 
 Le moteur de visages reste téléchargé.</value></data>
@@ -544,6 +563,8 @@ Les moteurs et votre fichier d'étiquettes (vision-tags.txt) restent.</value></d
   <data name="MainImageCountMany" xml:space="preserve"><value>{0} images</value></data>
   <data name="MainImageCountOne" xml:space="preserve"><value>1 image</value></data>
   <data name="MainInvert" xml:space="preserve"><value>Inverser</value></data>
+  <data name="MainKeepRange" xml:space="preserve"><value>Garder la plage</value></data>
+  <data name="MainKeepRangeTip" xml:space="preserve"><value>Garde la plage telle qu'elle est réglée quand la boucle de la grille change — une vidéo ou un calque ajouté, retiré ou découpé ; cochée d'elle-même quand la plage est réglée, décochée par Auto ; décochée, la plage revient à toute la boucle</value></data>
   <data name="MainLabelAngle" xml:space="preserve"><value>Angle : {0:+0;-0;0}°</value></data>
   <data name="MainLabelBackAndForth" xml:space="preserve"><value>Aller-retour : {0} s</value></data>
   <data name="MainLabelBlend" xml:space="preserve"><value>Mélange : {0} %</value></data>
@@ -589,8 +610,10 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainLengthNoImage" xml:space="preserve"><value>Aucune image</value></data>
   <data name="MainLengthPlays" xml:space="preserve"><value>{0} — {1}, joué {2}</value></data>
   <data name="MainLengthPng" xml:space="preserve"><value>Un PNG : aucun contenu n'est en lecture et la bande son est désactivée</value></data>
+  <data name="MainLengthRange" xml:space="preserve"><value>Plage de {0} à {1} de la ligne de temps ; la boucle de la grille dure {2}</value></data>
   <data name="MainLengthSoundtrack" xml:space="preserve"><value>Vidéo MP4 de {0} : la durée de la bande son, {1} ; les images sont fixes</value></data>
   <data name="MainLengthSoundtrackCut" xml:space="preserve"><value>Bande son {0} — {1}, coupée à {2}</value></data>
+  <data name="MainLengthSoundtrackOnce" xml:space="preserve"><value>Bande son {0} — {1}, jouée une fois, puis silence</value></data>
   <data name="MainLengthSoundtrackPlays" xml:space="preserve"><value>Bande son {0} — {1}, jouée {2}</value></data>
   <data name="MainLengthTurn" xml:space="preserve"><value>{0} — tour de {1}, à partir de {2}</value></data>
   <data name="MainLineAlign" xml:space="preserve"><value>Alignement</value></data>
@@ -626,6 +649,16 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainNotifyCopyFailedBody" xml:space="preserve"><value>{0} Copier la dernière {1} remet {2} dans le presse-papiers.</value></data>
   <data name="MainNotifyExportFailed" xml:space="preserve"><value>Échec de l'export {0}</value></data>
   <data name="MainNotifySaved" xml:space="preserve"><value>{0} enregistré</value></data>
+  <data name="MainOutputEstimate" xml:space="preserve"><value>≈ {0}</value></data>
+  <data name="MainOutputReadout" xml:space="preserve"><value>{0} · {1} · {2} × {3}</value></data>
+  <data name="MainOutputReadoutNoSize" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="MainOutputTipKnown" xml:space="preserve"><value>Ce que produisent Copier et Enregistrer : la taille du fichier donné par le dernier Copier ou Enregistrer, la grille inchangée depuis</value></data>
+  <data name="MainOutputTipMp4" xml:space="preserve"><value>Ce que produisent Copier et Enregistrer, une vidéo MP4 : sa taille au pire, la vidéo à {0} Mb/s pendant {1}, son conteneur compris</value></data>
+  <data name="MainOutputTipMp4Sound" xml:space="preserve"><value>Ce que produisent Copier et Enregistrer, une vidéo MP4 : sa taille au pire, la vidéo à {0} Mb/s pendant {1} plus sa piste son, son conteneur compris</value></data>
+  <data name="MainOutputTipNone" xml:space="preserve"><value>Rien à exporter : le format, la taille et les dimensions de ce que produisent Copier et Enregistrer s'affichent ici</value></data>
+  <data name="MainOutputTipPng" xml:space="preserve"><value>Ce que produisent Copier et Enregistrer, un PNG : sa taille au pire, stocké sans compression — le vrai fichier est en général bien plus petit</value></data>
+  <data name="MainOutputTipWriting" xml:space="preserve"><value>Ce que l'export en cours a écrit jusqu'ici</value></data>
+  <data name="MainOutputWriting" xml:space="preserve"><value>{0}…</value></data>
   <data name="MainPause" xml:space="preserve"><value>Pause</value></data>
   <data name="MainPickerAddImages" xml:space="preserve"><value>Ajouter des images</value></data>
   <data name="MainPickerAllFiles" xml:space="preserve"><value>Tous les fichiers (*.*)</value></data>
@@ -643,6 +676,13 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainPresetNamePastedImage" xml:space="preserve"><value>Image collée — enregistrée dans favorites-from-pasted</value></data>
   <data name="MainPresetNamePastedText" xml:space="preserve"><value>Texte collé — enregistré dans favorites-from-pasted</value></data>
   <data name="MainPresetTip" xml:space="preserve"><value>Enregistre les effets activés dans la cellule comme un favori de son fichier, avec une description pour le retrouver</value></data>
+  <data name="MainRangeAuto" xml:space="preserve"><value>Auto</value></data>
+  <data name="MainRangeAutoTip" xml:space="preserve"><value>Rend à la vidéo la durée que fixent ses vidéos : toute la boucle de la grille, Garder la plage décochée</value></data>
+  <data name="MainRangeEndTip" xml:space="preserve"><value>Où la vidéo se termine sur la ligne de temps (minutes : secondes : image) — au-delà de la boucle de la grille, ses contenus bouclent</value></data>
+  <data name="MainRangeLoop" xml:space="preserve"><value>Boucle {0}</value></data>
+  <data name="MainRangeLoopGap" xml:space="preserve"><value>Boucle {0} · {1}</value></data>
+  <data name="MainRangeLoopTip" xml:space="preserve"><value>La boucle de la grille — la durée du contenu réel — puis de combien la vidéo dure plus (+) ou moins (−) qu'elle</value></data>
+  <data name="MainRangeStartTip" xml:space="preserve"><value>Où la vidéo commence sur la ligne de temps (minutes : secondes : image)</value></data>
   <data name="MainRefusedFavorite" xml:space="preserve"><value>Non ajouté aux favoris</value></data>
   <data name="MainRefusedImageNoFile" xml:space="preserve"><value>{0} : cette image n'a pas de fichier et ne peut pas être enregistrée</value></data>
   <data name="MainRefusedImageNotSaved" xml:space="preserve"><value>{0} : l'image n'a pas pu être enregistrée : {1}</value></data>
@@ -655,6 +695,7 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainResetNameFormat" xml:space="preserve"><value>format</value></data>
   <data name="MainResetNameGridBackground" xml:space="preserve"><value>fond de grille</value></data>
   <data name="MainResetNameLayers" xml:space="preserve"><value>calques</value></data>
+  <data name="MainResetNameRange" xml:space="preserve"><value>plage vidéo</value></data>
   <data name="MainResetNameSeams" xml:space="preserve"><value>raccords</value></data>
   <data name="MainResetNameSoundtrack" xml:space="preserve"><value>bande son</value></data>
   <data name="MainResetTip" xml:space="preserve"><value>Ramène chaque effet de la cellule à ses valeurs par défaut, et les cellules aux tailles de leur disposition</value></data>
@@ -693,6 +734,21 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainSettingsGapBarsFrom" xml:space="preserve"><value>Barres d'écart depuis</value></data>
   <data name="MainSettingsGapBarsFromTip" xml:space="preserve"><value>Le point de l'image d'où part la barre de chaque guide vers le guide : le centre de l'image, ou son bord le plus proche du guide — le même pour tous les guides ; mémorisé d'une session à l'autre</value></data>
   <data name="MainSettingsGiphy" xml:space="preserve"><value>GIPHY</value></data>
+  <data name="MainSettingsXAccount" xml:space="preserve"><value>Compte X</value></data>
+  <data name="MainSettingsXSignIn" xml:space="preserve"><value>Se connecter à X…</value></data>
+  <data name="MainSettingsXSignInTip" xml:space="preserve"><value>Ouvre la page de connexion de X elle-même. L'app garde la session, jamais votre mot de passe, et ne s'en sert que pour les publications que X ne montre qu'aux comptes connectés</value></data>
+  <data name="MainSettingsXSignedIn" xml:space="preserve"><value>Connecté à X</value></data>
+  <data name="MainSettingsXSignOut" xml:space="preserve"><value>Se déconnecter</value></data>
+  <data name="MainSettingsXSignOutTip" xml:space="preserve"><value>Supprime la session X que garde l'app</value></data>
+  <data name="MainXSignInTitle" xml:space="preserve"><value>Se connecter à X</value></data>
+  <data name="MainXSignOutTitle" xml:space="preserve"><value>Compte X</value></data>
+  <data name="MainXSignOutConfirm" xml:space="preserve"><value>Se déconnecter de X ? La session que garde l'app est supprimée : les publications que X ne montre qu'aux comptes connectés ne se chargeront plus.</value></data>
+  <data name="MainXWebViewMissing" xml:space="preserve"><value>La connexion à X a besoin du runtime Microsoft Edge WebView2, qui n'est pas installé. Ouvrir sa page de téléchargement ?</value></data>
+  <data name="MainStatusXSignedIn" xml:space="preserve"><value>Connecté à X</value></data>
+  <data name="MainStatusXSignedOut" xml:space="preserve"><value>Déconnecté de X</value></data>
+  <data name="MainStatusXSessionLost" xml:space="preserve"><value>La session X n'a pas pu être lue et a été supprimée : reconnectez-vous à X</value></data>
+  <data name="MainStatusXNotSaved" xml:space="preserve"><value>La session X n'a pas pu être enregistrée : {0}</value></data>
+  <data name="MainStatusXNotDeleted" xml:space="preserve"><value>La session X n'a pas pu être supprimée : {0}</value></data>
   <data name="MainSettingsGiphyGifs" xml:space="preserve"><value>GIPHY GIF</value></data>
   <data name="MainSettingsGiphyGifsTip" xml:space="preserve"><value>Si l'explorateur de fichiers propose sa vue GIPHY GIF — dans le menu des vues et le cycle de Ctrl+F</value></data>
   <data name="MainSettingsGiphyKey" xml:space="preserve"><value>Clé d'API GIPHY…</value></data>
@@ -738,7 +794,12 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainSoundNone" xml:space="preserve"><value>sans son</value></data>
   <data name="MainSoundNoneWith" xml:space="preserve"><value>sans son ({0})</value></data>
   <data name="MainSoundtrackBrowseTip" xml:space="preserve"><value>Mixe le son d'un fichier audio ou vidéo par-dessus les vidéos, dans l'aperçu et l'export MP4 ; un fichier peut aussi être déposé sur ces rangées</value></data>
+  <data name="MainSoundtrackFrom" xml:space="preserve"><value>Début</value></data>
+  <data name="MainSoundtrackLoop" xml:space="preserve"><value>Boucle</value></data>
+  <data name="MainSoundtrackLoopTip" xml:space="preserve"><value>Répète la partie aussi longtemps que dure la vidéo ; décochée, elle est jouée une fois depuis le début de la vidéo, puis silence</value></data>
   <data name="MainSoundtrackNoFile" xml:space="preserve"><value>Aucun fichier</value></data>
+  <data name="MainSoundtrackTo" xml:space="preserve"><value>Fin</value></data>
+  <data name="MainSoundtrackTrimTip" xml:space="preserve"><value>La partie du fichier jouée, de son début à sa fin (minutes : secondes : image)</value></data>
   <data name="MainSpeedTip" xml:space="preserve"><value>La vitesse de lecture du contenu, son son avec lui : ×1 est son rythme propre</value></data>
   <data name="MainStatusBackToInitial" xml:space="preserve"><value>Retour à l'état initial : {0}.</value></data>
   <data name="MainStatusBackToInitialPlural" xml:space="preserve"><value>Retour à l'état initial : {0}.</value></data>
@@ -826,6 +887,7 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainSummaryEncodedIn" xml:space="preserve"><value>encodé en {0}</value></data>
   <data name="MainSummaryMp4Video" xml:space="preserve"><value>vidéo MP4</value></data>
   <data name="MainSummaryPeak" xml:space="preserve"><value>pic {0}</value></data>
+  <data name="MainTimelineTip" xml:space="preserve"><value>Cliquer ou glisser pour se déplacer dans la grille ; glisser les poignées pour choisir où la vidéo commence et se termine — la fin tenue au bord droit, ou au-delà, allonge la vidéo, d'autant plus vite qu'elle en est proche</value></data>
   <data name="MainTimesMany" xml:space="preserve"><value>{0:0.#} fois</value></data>
   <data name="MainTimesOnce" xml:space="preserve"><value>une fois</value></data>
   <data name="MainTransportPlayTip" xml:space="preserve"><value>Lit ou met en pause la grille (Space)</value></data>
@@ -1021,6 +1083,7 @@ Son index — les fichiers listés, les textes lus, les visages et l'analyse vis
   <data name="SourcesRemoveTitle" xml:space="preserve"><value>Retirer une source secondaire</value></data>
   <data name="SourcesSection" xml:space="preserve"><value>Sources secondaires</value></data>
   <data name="SourcesTipRescan" xml:space="preserve"><value>Relire cette source secondaire et analyser son contenu — OCR, visages, analyse visuelle, descriptions, selon le menu ⚙ ; quitter la source met l'analyse en pause, 🔄 ici la reprend</value></data>
+  <data name="SourcesTipRescanFolder" xml:space="preserve"><value>Relire le dossier {0} et ses sous-dossiers et analyser leur contenu — OCR, visages, analyse visuelle, descriptions, selon le menu ⚙ ; quitter la source met l'analyse en pause, 🔄 ici la reprend</value></data>
   <data name="SourcesWindowIntro" xml:space="preserve"><value>Des dossiers montrés en bleu en tête du dossier de l'explorateur de fichiers, chacun avec son propre index : cherchés seulement une fois ouverts, leur contenu analysé par 🔄 à l'intérieur. Leurs visages rejoignent la vue Personnes, leurs images les images similaires.</value></data>
   <data name="SourcesWindowTitle" xml:space="preserve"><value>Sources secondaires</value></data>
   <data name="UiAddImages" xml:space="preserve"><value>Ajouter des images</value></data>
@@ -1177,6 +1240,7 @@ Son index — les fichiers listés, les textes lus, les visages et l'analyse vis
   <data name="UiHistLayout" xml:space="preserve"><value>disposition</value></data>
   <data name="UiHistNoChange" xml:space="preserve"><value>aucun changement visible</value></data>
   <data name="UiHistPeople" xml:space="preserve"><value>personnes</value></data>
+  <data name="UiHistRange" xml:space="preserve"><value>Plage vidéo</value></data>
   <data name="UiHistSeparators" xml:space="preserve"><value>séparateurs</value></data>
   <data name="UiHistSeveral" xml:space="preserve"><value>plusieurs modifications</value></data>
   <data name="UiLayoutAutoColumnNone" xml:space="preserve"><value>↕ Auto (aucune cellule empilée dans cette disposition)</value></data>

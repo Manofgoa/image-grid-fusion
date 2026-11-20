@@ -24,10 +24,18 @@ internal static class YtDlp
     // The marks starting the lines the templates below print, told from yt-dlp's own lines.
     private const string TracksMark = "[igf-tracks]";
     private const string ProgressMark = "[igf-progress]";
+    private const string RatingMark = "[igf-rating]";
 
     // At equal resolution, the codecs Windows decodes most surely first — H.264 > VP9 > AV1 — and AAC
     // for the sound; the resolution first, whatever the codec.
     private const string SortOrder = "res,+codec:avc:m4a";
+
+    /// <summary>
+    /// The downloaded file's name: the media's title — 80 bytes at most — then its id, so two medias titled alike never
+    /// share a file, then its height, so a larger format is not taken for the one already there (see
+    /// workfiles/20261107-content-download-improvements.md § File Names).
+    /// </summary>
+    public const string OutputTemplate = "%(title).80B [%(id)s]%(height&-{}p|)s.%(ext)s";
 
     public static string Folder => Tool.Folder;
 
@@ -48,12 +56,14 @@ internal static class YtDlp
     }
 
     /// <summary>
-    /// What yt-dlp downloads for <paramref name="url"/>; returns its path. Throws a
+    /// What yt-dlp downloads for <paramref name="url"/> — with the X account's cookies when <paramref name="account"/>
+    /// is given (workfiles/20261114-x-account-login.md § Resolution Chain) — its path, and its rating when the site
+    /// gives an age limit. Throws a
     /// <see cref="YtDlpMissingException"/> when yt-dlp is not installed, a
     /// <see cref="YtDlpCompanionsMissingException"/> when it fails while a companion is missing, a
     /// <see cref="UrlLoadException"/> with its error otherwise.
     /// </summary>
-    public static async Task<string> LoadAsync(Uri url, IProgress<UrlLoadStep> progress, CancellationToken token)
+    public static async Task<UrlLoadResult> LoadAsync(Uri url, IProgress<UrlLoadStep> progress, CancellationToken token, IReadOnlyList<XCookie>? account = null)
     {
         string exe = Find() ?? throw new YtDlpMissingException();
         string? deno = YtDlpCompanions.Deno.Find();
@@ -62,16 +72,35 @@ internal static class YtDlp
         progress.Report(new YtDlpStep(companionsMissing));
 
         Directory.CreateDirectory(UrlDownloads.Folder);
+        string? cookies = account is null ? null : XSession.WriteCookiesFile(account);
+        try
+        {
+            return await RunAsync(exe, url, deno, ffmpeg, cookies, companionsMissing, progress, token);
+        }
+        finally
+        {
+            if (cookies is not null)
+            {
+                XSession.DeleteCookiesFile(cookies);
+            }
+        }
+    }
+
+    /// <summary>One yt-dlp run, its lines read as they come: the file, the tracks, the progress, the rating, the error.</summary>
+    private static async Task<UrlLoadResult> RunAsync(
+        string exe, Uri url, string? deno, string? ffmpeg, string? cookies, bool companionsMissing, IProgress<UrlLoadStep> progress, CancellationToken token)
+    {
         var info = WingetTool.Hidden(exe);
         info.Environment["NO_COLOR"] = "1";
         info.Environment["PYTHONIOENCODING"] = "utf-8";
-        foreach (string argument in Arguments(url, deno, ffmpeg))
+        foreach (string argument in Arguments(url, deno, ffmpeg, cookies))
         {
             info.ArgumentList.Add(argument);
         }
 
         string? file = null;
         string? error = null;
+        ContentRating? rating = null;
         var gauge = new TrackGauge();
         long reported = 0;
         bool merging = false;
@@ -86,6 +115,10 @@ internal static class YtDlp
             if (line.StartsWith("ERROR:", StringComparison.Ordinal))
             {
                 error = line["ERROR:".Length..].Trim();
+            }
+            else if (line.StartsWith(RatingMark, StringComparison.Ordinal))
+            {
+                rating = RatingOf(line);
             }
             else if (line.StartsWith(TracksMark, StringComparison.Ordinal))
             {
@@ -118,26 +151,35 @@ internal static class YtDlp
         int exitCode = await WingetTool.RunAsync(info, Read, token);
         if (file is not null)
         {
-            return file;
+            return new UrlLoadResult(file, rating, WithAccount: cookies is not null);
         }
 
         string message = error is null ? Texts.Format(Strings.CompYtDlpFailed, exitCode) : $"yt-dlp: {error}";
         throw companionsMissing ? new YtDlpCompanionsMissingException(message) : new UrlLoadException(message);
     }
 
-    /// <summary>yt-dlp's arguments: the format, the companions there, the templates <see cref="LoadAsync"/> reads.</summary>
-    private static IEnumerable<string> Arguments(Uri url, string? deno, string? ffmpeg)
+    /// <summary>The rating a <c>[igf-rating] &lt;age_limit&gt;</c> line gives: none for 0, <c>NA</c> or a line unreadable.</summary>
+    public static ContentRating? RatingOf(string line) =>
+        line.StartsWith(RatingMark, StringComparison.Ordinal) ? ContentRating.FromAgeLimit(line[RatingMark.Length..]) : null;
+
+    /// <summary>
+    /// yt-dlp's arguments: the format, the companions there, the cookies file when given, the templates
+    /// <see cref="LoadAsync"/> reads.
+    /// </summary>
+    public static IEnumerable<string> Arguments(Uri url, string? deno, string? ffmpeg, string? cookies)
     {
         string[] common =
         [
             "--no-playlist", "--newline", "--progress", "--encoding", "utf-8",
             "--print", "after_move:filepath",
             // The tracks: their format ids ("137+140") and their sizes, for one gauge over all of them.
+            // The age the media is rated for, when the site says (workfiles/20261114-x-account-login.md § URL Zone Caption).
+            "--print", $"before_dl:{RatingMark} %(age_limit)s",
             "--print", $"before_dl:{TracksMark} %(format_id)s %(requested_formats.0.filesize,requested_formats.0.filesize_approx,filesize,filesize_approx)s %(requested_formats.1.filesize,requested_formats.1.filesize_approx)s",
             "--progress-template", $"download:{ProgressMark} %(progress.status)s %(info.format_id)s %(progress.downloaded_bytes)s %(progress.total_bytes,progress.total_bytes_estimate)s",
             "-S", SortOrder,
             "-f", FormatSelector(AppSettings.VideoMaxSide, merge: ffmpeg is not null),
-            "-o", Path.Combine(UrlDownloads.Folder, "%(extractor)s-%(id)s%(height&-{}p|)s.%(ext)s"),
+            "-o", Path.Combine(UrlDownloads.Folder, OutputTemplate),
             // Deno only from its own folder: never one on the PATH.
             "--no-js-runtimes",
         ];
@@ -160,6 +202,12 @@ internal static class YtDlp
         {
             yield return "--merge-output-format";
             yield return "mp4";
+        }
+
+        if (cookies is not null)
+        {
+            yield return "--cookies";
+            yield return cookies;
         }
 
         yield return "--";

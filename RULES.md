@@ -517,6 +517,13 @@ The **mirror of the cell effects' toolbars** at the bottom of the window (origin
   effects: the export keeps the settings it started with.
 - An effect that needs a file before it can be on (the Soundtrack) opens the file picker when its
   checkbox is checked without one; the effect stays off if it is cancelled.
+- **A file dropped onto the toolbar goes to the effect under the cursor** — the Soundtrack, the Layers or
+  the Grid background, on its tab or on its options while it is selected — and is refused everywhere else
+  and while exporting (origin: `workfiles/20261107-soundtrack-drop-from-url-zone.md`). One decision,
+  `UI/GlobalDrop`, read at each move of the drag (`MainForm.OnGlobalDragOver`), so the cursor refuses before
+  the drop; the Soundtrack refuses a drag holding no file that may carry sound (`SoundtrackFile.MayCarrySound`).
+  Every control of the two rows is a drop target (`MainForm.WireGlobalDrops`, a control added later
+  included). A new global effect taking files adds its case to `GlobalDrop`.
 - A **global setting** (the Format) is a tab of the same toolbar for a value **always in force**: its
   tab has **no activation checkbox**, its options show its value, its own **Reset** brings back its
   default, and the tabs' **Reset** and *Clear all* reset it with the global effects. Like them, it is
@@ -554,6 +561,12 @@ one definition, `Composition/GridLayers`:
   is the selected layer's content when there is one, so the effects toolbar acts on it; the cell-only code
   reads `SelectedCellImage`. A layer's default look has the **Background off** (`Layer.DefaultLook`) — the
   layers' exception to § The Background Exception.
+- **Its size** goes from 0.5 % to 500 % of the grid's shorter side (`LayerPlacement.MinSize` / `MaxSize`, origin:
+  `workfiles/20261107-layer-size-limits.md`). The **selected** layer takes the wheel and a press over its box grown
+  to at least 24 logical px around its center (`LayerPlacement.Reaches`, `GridPreview.OnSelectedLayer`), so a speck
+  can be grown back; a new gesture on the selected layer tests it there. A box larger than the canvas keeps
+  `Compositor.DrawCell`'s intermediate bitmaps within `CanvasSizer.MaxLongSide` (`Compositor.IntermediateCap`): a
+  new one sized on the cell is capped there too.
 - Their contents **play beside the cells**: the player, the export, the sound mix and the video length take
   them (`AnimationPlayer.Sync`, `GridExport.Job.Capture`, `Animation.GridLength`), never the Cascade.
 - Every change makes a **new `GridLayers`**, held by `GlobalState`: the undo history covers them, and a
@@ -742,13 +755,14 @@ The preview is played, paused and moved like a video (origin: `workfiles/2026100
   motions, the Cascade, the soundtrack and the Fade all read it, so a pause or a seek moves them
   together. A new consumer of the grid's time reads it there, never a stopwatch of its own.
 - **Seek** (`AnimationPlayer.Seek`) puts the grid where the exported video stands at that time: every
-  playing content from its starting point at the clock's origin, the soundtrack from its beginning;
-  `Restart` is a seek to 0. The clock **wraps at the end of the grid's loop**
-  (`Animation.VideoLength`) the same way, so the preview loops as the video does.
+  playing content from its starting point at the clock's origin, the soundtrack on the clock;
+  `Restart` is a seek to the range's start (§ Video Range), 0 without one. The clock **wraps at the end
+  of what the preview loops on** — the grid's loop, or the range — back to its start
+  (`AnimationPlayer.WrapLoop`, `LoopStart`, `LoopLength`), so the preview loops as the video does.
 - **Paused** — by the user (Play / Pause, Space) or **held** (`AnimationPlayer.Hold` / `Release`, a
   counter): the clock stands still, nothing is heard, a frame is decoded only where a content was
   moved or laid out again. The global pause never reuses a frozen content's `Playback.PausedAt`.
-- **Starting over while paused stays paused**, at 0.
+- **Starting over while paused stays paused**, at the range's start.
 - A **Copy or an export holds the grid** from `MainForm.BeginExport` to `EndExport` — and around
   the synchronous still render — then gives it back as it was. A drag of the timeline holds it too,
   each scrub step sounding a short snippet of the mix there (`AnimationPlayer.Scrub`).
@@ -795,10 +809,11 @@ Applies to everything the user composes (origin: `workfiles/20261006-undo-redo.m
 ## Video Length
 
 The length of the exported video has **one definition**, `Animation.VideoLength` (origin:
-`workfiles/20260930-exported-video-length.md`): the grid's loop — the longest **playing** content,
-a frozen one being a still, the cycle of an Animations effect counting as a loop
-(`Animation.LoopOf`, origin: `workfiles/20260926-animated-zoom.md`) — or the soundtrack's length
-for a grid of stills; none for a PNG.
+`workfiles/20260930-exported-video-length.md`): the **range**'s when one is set (§ Video Range); else the
+grid's loop — the longest **playing** content, a frozen one being a still, the cycle of an Animations
+effect counting as a loop (`Animation.LoopOf`, origin: `workfiles/20260926-animated-zoom.md`) — or the
+soundtrack's part for a grid of stills; none for a PNG. Without the range, it is the **natural length**
+(`Animation.NaturalLength`), what a range is set on.
 
 - The **export** (`GridExport.Job.Length`), the **preview's soundtrack loop**
   (`AnimationPlayer.SyncSoundtrack`), the **loop the preview wraps at** (`AnimationPlayer.LoopLength`)
@@ -806,6 +821,56 @@ for a grid of stills; none for a PNG.
   there too, never re-derives it.
 - The readout is refreshed **with the Copy / Save captions** (`MainForm.UpdateButtons`): what the
   buttons say they produce and the length shown never disagree.
+
+### Video Range
+
+The video plays and exports a **part of the grid's timeline**, its end possibly past the grid's loop, the
+contents looping meanwhile (origin: `workfiles/20261106-video-range.md`), one definition,
+`Composition/VideoRange`:
+
+- A **start** and an **end** in grid time, at least a frame apart; `null` wherever it is read stands for the
+  whole loop, and a range covering the loop exactly is stored as `null` (`MainForm.SetRange`). It only
+  applies over a video: a still grid ignores it (`Animation.VideoStart`, `VideoLength`).
+- **The export plays it** (`GridExport.Job.Start`, `Length`): the contents, the motions and the layers at
+  grid time `Start + FrameTime(k)`, the encoders at the video's own time `FrameTime(k)`; every sound of the mix
+  begins there too (`MixedSound.At`) — a cascade voice seeded at its place in the cascade. The Fade covers the
+  range, in at its start, out at its end.
+- **The preview loops on it** (`AnimationPlayer.SetRange`, `GridPreview.PlaybackRange`): it wraps from its end
+  to its start, its Fade there too, and a grid standing outside it goes to its start. The playhead reads
+  `LoopPosition`, the grid's time within the range — never wrapped at the grid's loop.
+- **The soundtrack stands on the grid's clock** (`Soundtrack.FileTimeAt`): a range starting at 10 s hears its
+  10th second, in the preview and the export alike.
+- **Part of the composed state** (`GlobalState.Range`, with `KeepRange`): an undo step, reset — the whole
+  loop, Keep range unchecked — by the Global toolbar's Reset and *Clear all*; not persisted.
+- **When the natural length changes** (`MainForm.FollowLoop`): Keep range checked, the range is kept as it is, its
+  start included, the contents looping past a shorter loop; unchecked, it goes back to the whole loop.
+- **A range the user sets is kept** (`MainForm.SetRange`, the user's routes only — a handle, a field, *Fit to
+  soundtrack*, *Auto*): a range set checks Keep range, the whole loop (*Auto*) unchecks it, so a content added never
+  takes away what the user set (origin: `workfiles/20261106-video-range.md` Iteration 15). A step put back
+  keeps the range it holds (`MainForm.RestoreState`).
+- **The timeline** (`UI/PlaybackTimeline`) spans the loop, or the range's end plus one loop when the range ends
+  past it (`VideoRange.Extent`): its handles drag the start and the end, snapping onto the loop's end and the
+  Cascade's ticks; a seek stays inside the range. The end held in the **edge zone** — the last 32 logical px — or
+  past the edge **grows on its own**, by `PlaybackTimeline.GrowthRate` loops of the grid a second (0.1 × the
+  square of the closeness, 0.9 at most), the track rescaling live under the pointer (`SpanFor`); out of the zone
+  it never grows, so a position can be held, and a handle grabbed in the zone waits for the pointer to move right.
+  The range ending past the loop, the end handle with the pointer **left of the loop's tick** shrinks the end
+  on its own at the same rate measured from the tick (`ShrinkRate`), the track rescaling live, down to the loop.
+  The track draws the loop apart from what lies past it — plain, then hatched — and the loop's part left out
+  mid grey. **Auto**, on the range's line, gives the whole loop back; its readout gives the loop and the range's
+  gap with it (`MainForm.ShowRangeGap`). The time shown beside it counts from the range's start, as the exported video does.
+
+### Soundtrack Part
+
+The soundtrack plays a **part of its file**, looped or once (origin: `workfiles/20261106-video-range.md`
+§ Soundtrack Trim), on `Soundtrack`:
+
+- **From** and **To** in the file — the whole file by default — and **Loops**, on by default; a new file plays
+  whole, keeping the previous one's Loops. A grid of stills lasts the part (`Soundtrack.LoopIn`).
+- Its time at a grid time is `Soundtrack.FileTimeAt`: within the part, looped — or, played once, `null` past
+  it, silence. The preview's node plays that part (`PreviewSound.SpanSoundtrack`), the export's voice too
+  (`MixedSound.From`, `Loop` the part, `Once`).
+- Its options are ordinary options of the Soundtrack: they turn it on, are undone, and wait for a file.
 
 ### Cascade
 
@@ -853,6 +918,26 @@ definition, on `SourceImage`:
   (`AudioFileInputNode.PlaybackSpeedFactor`, `PreviewSound.Sync`); the export's voice decodes the
   file at the mix's rate divided by the speed and mixes it sample for sample (`MixedSound.Speed`).
   No time-stretching.
+
+## Output Readout
+
+What Copy / Save produce, shown before they run (origin: `workfiles/20261107-status-bar-file-size.md`),
+`UI/MainForm.OutputReadout.cs`:
+
+- **The main part's output only**: an MP4 while `ProducesVideo`, else the PNG at its native size
+  (`MainForm.MainOutput`), its dimensions from `PngSize` — the video's even, clamped to the Video size. The ▾
+  entries keep their own captions and tooltips.
+- **The worst case has one definition**, `Composition/OutputEstimate`: the PNG stored uncompressed, the MP4 at the
+  encoder's bitrate over the video length, its AAC track with sound, its container's share — never an encode. The
+  encoder reads its bitrates there (`OutputEstimate.VideoBitrate`, `AacBytesPerSecond`): a change of the encoder's
+  bitrate is made there, and the estimate follows.
+- **Exact while unchanged**: a Copy or a Save of the main part keeps its file's size with `GridPreview.ContentVersion`
+  and the dimensions (`MainForm.KeepOutputSize`); shown without `≈` while they and the format still match. A new
+  export route of the main part keeps its size the same way.
+- **Refreshed by itself**: on a 250 ms timer comparing `ContentVersion` and the Video size with what it was computed
+  for, and in `UpdateButtons` — a new route changing the rendered result bumps `ContentVersion` and is covered.
+- **During an animated export**, the bytes its file holds so far (`BeginWriting` / `EndWriting`), read on the same
+  timer, never per frame.
 
 ## Export Memory
 
@@ -974,6 +1059,34 @@ What the URL zone loads (origin: `workfiles/20261009-url-content.md`), `Web/`:
   without it, the largest single file. The file's name carries its height, so a larger format is not
   taken for the one already there; one gauge runs over all its tracks, then *Joining…* while ffmpeg
   merges them.
+- **A downloaded file is named after its source** (origin: `workfiles/20261107-content-download-improvements.md`):
+  yt-dlp's title then its id (`YtDlp.OutputTemplate`); an X post's author — its display name, else its handle — and the
+  start of its text, its links removed, then its id (`XPostResolver.StemOf`); a direct link's own name when it is a
+  telling one (`UrlDownloads.IsTelling`), else the server's (`Content-Disposition`), else the host, then the URL's tag
+  (`DirectMediaResolver.StemOf`). The id or the tag keeps two medias apart, and a file already there is still reused. A
+  new resolver names its file the same way, within `UrlDownloads.MaxStemLength`.
+- **The caption of a ready media** reads its name — its file's, without the extension —, its size, its dimensions and,
+  for a content that plays frame by frame, its duration, each left out when unknown (`UI/UrlCaption`); the name is cut
+  first when narrow, the details never (`UrlCaption.Fit`).
+- **A line of its own** under it (`UI/UrlOriginLine`), the caption staying one line, says what is known of the media's
+  origin (origin: `workfiles/20261114-x-account-login.md`): each part a **full-color icon** (`UiIcons`, never an emoji in
+  a label's text — GDI draws it in one color) then a short text — 🔞 `Sensitive`, 🔞 `13+`, 🔐 `Via X account` —, its long
+  wording in the line's tooltip (`UrlCaption.Origin`), the line hidden when nothing is known: its **rating** when the source gives one (`ContentRating`: X's `possibly_sensitive`, yt-dlp's
+  `age_limit` on any site), and whether it needed the **X account**. A resolver returns a `UrlLoadResult` — its file, its
+  rating, the account — never a bare path; a new resolver reading a rating fills it there.
+- **The X account, a fallback only** (origin: `workfiles/20261114-x-account-login.md`): the public endpoint stays the
+  first route of an X post; a post it answers with a **tombstone** — shown to signed-in accounts only — goes to yt-dlp
+  with the account's cookies (`UrlResolver.LoadWithAccountAsync`), or, signed out, to the zone's **Sign in to X** link
+  (`XPostRefusedException`), the URL loaded again once signed in. Any other post never uses the account.
+  - **Signing in** is X's own page in a WebView2 window (`UI/XSignInWindow`), its profile a temp folder
+    (`%TEMP%\ImageGridFusion\x-sign-in\`) deleted once its browser exits; the app reads X's cookies, never the password.
+  - **The session** is `x-account.bin` next to the exe (`Web/XSession`), its cookies encrypted with DPAPI for the
+    current Windows user; unreadable, it is deleted and the status line says so. Written only by signing in or out — a
+    `--new-instance` too —, from the ⚙ menu's **X account** submenu or the zone's link.
+  - **yt-dlp gets a cookies file of its own** per run (`XSession.WriteCookiesFile`, in `%TEMP%\ImageGridFusion\x-cookies\`),
+    deleted after it: yt-dlp writes its jar back there, never into the session's file.
+- **Ctrl+L** focuses its field from anywhere, under Ctrl+F's guard, the file explorer opened when collapsed
+  (`FileExplorerPanel.FocusUrl`). Its **title** names the best-known sites in a fixed list, the others in its tooltip.
 - The zone — its URL, its preview — is **not persisted** and is **out of the undo history**; a newer
   load cancels the one running, its partial file deleted.
 
@@ -994,7 +1107,7 @@ stickers (origin: `workfiles/20261105-online-library-giphy.md`, `workfiles/20261
   by the normal instance only (`GiphyFiles.Folder`, `GiphyFiles.Clean`), then dragged as `DataFormats.FileDrop`
   or added by a double-click through `FileActivated`. No route of its own into the grid.
 - **A row of a result is no file** (`ExplorerRow.Online`): its `FullPath` a key, never handed to the disk —
-  `Exists` refuses it, its menu does not open, its size and indexed content are none; its picture is its
+  `Exists` refuses it, its menu holds **Save…** alone, greyed until downloaded (§ Save Dialogs), its size and indexed content are none; its picture is its
   animated thumbnail (`ThumbnailGrid.OnlineFrame`, `UI/OnlineThumbnails`), never asked from the Shell.
 - **The key's budget**: a free GIPHY key allows **100 calls an hour**. A call is a search or a page of 50
   (`Giphy.PageSize`); the thumbnails and the downloads come from the CDN, out of the budget. **Nothing calls the
@@ -1016,6 +1129,24 @@ stickers (origin: `workfiles/20261105-online-library-giphy.md`, `workfiles/20261
 - **A heart** keeps a result's file next to the exe (`GiphyFiles.FavoritesFolder`), an ordinary favorite, its
   file recycled once no favorite holds it, as a pasted favorite's.
 - Out of the undo history, like the rest of the file explorer.
+
+## Save Dialogs
+
+Saving a downloaded content, and where every save dialog opens (origin: `workfiles/20261107-save-downloaded-content.md`):
+
+- **Save…** on a **downloaded content** — the URL zone's preview, a GIPHY result once downloaded, a cell whose file
+  is one (`DownloadedContent.Holds`: directly in `UrlDownloads.Folder`, `GiphyFiles.Folder` or
+  `GiphyFiles.FavoritesFolder`) — copies its file, as downloaded, where the user chooses: one route,
+  `FileExplorerPanel.SaveDownloadedAsync`. A new place showing a downloaded content offers it there.
+- **A cell adopts the saved file** (`SourceImage.AdoptFile`), so a favorite or a preset made afterwards outlives the
+  temp folder. Layers and the Grid background's image are out of it.
+- **A file saved under the base folder or a secondary source is indexed at once**, alone (`FileIndex.Add`,
+  `FileExplorerPanel.AddSavedToIndex`), its content texts dropped for the next passes; no rescan.
+- **Every save dialog opens on `FileExplorerPanel.SaveFolder`**: the folder view's open folder — the folder browsed
+  in a secondary source, the base folder at first — or its nearest parent still there, else *Pictures*
+  (`DownloadedContent.InitialFolder`). The grid's Save and its ▾ entries, *Save last…*, *Save upscaled image…* and
+  Save… read it; no save folder is remembered. A new save dialog reads it too; the open dialogs (*Add images*, the
+  soundtrack) keep their own remembered folders.
 
 ## Content OCR Passes
 
@@ -1272,9 +1403,18 @@ Other folders shown in the folder view beside the base folder, each indexed apar
   `IndexFiles`); one worker at a time, the base folder's passes waiting (`StartExtraction` returns while `_sourceRun` is
   set); leaving the source — another folder, another view, a setting changed — pauses it (`PauseSourceRun`). The base
   folder's automatic runs never start a source's.
+- **🔄 in a subfolder covers that subfolder** (origin: `workfiles/20261110-secondary-source-subfolder-rescan.md`): its
+  scope is the open folder when clicked — its subfolders included, its nearest parent still on the disk when it is gone,
+  `""` at the source's root for the whole source. The scan reads that folder alone (`FileIndex.Scan` with a relative
+  folder), merged into the source's index (`FileIndex.WithFolder`: the rest kept, its scan date too); the passes read the
+  files under it only (`Extract`'s `scope`, `InScope`), what they drop staying the whole index's (`RetainOnly`). The base
+  folder's 🔄 always covers the whole base folder.
 - **In its color**: a source's own tile (`ExplorerRow.Source`) — its folder and its file count — and its name in the
-  breadcrumb, after a clear `│` rather than the child's `›` (`Breadcrumb.SetPath`'s `sourceAt`); the folders inside it
-  keep their usual color. A source not found stays, faded (`ExplorerRow.Unavailable`). Not remembered as the open folder.
+  breadcrumb, after a clear `│` rather than the child's `›` (`Breadcrumb.SetPath`'s `sourceAt`), and every segment
+  after it — its folders and the open one, the separators grey (`Breadcrumb.SegmentColor`); while it is open, the list
+  on its **pastel**, 13 % of its color over white (`SourceColor.Pastel`, set where every list is shown,
+  `FileExplorerPanel.ShowLoaded`), the breadcrumb and the status line keeping their background; the folder tiles inside
+  it keep the manila folder (origin: `workfiles/20261110-secondary-source-subfolder-colors.md`). A source not found stays, faded (`ExplorerRow.Unavailable`). Not remembered as the open folder.
 - **One color per source** (`UI/SourceColors`): blue, violet, teal, green, plum — never a red, an orange or a yellow, read
   as an error or a warning —, an index into the palette kept with its folder in the settings, given when it is added — the
   first no source holds, else the least held (`SecondarySources.Colored`) — and kept until it is removed: removing a

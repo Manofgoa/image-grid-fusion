@@ -21,8 +21,9 @@ L'application montre cette liste quand sa langue est le français (menu **⚙** 
 | <kbd>Ctrl</kbd>+<kbd>N</kbd> | Tout effacer, sans confirmation |
 | <kbd>Ctrl</kbd>+<kbd>R</kbd> | Tourner l'image sous la souris — sinon l'image sélectionnée — jusqu'au quart de tour suivant dans le sens horaire : +37° vers 90°, 90° vers 180° |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> | La même chose, dans le sens antihoraire : +37° vers 0°, 0° vers -90° |
-| <kbd>Ctrl</kbd>+<kbd>F</kbd> | Aller dans la zone de recherche de l'explorateur de fichiers ; pressé de nouveau là, la vue suivante — la vue dossiers atteinte ainsi s'ouvrant au dossier de base, les vues GIPHY sautées tant qu'aucune clé n'est saisie, et quand elles sont masquées depuis le menu ⚙ |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | Dans la zone de recherche, la vue précédente — la vue dossiers, au dossier de base aussi |
+| <kbd>Ctrl</kbd>+<kbd>F</kbd> | Aller dans la zone de recherche de l'explorateur de fichiers, en l'ouvrant s'il est replié ; pressé de nouveau là, la vue suivante — le premier appui d'un cycle donnant la vue dossiers, quelle que soit la vue affichée, le cycle prenant fin quand la zone de recherche perd le focus ou que son texte change ; la vue dossiers atteinte ainsi s'ouvrant au dossier de base, les vues GIPHY sautées tant qu'aucune clé n'est saisie, et quand elles sont masquées depuis le menu ⚙ |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | Dans la zone de recherche, la vue précédente — le premier appui d'un cycle donnant la vue dossiers aussi ; la vue dossiers, au dossier de base aussi |
+| <kbd>Ctrl</kbd>+<kbd>L</kbd> | Aller dans le champ de la zone URL, son texte sélectionné, en ouvrant l'explorateur de fichiers s'il est replié |
 | <kbd>Space</kbd> | Lecture / pause de la grille — pas dans un champ de texte |
 
 Dans un champ de texte, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>Z</kbd>,
@@ -102,11 +103,11 @@ Tant que l'onglet Format est sélectionné : les bords et les coins du canevas m
 | <kbd>Ctrl</kbd>+<kbd>Molette</kbd> sur un curseur | 5 % par cran, sur les multiples de 5 |
 | <kbd>Molette</kbd> sur le curseur Zoom | Les pas de zoom de la molette sur une cellule — <kbd>Ctrl</kbd> pour les plus fins |
 | <kbd>←</kbd> <kbd>→</kbd>, <kbd>PageUp</kbd> <kbd>PageDown</kbd>, <kbd>Home</kbd> <kbd>End</kbd> sur un curseur | Le déplacer d'un petit pas, d'un grand pas, jusqu'à un bout |
-| <kbd>↑</kbd> <kbd>↓</kbd> dans un champ Lecture | Une image de plus ou de moins, reportée d'un champ à l'autre |
-| <kbd>Ctrl</kbd>+<kbd>↑</kbd> <kbd>Ctrl</kbd>+<kbd>↓</kbd> dans un champ Lecture | 5 images |
-| <kbd>Molette</kbd> sur un champ Lecture | Une image par cran — 5 avec <kbd>Ctrl</kbd> |
-| <kbd>Enter</kbd> dans un champ Lecture | Appliquer le nombre saisi |
-| <kbd>Escape</kbd> dans un champ Lecture | Remettre la valeur |
+| <kbd>↑</kbd> <kbd>↓</kbd> dans un champ de temps (Lecture, Bande son, la plage) | Une image de plus ou de moins, reportée d'un champ à l'autre |
+| <kbd>Ctrl</kbd>+<kbd>↑</kbd> <kbd>Ctrl</kbd>+<kbd>↓</kbd> dans un champ de temps (Lecture, Bande son, la plage) | 5 images |
+| <kbd>Molette</kbd> sur un champ de temps (Lecture, Bande son, la plage) | Une image par cran — 5 avec <kbd>Ctrl</kbd> |
+| <kbd>Enter</kbd> dans un champ de temps (Lecture, Bande son, la plage) | Appliquer le nombre saisi |
+| <kbd>Escape</kbd> dans un champ de temps (Lecture, Bande son, la plage) | Remettre la valeur |
 | <kbd>↑</kbd> <kbd>↓</kbd>, <kbd>Molette</kbd> dans le champ Largeur ou Hauteur du Format | Un de plus ou de moins, en choisissant Personnalisé |
 | <kbd>Enter</kbd> dans le champ Largeur ou Hauteur du Format | Appliquer le nombre saisi, ramené dans les bornes |
 | <kbd>Molette</kbd> sur la bande des dispositions | Faire défiler les dispositions |

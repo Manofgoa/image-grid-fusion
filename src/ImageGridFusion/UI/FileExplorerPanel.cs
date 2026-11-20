@@ -274,6 +274,12 @@ internal sealed partial class FileExplorerPanel : Panel
     private FolderTree? _tree;
     private int _listVersion;
     private bool _clearingSearch;
+
+    // A Ctrl+F view cycle running: its first press gave the folder view; ended by the search box losing the
+    // focus or its text changing, except while the cycle itself changes the view (see
+    // workfiles/20261110-ctrl-f-cycle-starts-at-folders.md).
+    private bool _viewCycling;
+    private bool _changingCycleView;
     private bool _syncingToggle;
 
     // The People view (workfiles/20261027-face-detection.md): whether it shows, the group open in it —
@@ -443,6 +449,7 @@ internal sealed partial class FileExplorerPanel : Panel
         _grid.ContextMenuStrip = _menu;
         this._grid.IsFavorite = this.IsFavoritePath;
         this.InitGiphy();
+        this.InitSaveDownloaded();
         this._grid.ContentExcerpt = this.ExcerptOf;
         this._grid.ContentSpot = this.SpotOf;
         this._grid.ContentWords = this.WordsOf;
@@ -477,6 +484,7 @@ internal sealed partial class FileExplorerPanel : Panel
         _search.TextChanged += (_, _) =>
         {
             Interlocked.Exchange(ref this._lastKeystroke, Environment.TickCount64);
+            this.EndViewCycle();
             if (!_clearingSearch)
             {
                 this._similarTo = null;
@@ -499,6 +507,7 @@ internal sealed partial class FileExplorerPanel : Panel
         this._grid.IndexedContent = this.IndexedContentOf;
         this._toolTip.SetToolTip(this._similarClear, Strings.ExplorerTipBackToSearch);
         _search.KeyDown += OnSearchKeyDown;
+        this._search.Leave += (_, _) => this.EndViewCycle();
         this._modes.SelectionChangeCommitted += (_, _) => this.ChangeMode((ExplorerMode)this._modes.SelectedItem!);
         this._modes.DrawItem += this.DrawModeItem;
         this._byName.Click += (_, _) => this.ToggleCriterion(this._byName, this._byContent);
@@ -511,6 +520,7 @@ internal sealed partial class FileExplorerPanel : Panel
         this._urlZone.DragRequested += (_, path) => this.StartUrlDrag(path);
         this._urlZone.FileActionRequested += async (_, request) => await this.RunUrlFileActionAsync(request.Path, request.Action);
         this._urlZone.ComponentsRequested += (_, need) => this.ComponentsRequested?.Invoke(this, need);
+        this._urlZone.SignInRequested += (_, request) => this.XSignInRequested?.Invoke(this, request);
         _grid.MoreRequested += (_, _) => LoadMore();
         _grid.UpRequested += (_, _) => GoUp();
         this._grid.RenameRequested += (_, row) => this.RenameGroup(row);
@@ -518,10 +528,10 @@ internal sealed partial class FileExplorerPanel : Panel
         {
             var row = _grid.RowAt(_grid.PointToClient(MousePosition));
 
-            // A GIPHY result has no file to copy or show yet: no menu.
-            e.Cancel = row is null || row.Online is not null;
+            // A GIPHY result has no file of the user's: its menu holds Save… alone (ShowSaveDownloaded, last).
+            e.Cancel = row is null;
             _openLocation.Text = row?.IsFolder == true ? OpenInExplorerText : OpenFileLocationText;
-            bool file = row is { IsFile: true };
+            bool file = row is { IsFile: true, Online: null };
             bool group = row is { IsGroup: true } && !IsPeopleTile(row.GroupId);
             var shown = group ? this._snapshot.ById.GetValueOrDefault(row!.GroupId!) : null;
             this._copy.Visible = file;
@@ -545,6 +555,7 @@ internal sealed partial class FileExplorerPanel : Panel
             this._peopleSeparator.Visible = row?.IsGroup == true || this._notThisPerson.Visible;
             this.FillPhotoPeople(file ? row : null);
             this._photoPeopleSeparator.Visible = this._photoPeople.Visible;
+            this.ShowSaveDownloaded(row);
         };
         this._openGroupItem.Click += (_, _) => { if (this._grid.SelectedRow is { } row) { this.Activate(row); } };
         this._renameGroup.Click += (_, _) => { if (this._grid.SelectedRow is { } row) { this.RenameGroup(row); } };
@@ -938,6 +949,12 @@ internal sealed partial class FileExplorerPanel : Panel
 
     /// <summary>A feature of the panel needs components it lacks — the URL zone's yt-dlp: the Component updates window to open on them.</summary>
     public event EventHandler<ComponentNeed>? ComponentsRequested;
+
+    /// <summary>
+    /// The URL zone offers to sign in to X: the sign-in window to open, modal, the request told whether an account is
+    /// signed in once it closes (workfiles/20261114-x-account-login.md § Resolution Chain).
+    /// </summary>
+    public event EventHandler<XSignInRequest>? XSignInRequested;
 
     /// <summary>
     /// Before the engines' files are swapped: the content passes stopped — a pass running closes its sessions — and the
@@ -1366,6 +1383,9 @@ internal sealed partial class FileExplorerPanel : Panel
             case UrlZone.FileAction.OpenFileLocation:
                 this.OpenInExplorer(path, folder: false);
                 break;
+            case UrlZone.FileAction.Save:
+                await this.SaveDownloadedAsync(path);
+                break;
         }
     }
 
@@ -1376,7 +1396,10 @@ internal sealed partial class FileExplorerPanel : Panel
     /// Ctrl+F, -1 for Ctrl+Shift+F — round the end, People skipped while the face analysis is off (see
     /// workfiles/20261029-ctrl-f-view-cycle.md). The folder view reached that way opens at the base folder,
     /// the folder left on its way selected, so pressing it until Folders comes back goes up to the top (see
-    /// workfiles/20261102-ctrl-f-cycle-folder-root.md); the drop-down keeps the folder left.
+    /// workfiles/20261102-ctrl-f-cycle-folder-root.md); the drop-down keeps the folder left. The first press of a
+    /// cycle — either key — gives the folder view, whatever the view shown, the next ones going on from there; the
+    /// search box losing the focus or its text changing ends the cycle (see
+    /// workfiles/20261110-ctrl-f-cycle-starts-at-folders.md).
     /// </summary>
     public void FocusSearch(int step)
     {
@@ -1388,7 +1411,8 @@ internal sealed partial class FileExplorerPanel : Panel
         {
             var mode = this.NextMode(step);
             string? select = null;
-            if (mode == ExplorerMode.Folders && (this._openFolder.Length > 0 || this._openSource is not null))
+            bool backToBase = mode == ExplorerMode.Folders && (this._openFolder.Length > 0 || this._openSource is not null);
+            if (backToBase)
             {
                 // Out of a secondary source, back at the base folder's root, the source's tile selected.
                 select = this._openSource is { } source ? source.Folder
@@ -1397,11 +1421,60 @@ internal sealed partial class FileExplorerPanel : Panel
                 this._openFolder = "";
             }
 
-            this.ChangeMode(mode, select);
+            this._changingCycleView = true;
+            try
+            {
+                if (mode == this.Mode)
+                {
+                    // A cycle starting on the folder view stays on it, at the base folder: listed again, remembered.
+                    if (backToBase)
+                    {
+                        this.RefreshRows(select: select);
+                        this.FolderViewChanged?.Invoke(this, EventArgs.Empty);
+                    }
+                }
+                else
+                {
+                    this.ChangeMode(mode, select);
+                }
+
+                this._search.Focus();
+                this._search.SelectAll();
+            }
+            finally
+            {
+                this._changingCycleView = false;
+            }
+
+            this._viewCycling = true;
+            return;
         }
 
         this._search.Focus();
         this._search.SelectAll();
+    }
+
+    /// <summary>Ends the Ctrl+F view cycle running, unless the cycle itself is changing the view.</summary>
+    private void EndViewCycle()
+    {
+        if (!this._changingCycleView)
+        {
+            this._viewCycling = false;
+        }
+    }
+
+    /// <summary>
+    /// Ctrl+L: the panel opened if collapsed, as Ctrl+F does, then the URL zone's field focused, its text selected (see
+    /// workfiles/20261107-content-download-improvements.md § Ctrl+L).
+    /// </summary>
+    public void FocusUrl()
+    {
+        if (!this._open)
+        {
+            this.SetOpen(true);
+        }
+
+        this._urlZone.FocusField();
     }
 
     /// <summary>
@@ -1823,14 +1896,15 @@ internal sealed partial class FileExplorerPanel : Panel
     }
 
     /// <summary>
-    /// 🔄: inside a secondary source, that source's folder read again and its content analysed
-    /// (workfiles/20261105-secondary-file-sources.md § 🔄 Inside a Source); anywhere else, the base folder rescanned.
+    /// 🔄: inside a secondary source, the open folder of that source — the whole source at its root — read again and
+    /// its content analysed (workfiles/20261105-secondary-file-sources.md § 🔄 Inside a Source,
+    /// workfiles/20261110-secondary-source-subfolder-rescan.md); anywhere else, the base folder rescanned.
     /// </summary>
     private void Rescan()
     {
         if (this.ViewSource is { } source)
         {
-            _ = this.LoadAndScanSourceAsync(source, analyse: true);
+            _ = this.LoadAndScanSourceAsync(source, analyse: true, this._openFolder);
             return;
         }
 
@@ -1961,7 +2035,7 @@ internal sealed partial class FileExplorerPanel : Panel
         this.StopExtraction();
         this._extraction = CancellationTokenSource.CreateLinkedTokenSource(scan.Token);
         var passes = new ExtractionSettings(this._contentSearch, this._faceAnalysis, this._visualAnalysis, this._captions);
-        _ = this.ExtractAsync(index, contents, faces, vision, IndexFiles.Main, passes, this._extraction.Token);
+        _ = this.ExtractAsync(index, contents, faces, vision, IndexFiles.Main, passes, "", this._extraction.Token);
     }
 
     /// <summary>The base folder's passes stopped, and a secondary source's run paused.</summary>
@@ -1974,9 +2048,10 @@ internal sealed partial class FileExplorerPanel : Panel
 
     /// <summary>
     /// Extracts the content texts off the UI thread, pass after pass, one file at a time: each pass's
-    /// bar and the status line following it, the search shown refreshed every few seconds and at the end.
+    /// bar and the status line following it, the search shown refreshed every few seconds and at the end. The passes
+    /// read the files under <paramref name="scope"/> only — <c>""</c> every file of the index.
     /// </summary>
-    private async Task ExtractAsync(FileIndex index, ContentIndex contents, FaceIndex faces, VisionIndex vision, IndexFiles files, ExtractionSettings passes, CancellationToken cancellation)
+    private async Task ExtractAsync(FileIndex index, ContentIndex contents, FaceIndex faces, VisionIndex vision, IndexFiles files, ExtractionSettings passes, string scope, CancellationToken cancellation)
     {
         bool finished = false;
         var progress = new Progress<ExtractionProgress>(p =>
@@ -2038,7 +2113,7 @@ internal sealed partial class FileExplorerPanel : Panel
         });
         try
         {
-            await Task.Run(() => this.Extract(index, contents, faces, vision, files, passes, progress, cancellation), cancellation);
+            await Task.Run(() => this.Extract(index, contents, faces, vision, files, passes, scope, progress, cancellation), cancellation);
         }
         catch (OperationCanceledException)
         {
@@ -2081,9 +2156,11 @@ internal sealed partial class FileExplorerPanel : Panel
     /// embeddings each saved every 50 files — no sooner than 5 s after the previous save — every half minute
     /// whatever the count, and at the end, so a pass cut short resumes where it stopped. Every bar is set
     /// first, the passes complete hidden; RapidOCR's pass is skipped without its engine. See
-    /// workfiles/20261013-complementary-ocr-passes.md § Indexing Passes.
+    /// workfiles/20261013-complementary-ocr-passes.md § Indexing Passes. The passes read the files under
+    /// <paramref name="scope"/> only, what is dropped stays the whole index's
+    /// (workfiles/20261110-secondary-source-subfolder-rescan.md § Passes Over a Subfolder).
     /// </summary>
-    private void Extract(FileIndex index, ContentIndex contents, FaceIndex faces, VisionIndex vision, IndexFiles files, ExtractionSettings passes, IProgress<ExtractionProgress> progress, CancellationToken cancellation)
+    private void Extract(FileIndex index, ContentIndex contents, FaceIndex faces, VisionIndex vision, IndexFiles files, ExtractionSettings passes, string scope, IProgress<ExtractionProgress> progress, CancellationToken cancellation)
     {
         bool changed = contents.RetainOnly(index.Entries);
         bool facesChanged = faces.RetainOnly(index.Entries);
@@ -2092,10 +2169,11 @@ internal sealed partial class FileExplorerPanel : Panel
         int unsaved = 0;
         long saved = Environment.TickCount64;
         long refreshed = saved;
-        // Each pass's files: a cloud placeholder only once that pass has read it (workfiles/20261105-cloud-placeholders.md).
-        var facesRead = PassFiles.Of(index.Entries, imagesOnly: true, faces.IsCurrent);
-        var visionRead = PassFiles.Of(index.Entries, imagesOnly: true, vision.IsCurrent);
-        var captionRead = PassFiles.Of(index.Entries, imagesOnly: true, e => contents.IsCurrent(e, ContentPass.Caption));
+        // Each pass's files under the scope: a cloud placeholder only once that pass has read it (workfiles/20261105-cloud-placeholders.md).
+        var scoped = index.Entries.Where(e => InScope(e, scope)).ToArray();
+        var facesRead = PassFiles.Of(scoped, imagesOnly: true, faces.IsCurrent);
+        var visionRead = PassFiles.Of(scoped, imagesOnly: true, vision.IsCurrent);
+        var captionRead = PassFiles.Of(scoped, imagesOnly: true, e => contents.IsCurrent(e, ContentPass.Caption));
         bool facesRun = passes.Faces && FaceEngineFiles.IsAvailable;
         bool visionRun = passes.Vision && VisionEngineFiles.IsAvailable;
         bool captionsRun = passes.Captions && CaptionEngineFiles.IsAvailable;
@@ -2128,7 +2206,7 @@ internal sealed partial class FileExplorerPanel : Panel
 
                     case ContentPass.Windows or ContentPass.Rapid or ContentPass.Inverted or ContentPass.Ring when passes.Ocr:
                     {
-                        var read = Read(index, contents, pass);
+                        var read = Read(index, contents, pass, scope);
                         int done = read.Count(e => contents.IsCurrent(e, pass));
                         bool runs = done < read.Length && (pass != ContentPass.Rapid || OcrEngineFiles.IsAvailable);
                         progress.Report(new ExtractionProgress(pass, 0, 0, done, read.Length, null, ContentKind.None, false, Finished: !runs));
@@ -2364,7 +2442,7 @@ internal sealed partial class FileExplorerPanel : Panel
 
         void RunPass(ContentPass pass)
         {
-            var read = Read(index, contents, pass);
+            var read = Read(index, contents, pass, scope);
             var queue = read.Where(e => (pass == ContentPass.Windows || contents.IsCurrent(e, ContentPass.Windows)) && !contents.IsCurrent(e, pass)).ToArray();
             int before = read.Length - queue.Length;
             if (queue.Length == 0)
@@ -2509,11 +2587,14 @@ internal sealed partial class FileExplorerPanel : Panel
     }
 
     /// <summary>
-    /// The scanned files an OCR pass reads: every one for the Windows pass, the images and PDFs for the later ones,
-    /// a cloud placeholder only once the pass has read it (<see cref="PassFiles"/>).
+    /// The scanned files under <paramref name="scope"/> an OCR pass reads: every one for the Windows pass, the images and
+    /// PDFs for the later ones, a cloud placeholder only once the pass has read it (<see cref="PassFiles"/>).
     /// </summary>
-    private static IndexEntry[] Read(FileIndex index, ContentIndex contents, ContentPass pass) =>
-        PassFiles.Of(index.Entries, imagesOnly: pass != ContentPass.Windows, e => contents.IsCurrent(e, pass));
+    private static IndexEntry[] Read(FileIndex index, ContentIndex contents, ContentPass pass, string scope) =>
+        PassFiles.Of(index.Entries.Where(e => InScope(e, scope)), imagesOnly: pass != ContentPass.Windows, e => contents.IsCurrent(e, pass));
+
+    /// <summary>A file the passes read: any for <c>""</c>, else one under that folder or its subfolders.</summary>
+    private static bool InScope(IndexEntry entry, string scope) => scope.Length == 0 || FolderTree.IsUnder(entry.RelativePath, scope);
 
     /// <summary>
     /// The bars as the settings stand, in the order the passes run: the Windows pass's — the scan's too —
@@ -2898,6 +2979,9 @@ internal sealed partial class FileExplorerPanel : Panel
             select = null;
             FolderViewChanged?.Invoke(this, EventArgs.Empty);
             Report(Texts.Format(Strings.ExplorerFolderNotFoundBack, asked, SegmentsOf(listing.Folder)[^1]), error: false);
+
+            // 🔄's tooltip names the open folder inside a source.
+            this.UpdateRescan();
         }
 
         var folders = listing.Folders.Select(this.FolderRow).ToList();
@@ -3291,21 +3375,15 @@ internal sealed partial class FileExplorerPanel : Panel
     }
 
     /// <summary>
-    /// The view <paramref name="step"/> away from the current one in <see cref="ExplorerMode"/>'s order, round
-    /// the end, People skipped while the face analysis is off.
+    /// The view a cycling press gives (<see cref="ViewCycle.Next"/>): the folder view at a cycle's start, else the
+    /// view <paramref name="step"/> away from the current one in <see cref="ExplorerMode"/>'s order, round the end,
+    /// People skipped while the face analysis is off, a GIPHY view while hidden or without a key.
     /// </summary>
-    private ExplorerMode NextMode(int step)
-    {
-        int count = Enum.GetValues<ExplorerMode>().Length;
-        var mode = this.Mode;
-        do
-        {
-            mode = (ExplorerMode)((((int)mode + step) % count + count) % count);
-        }
-        while (!this.IsOffered(mode) || (mode == ExplorerMode.People && !this._faceAnalysis) || (IsGiphy(mode) && this._giphyKey is null));
-
-        return mode;
-    }
+    private ExplorerMode NextMode(int step) => ViewCycle.Next(
+        this.Mode,
+        step,
+        this._viewCycling,
+        mode => this.IsOffered(mode) && (mode != ExplorerMode.People || this._faceAnalysis) && (!IsGiphy(mode) || this._giphyKey is not null));
 
     /// <summary>Whether a view is one of GIPHY's.</summary>
     private static bool IsGiphy(ExplorerMode mode) => mode is ExplorerMode.GiphyGifs or ExplorerMode.GiphyStickers;
@@ -3545,6 +3623,10 @@ internal sealed partial class FileExplorerPanel : Panel
         _loaded = count + 1 >= _list.Count ? _list.Count : Math.Max(1, count);
         bool hasMore = _loaded < _list.Count || (this._giphyView && this._giphyHasMore);
         var rows = _loaded < _list.Count ? _list.Take(_loaded).ToArray() : _list;
+
+        // Every list goes through here: inside a secondary source, on its pastel; anywhere else, on white
+        // (workfiles/20261110-secondary-source-subfolder-colors.md § Pastel Background).
+        this._grid.BackColor = this.ViewSource?.Colors.Pastel ?? SystemColors.Window;
         _grid.SetRows(rows, hasMore, keepPlace);
     }
 

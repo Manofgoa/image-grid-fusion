@@ -5,15 +5,21 @@ namespace ImageGridFusion.UI;
 /// <summary>
 /// A secondary source's color: its <see cref="Text"/> — its name in the breadcrumb, its tile's file count, the status
 /// line while it is open — and its drawn folder's <see cref="Back"/> and <see cref="Front"/>, Windows' folder
-/// thumbnail tinted by <see cref="Tint"/>. See workfiles/20261105-secondary-file-sources.md § Source Colors.
+/// thumbnail tinted by <see cref="Tint"/>, and the <see cref="Pastel"/> the explorer's list is drawn on while the source
+/// is open. See workfiles/20261105-secondary-file-sources.md § Source Colors,
+/// workfiles/20261110-secondary-source-subfolder-colors.md § Pastel Background.
 /// </summary>
 internal sealed class SourceColor
 {
+    /// <summary>The share of <see cref="Text"/> in <see cref="Pastel"/>, over white: a light pastel.</summary>
+    public const float PastelShare = 0.13f;
+
     public SourceColor(Color text, Color back, Color front)
     {
         this.Text = text;
         this.Back = back;
         this.Front = front;
+        this.Pastel = Color.FromArgb(OverWhite(text.R), OverWhite(text.G), OverWhite(text.B));
 
         // The thumbnail's brightness, in shades of the front color — scaled so its strongest channel is whole —
         // lifted by a share of the back color, so the manila folder turns a mid shade of it.
@@ -36,6 +42,11 @@ internal sealed class SourceColor
     public Color Front { get; }
 
     public ColorMatrix Tint { get; }
+
+    /// <summary>The explorer list's background while the source is open: <see cref="PastelShare"/> of its color over white.</summary>
+    public Color Pastel { get; }
+
+    private static int OverWhite(int channel) => (int)Math.Round(255 - (PastelShare * (255 - channel)));
 }
 
 /// <summary>

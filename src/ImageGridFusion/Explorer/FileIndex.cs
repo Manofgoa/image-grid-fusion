@@ -165,6 +165,34 @@ internal sealed class FileIndex
     }
 
     /// <summary>
+    /// Records <paramref name="fullPath"/>, a file written under <see cref="BaseFolder"/> since the scan — its entry
+    /// replaced when it had one —, read from the disk as the scan would; false when it is outside the folder or
+    /// gone. Its content texts, if any, are the caller's to drop. See workfiles/20261107-save-downloaded-content.md.
+    /// </summary>
+    public bool Add(string fullPath)
+    {
+        var file = new FileInfo(fullPath);
+        string relative = Path.GetRelativePath(BaseFolder, file.FullName);
+        if (!file.Exists || Path.IsPathRooted(relative) || relative.Split(Path.DirectorySeparatorChar)[0] == "..")
+        {
+            return false;
+        }
+
+        var entry = new IndexEntry(relative, file.CreationTimeUtc, new FileStamp(file.Length, file.LastWriteTimeUtc), cloud: CloudFiles.IsPlaceholder(file.Attributes));
+        int at = _entries.FindIndex(e => string.Equals(e.RelativePath, relative, StringComparison.OrdinalIgnoreCase));
+        if (at < 0)
+        {
+            _entries.Add(entry);
+        }
+        else
+        {
+            _entries[at] = entry;
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Scans <paramref name="baseFolder"/> and its subfolders, on the calling thread: a first pass counts
     /// the files, so the second, which records them, reports an exact ratio. Hidden and system entries
     /// are skipped with their content, inaccessible folders too. Each file's creation time, size and
@@ -173,9 +201,19 @@ internal sealed class FileIndex
     /// (<see cref="CloudFiles"/>) without opening it. Throws like the enumeration does when the folder
     /// itself cannot be read.
     /// </summary>
-    public static FileIndex Scan(string baseFolder, IProgress<ScanProgress>? progress, CancellationToken cancellation)
+    public static FileIndex Scan(string baseFolder, IProgress<ScanProgress>? progress, CancellationToken cancellation) =>
+        Scan(baseFolder, "", progress, cancellation);
+
+    /// <summary>
+    /// Scans <paramref name="relativeFolder"/> of <paramref name="baseFolder"/> and its subfolders only, as
+    /// <see cref="Scan(string, IProgress{ScanProgress}?, CancellationToken)"/> does the whole folder — every relative path
+    /// still against <paramref name="baseFolder"/>, so the result merges into its index (<see cref="WithFolder"/>).
+    /// <c>""</c> scans the whole folder. See workfiles/20261110-secondary-source-subfolder-rescan.md § Scan of a Subfolder.
+    /// </summary>
+    public static FileIndex Scan(string baseFolder, string relativeFolder, IProgress<ScanProgress>? progress, CancellationToken cancellation)
     {
         string root = NormalizeFolder(baseFolder);
+        string start = relativeFolder.Length == 0 ? root : Path.Combine(root, relativeFolder);
         var options = new EnumerationOptions
         {
             RecurseSubdirectories = true,
@@ -195,18 +233,19 @@ internal sealed class FileIndex
         }
 
         int count = 0;
-        foreach (var _ in Directory.EnumerateFiles(root, "*", options))
+        foreach (var _ in Directory.EnumerateFiles(start, "*", options))
         {
             cancellation.ThrowIfCancellationRequested();
             count++;
             Report(ScanPhase.Counting, count, 0);
         }
 
-        // The enumeration prefixes each path with the root as given; a drive root already ends with its separator.
+        // The enumeration prefixes each path with the folder as given — the root, then the subfolder if any; a drive
+        // root already ends with its separator.
         int prefix = root.EndsWith(Path.DirectorySeparatorChar) ? root.Length : root.Length + 1;
         var entries = new List<IndexEntry>(count);
         var files = new FileSystemEnumerable<(string Path, DateTime Created, long Size, DateTime Written, bool Cloud)>(
-            root,
+            start,
             (ref FileSystemEntry entry) => (entry.ToFullPath(), entry.CreationTimeUtc.UtcDateTime, entry.Length, entry.LastWriteTimeUtc.UtcDateTime, CloudFiles.IsPlaceholder(entry.Attributes)),
             options)
         {
@@ -223,6 +262,25 @@ internal sealed class FileIndex
         }
 
         return new FileIndex(root, DateTime.Now, entries);
+    }
+
+    /// <summary>
+    /// A new index: this one's entries outside <paramref name="relativeFolder"/> kept as they are, those under it — its
+    /// subfolders included — replaced by <paramref name="scanned"/>'s, a scan of that folder alone
+    /// (<see cref="Scan(string, string, IProgress{ScanProgress}?, CancellationToken)"/>); this index's scan date kept, the
+    /// whole folder not having been read. See workfiles/20261110-secondary-source-subfolder-rescan.md § Scan of a Subfolder.
+    /// </summary>
+    public FileIndex WithFolder(string relativeFolder, FileIndex scanned)
+    {
+        if (!SameFolder(scanned.BaseFolder, this.BaseFolder))
+        {
+            throw new ArgumentException($"The scan of {scanned.BaseFolder} cannot be merged into the index of {this.BaseFolder}.", nameof(scanned));
+        }
+
+        var entries = new List<IndexEntry>(this._entries.Count);
+        entries.AddRange(this._entries.Where(e => !FolderTree.IsUnder(e.RelativePath, relativeFolder)));
+        entries.AddRange(scanned.Entries.Where(e => FolderTree.IsUnder(e.RelativePath, relativeFolder)));
+        return new FileIndex(this.BaseFolder, this.ScannedAt, entries);
     }
 
     public static bool IsFileError(Exception ex) => ex is IOException or UnauthorizedAccessException or System.Security.SecurityException;

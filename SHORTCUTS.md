@@ -20,8 +20,9 @@ words, in the [Glossary](GLOSSARY.md).
 | <kbd>Ctrl</kbd>+<kbd>N</kbd> | Clear all, with no confirmation |
 | <kbd>Ctrl</kbd>+<kbd>R</kbd> | Turn the image under the mouse — else the selected one — onto the next quarter turn clockwise: +37° to 90°, 90° to 180° |
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> | The same, counter-clockwise: +37° to 0°, 0° to -90° |
-| <kbd>Ctrl</kbd>+<kbd>F</kbd> | Go to the file explorer's search box; pressed again there, the next view — the folder view reached that way opening at the base folder, the GIPHY views skipped until a key is set, and while hidden from the ⚙ menu |
-| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | In the search box, the previous view — the folder view, at the base folder too |
+| <kbd>Ctrl</kbd>+<kbd>F</kbd> | Go to the file explorer's search box, opening the file explorer when collapsed; pressed again there, the next view — the first press of a cycle giving the folder view, whatever the view shown, the cycle ending when the search box loses the focus or its text changes; the folder view reached that way opening at the base folder, the GIPHY views skipped until a key is set, and while hidden from the ⚙ menu |
+| <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | In the search box, the previous view — the first press of a cycle giving the folder view too; the folder view, at the base folder too |
+| <kbd>Ctrl</kbd>+<kbd>L</kbd> | Go to the URL zone's field, its text selected, opening the file explorer when collapsed |
 | <kbd>Space</kbd> | Play / Pause the grid — not in a text field |
 
 In a text field, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>Z</kbd>,
@@ -101,11 +102,11 @@ While the Format tab is selected: the canvas's edges and corners show green grip
 | <kbd>Ctrl</kbd>+<kbd>Wheel</kbd> over a slider | 5 % a notch, onto the multiples of 5 |
 | <kbd>Wheel</kbd> over the Zoom slider | The zoom steps of the wheel over a cell — <kbd>Ctrl</kbd> for the finer ones |
 | <kbd>←</kbd> <kbd>→</kbd>, <kbd>PageUp</kbd> <kbd>PageDown</kbd>, <kbd>Home</kbd> <kbd>End</kbd> on a slider | Move it by a small step, a large step, to an end |
-| <kbd>↑</kbd> <kbd>↓</kbd> in a Frames field | One frame more or less, carried from field to field |
-| <kbd>Ctrl</kbd>+<kbd>↑</kbd> <kbd>Ctrl</kbd>+<kbd>↓</kbd> in a Frames field | 5 frames |
-| <kbd>Wheel</kbd> over a Frames field | One frame a notch — 5 with <kbd>Ctrl</kbd> |
-| <kbd>Enter</kbd> in a Frames field | Apply the number typed |
-| <kbd>Escape</kbd> in a Frames field | Put the value back |
+| <kbd>↑</kbd> <kbd>↓</kbd> in a time field (Frames, Soundtrack, the range's) | One frame more or less, carried from field to field |
+| <kbd>Ctrl</kbd>+<kbd>↑</kbd> <kbd>Ctrl</kbd>+<kbd>↓</kbd> in a time field (Frames, Soundtrack, the range's) | 5 frames |
+| <kbd>Wheel</kbd> over a time field (Frames, Soundtrack, the range's) | One frame a notch — 5 with <kbd>Ctrl</kbd> |
+| <kbd>Enter</kbd> in a time field (Frames, Soundtrack, the range's) | Apply the number typed |
+| <kbd>Escape</kbd> in a time field (Frames, Soundtrack, the range's) | Put the value back |
 | <kbd>↑</kbd> <kbd>↓</kbd>, <kbd>Wheel</kbd> in the Format's Width or Height field | One more or less, picking Custom |
 | <kbd>Enter</kbd> in the Format's Width or Height field | Apply the number typed, brought within the bounds |
 | <kbd>Wheel</kbd> over the layout strip | Scroll the layouts |

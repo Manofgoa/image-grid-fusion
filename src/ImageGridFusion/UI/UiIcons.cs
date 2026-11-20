@@ -307,6 +307,8 @@ internal static class UiIcons
     public static readonly UiIcon SaveUpscaled = UiIcon.Emoji("\U0001F4BE");
     public static readonly UiIcon Play = UiIcon.Emoji("▶️");
     public static readonly UiIcon Pause = UiIcon.Emoji("⏸️");
+    public static readonly UiIcon FitToSoundtrack = UiIcon.Emoji("\U0001F3BC");
+    public static readonly UiIcon RangeAuto = UiIcon.Emoji("\U0001F501");
     public static readonly UiIcon ByName = UiIcon.Emoji("\U0001F520");
     public static readonly UiIcon Rescan = UiIcon.Emoji("\U0001F504");
     public static readonly UiIcon Collapse = UiIcon.Emoji("⏩");
@@ -338,6 +340,11 @@ internal static class UiIcons
     public static readonly UiIcon Trending = UiIcon.Emoji("\U0001F525");
     public static readonly UiIcon ApiKey = UiIcon.Emoji("\U0001F511");
     public static readonly UiIcon ContentRating = UiIcon.Emoji("\U0001F51E");
+
+    // The X account (workfiles/20261114-x-account-login.md § ⚙ Menu): its submenu, signing in, signing out.
+    public static readonly UiIcon XAccount = UiIcon.Emoji("\U0001F464");
+    public static readonly UiIcon XSignIn = UiIcon.Emoji("\U0001F510");
+    public static readonly UiIcon XSignOut = UiIcon.Emoji("\U0001F6AA");
 
     // The drop-downs' entries.
     public static readonly UiIcon Favorites = UiIcon.Emoji("❤️");

@@ -28,3 +28,14 @@ internal sealed class YtDlpMissingException() : UrlLoadException(Strings.CompUrl
 
 /// <summary>yt-dlp failed while one of its companions is missing: the URL zone offers to install them.</summary>
 internal sealed class YtDlpCompanionsMissingException(string message) : UrlLoadException(message);
+
+/// <summary>
+/// An X post shown to signed-in accounts only — the public endpoint answers a tombstone — and either no X account is
+/// signed in, or yt-dlp could not read it with the one signed in (<paramref name="signedIn"/>): the URL zone offers to
+/// sign in to X (workfiles/20261114-x-account-login.md § Resolution Chain).
+/// </summary>
+internal sealed class XPostRefusedException(string message, bool signedIn = false) : UrlLoadException(message)
+{
+    /// <summary>An account was signed in, and could not read the post: the offer is to sign in again.</summary>
+    public bool SignedIn { get; } = signedIn;
+}
