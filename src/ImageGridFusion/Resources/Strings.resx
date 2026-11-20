@@ -180,6 +180,13 @@ The features needing them are offered them again.</value></data>
   <data name="CompZipNotZip" xml:space="preserve"><value>{0} did not send a zip</value></data>
   <data name="CompZipShortAnswer" xml:space="preserve"><value>{0} sent a short answer</value></data>
   <data name="CompZipUnsupportedCompression" xml:space="preserve"><value>{0}: unsupported compression {1}</value></data>
+  <data name="EngineCaptions" xml:space="preserve"><value>Captions</value></data>
+  <data name="EngineCutout" xml:space="preserve"><value>Cutout</value></data>
+  <data name="EngineFaces" xml:space="preserve"><value>Faces</value></data>
+  <data name="EngineRapidOcr" xml:space="preserve"><value>RapidOCR</value></data>
+  <data name="EngineUpscale" xml:space="preserve"><value>Upscale</value></data>
+  <data name="EngineVision" xml:space="preserve"><value>Vision</value></data>
+  <data name="EngineVisionSearch" xml:space="preserve"><value>Vision search</value></data>
   <data name="ExplorerAccClear" xml:space="preserve"><value>Clear</value></data>
   <data name="ExplorerAccCollapse" xml:space="preserve"><value>Collapse</value></data>
   <data name="ExplorerAccDetails" xml:space="preserve"><value>Details</value></data>
@@ -626,6 +633,18 @@ Restart the app now?</value></data>
   <data name="MainLineTrimFrom" xml:space="preserve"><value>Trim from</value></data>
   <data name="MainLineTrimTo" xml:space="preserve"><value>Trim to</value></data>
   <data name="MainListAnd" xml:space="preserve"><value>{0} and {1}</value></data>
+  <data name="MainMemoryApp" xml:space="preserve"><value>App: {0}</value></data>
+  <data name="MainMemoryEngine" xml:space="preserve"><value>{0} ≈ {1}</value></data>
+  <data name="MainMemoryEngines" xml:space="preserve"><value>Engines loaded:</value></data>
+  <data name="MainMemoryNoEngine" xml:space="preserve"><value>No engine loaded</value></data>
+  <data name="MainMemoryReadout" xml:space="preserve"><value>{0} · engines ≈ {1}</value></data>
+  <data name="MainMemoryReadoutNoEngine" xml:space="preserve"><value>{0} · no engine</value></data>
+  <data name="MainMemoryTipApp" xml:space="preserve"><value>The app's memory: {0}</value></data>
+  <data name="MainMemoryTipClick" xml:space="preserve"><value>Click: the Memory menu, to unload the engines.</value></data>
+  <data name="MainMemoryTipNote" xml:space="preserve"><value>An engine's figure is its models' size, without the memory it works in; ONNX Runtime itself is not counted.</value></data>
+  <data name="MainMemoryUnload" xml:space="preserve"><value>Unload engines</value></data>
+  <data name="MainMemoryUnloadTip" xml:space="preserve"><value>Releases every engine loaded; the indexing passes running start again, loading their model again when they still have files to read</value></data>
+  <data name="MainMemoryUnloaded" xml:space="preserve"><value>Engines unloaded — ≈ {0} released.</value></data>
   <data name="MainMenuCopyCell" xml:space="preserve"><value>Copy cell</value></data>
   <data name="MainMenuCopyLastAt" xml:space="preserve"><value>Copy last {0} ({1:HH:mm})</value></data>
   <data name="MainMenuFindSimilar" xml:space="preserve"><value>Find similar images</value></data>
@@ -731,6 +750,8 @@ Restart the app now?</value></data>
   <data name="MainSettingsGapBarsFrom" xml:space="preserve"><value>Gap bars from</value></data>
   <data name="MainSettingsGapBarsFromTip" xml:space="preserve"><value>The point of the image every guide's bar runs from to the guide: the image's center, or its edge nearest the guide — the same for every guide; remembered between sessions</value></data>
   <data name="MainSettingsGiphy" xml:space="preserve"><value>GIPHY</value></data>
+  <data name="MainSettingsMemory" xml:space="preserve"><value>Memory</value></data>
+  <data name="MainSettingsMemoryTip" xml:space="preserve"><value>The memory the app takes, the engines loaded with their models' size, and the action unloading them</value></data>
   <data name="MainSettingsXAccount" xml:space="preserve"><value>X account</value></data>
   <data name="MainSettingsXSignIn" xml:space="preserve"><value>Sign in to X…</value></data>
   <data name="MainSettingsXSignInTip" xml:space="preserve"><value>Opens X's own sign-in page. The app keeps the session, never your password, and uses it only for the posts X shows to signed-in accounts</value></data>
