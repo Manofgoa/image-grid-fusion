@@ -35,8 +35,8 @@ drawn — on a target nobody touched:
 | Target | Default look | Notes |
 |---|---|---|
 | Cell | `ImageLook.None` — Background on, automatic | The rule of `LookPreset.Saved`: the Background when it differs from its default, **off included**, read through `UnforcedBackground()` so the Grid background's forcing never shows; the Zoom only once changed since arrival, or the image moved meanwhile (§ Arrival Zoom: the arrival zoom is not a choice); every other effect when on |
-| Layer | `Layer.DefaultLook` — Background off | The Background shows when **on** — off with changed settings: see Open Questions; the rest as a cell |
-| Background image | `BackgroundImage.DefaultLookFor(image)` — Background off, Fill pressed, a video's Volume on at 0 % | Fill pressed and a muted sound do not show; Contain, a free zoom, a heard volume do |
+| Layer | `Layer.DefaultLook` — Background off | The Background shows only when **on** — off, it draws nothing, whatever its settings; the rest as a cell |
+| Background image | `BackgroundImage.DefaultLookFor(image)` — Background off, Fill pressed, a video's Volume on at 0 % | The Background only when on, as a layer's; Fill pressed and a muted sound do not show; Contain, a free zoom, a heard volume do |
 
 - **One definition** for the three targets, comparing a look with its target's default look effect by
   effect (name to be chosen, e.g. `ActiveEffects.Of(look, defaultLook)`), in the toolbar's order; the
@@ -80,10 +80,14 @@ drawn — on a target nobody touched:
 ## Layers and the Background Image
 
 - **Layers**: while the Layers tab is selected — the layers taking the mouse (`LayersActive`) — the strip
-  shows over the **hovered layer**, at the top-left of its box (placement for a turned layer: see Open
-  Questions). With the Layers tab not selected, the cell under the cursor shows its own, the layers being
-  out of the mouse's way.
-- **Background image**: see Open Questions — it has no hover of its own outside its edit view.
+  shows over the **hovered layer** and the **selected** one, at the top-left of the **upright rectangle**
+  around its turned box, never turned itself, kept inside the canvas. With the Layers tab not selected, the
+  cell under the cursor shows its own, the layers being out of the mouse's way.
+- **Background image**: while the **Grid background tab is selected** and it holds an image, its strip shows
+  at the **canvas's top-left corner**, hovered or not — the cells covering it, it has no hover of its own.
+  The strip of the top-left cell, when it shows too, goes just below it. A click on an icon selects that
+  effect's tab, the background being edited from the Grid background's options (its edit view).
+- **Show every strip at once** (a key held): not now — hover and selection only.
 - **Edit views** (layer, background): the edited target is the view's one cell, so its strip shows by
   hovering it, as any cell's — its default look being its target's (layer or background), never a cell's.
 
@@ -94,7 +98,7 @@ drawn — on a target nobody touched:
 | Behaviour to pin | Test file | Create / Update |
 |---|---|---|
 | A cell's effects shown are exactly `LookPreset.Saved`: an untouched cell shows none; the Background off shows; the Background forced off by the Grid background does not; the arrival zoom does not, a wheel zoom does | `tests/ImageGridFusion.Tests/Composition/ActiveEffectsTests.cs` | Create |
-| A layer's default look shows nothing; its Background turned on shows | same | Create |
+| A layer's default look shows nothing; its Background turned on shows; turned off with changed settings, it does not | same | Create |
 | A background image's default look (Fill, a muted video) shows nothing; Contain, or its Volume raised, shows | same | Create |
 | The effects come in the toolbar's order (`ImageEffect` order) | same | Create |
 | The tooltip lines of a layer or the background image are described against their own default (a layer's Background on gets a line, its default off none) | same | Create |
@@ -109,10 +113,10 @@ The strip's drawing and hover are UI, checked by hand.
 - [x] ~~**Click on an icon**: selects the target and that effect's tab, or the strip is a readout only (clicks go through to the cell)?~~ → Selects the target and that effect's tab
 - [x] ~~**Icon tooltip**: each icon's tooltip gives its effect's name and key values (the `LookPreset.Describe` line, `Crop — 16:9`), or the effect's name only, or none?~~ → Name and key values
 - [x] ~~**Narrow cell, many effects**: wrap onto a second row, or cut with a `+N` chip at the end?~~ → One row, cut with a `+N` chip
-- [ ] **Turned layer**: the strip at the top-left of the upright rectangle around the layer's box, kept inside the canvas, or turned with the box?
-- [ ] **Background image outside its edit view**: show its strip somewhere (top-left of the canvas while the Grid background tab is selected and no cell is hovered), or only in its edit view?
-- [ ] **A layer's Background**: with a layer's default Background off, does a Background turned off but with changed settings count (the cell's rule compares the whole state), or only a Background on?
-- [ ] **Show every strip at once**: a key held (e.g. Tab, Alt being taken by Alt + wheel) showing every target's strip together, or hover only for now?
+- [x] ~~**Turned layer**: the strip at the top-left of the upright rectangle around the layer's box, kept inside the canvas, or turned with the box?~~ → The upright rectangle, kept inside the canvas
+- [x] ~~**Background image outside its edit view**: show its strip somewhere (top-left of the canvas while the Grid background tab is selected and no cell is hovered), or only in its edit view?~~ → At the canvas's top-left while the Grid background tab is selected
+- [x] ~~**A layer's Background**: with a layer's default Background off, does a Background turned off but with changed settings count (the cell's rule compares the whole state), or only a Background on?~~ → Only a Background on (the background image's too)
+- [x] ~~**Show every strip at once**: a key held (e.g. Tab, Alt being taken by Alt + wheel) showing every target's strip together, or hover only for now?~~ → Hover and selection only for now
 
 ---
 
@@ -137,6 +141,25 @@ B strip on hover, C count pill, D tooltip only). Exploration: the top-left corne
 Q&A 5–8: the selected target keeps its strip; a click on an icon selects the target and that effect's tab;
 each icon's tooltip gives its `Describe` line; a narrow target cuts the row with a `+N` chip. Added
 § Clicks and Tooltips, and a test row for the tooltip lines against a non-cell default.
+
+### Iteration 3 — 2026-11-20
+
+Q&A 9–12: a turned layer's strip sits on its upright rectangle, inside the canvas; the background image's
+strip shows at the canvas's top-left while the Grid background tab is selected, the top-left cell's going
+below it; a Background whose default is off (a layer's, the background image's) shows only when on; no key
+showing every strip at once. Added § Documentation. No open question left.
+
+---
+
+## Documentation
+
+| File | Change |
+|---|---|
+| `RULES.md` | A section *Active Effects Strip* under § Effects: the one definition against the target's default, preview only, not a helper indicator, the top-left corner, a new effect covered by itself |
+| `GLOSSARY.md` / `GLOSSARY.fr.md` | A row *Effects strip* (*barre des effets*) |
+| `SHORTCUTS.md` / `SHORTCUTS.fr.md` | § Mouse Over the Grid: a click on a strip's icon |
+| `README.md` / `README.fr.md` | One line in the features where the effects are described |
+| `Resources/Strings.resx` / `Strings.fr.resx` | The `+N` chip's tooltip, if a new text is needed |
 
 ---
 
@@ -167,10 +190,10 @@ Questions asked by the agent during design, with user responses.
 | 6 | Click on an icon: selects the target and that effect's tab, or readout only? | Selects the target and the tab | 2026-11-20 |
 | 7 | Icon tooltip: name and key values, name only, or none? | Name and key values | 2026-11-20 |
 | 8 | Narrow cell, many effects: wrap, or cut with `+N`? | Cut with `+N` | 2026-11-20 |
-| 9 | Turned layer: strip on the upright rectangle, or turned with the box? | | |
-| 10 | Background image outside its edit view: a strip somewhere, or edit view only? | | |
-| 11 | A layer's Background off with changed settings: shown or not? | | |
-| 12 | A key showing every strip at once, or hover only for now? | | |
+| 9 | Turned layer: strip on the upright rectangle, or turned with the box? | The upright rectangle | 2026-11-20 |
+| 10 | Background image outside its edit view: a strip somewhere, or edit view only? | Canvas top-left while the Grid background tab is selected | 2026-11-20 |
+| 11 | A layer's Background off with changed settings: shown or not? | Only when on | 2026-11-20 |
+| 12 | A key showing every strip at once, or hover only for now? | Hover only for now | 2026-11-20 |
 
 ---
 
