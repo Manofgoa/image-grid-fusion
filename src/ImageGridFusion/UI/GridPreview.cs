@@ -1256,6 +1256,7 @@ internal sealed partial class GridPreview : Control
         PaintZoomBadge(g);
         this.PaintLayerGuides(g, canvas);
         this.PaintLayerSelection(g, canvas);
+        this.PaintEffectsStrips(g);
         this.PaintCanvasEdges(g, canvas);
 
         if (_dragging && _ghost is not null)
@@ -1293,6 +1294,12 @@ internal sealed partial class GridPreview : Control
 
         // The selection is kept: a full grid replaces the selected cell with the first added image.
         if (_locked)
+        {
+            return;
+        }
+
+        // An icon of an effects strip, over everything else on its own area (workfiles/20261120-active-effects-visible.md).
+        if (this.StripMouseDown(e))
         {
             return;
         }
@@ -1418,6 +1425,12 @@ internal sealed partial class GridPreview : Control
         if (this._eyedropper is not null)
         {
             this.HoverEyedropper(e.Location);
+            return;
+        }
+
+        // Over an icon of an effects strip, no button held: its tooltip and its hand, nothing under it hovered.
+        if (e.Button == MouseButtons.None && this.UpdateStripHover(e.Location))
+        {
             return;
         }
 
@@ -1666,6 +1679,7 @@ internal sealed partial class GridPreview : Control
     protected override void OnMouseLeave(EventArgs e)
     {
         base.OnMouseLeave(e);
+        this.UpdateStripHover(null);
         if (this._eyedropper is not null)
         {
             this.HoverEyedropper(null);

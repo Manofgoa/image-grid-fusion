@@ -1,6 +1,7 @@
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Runtime.CompilerServices;
+using ImageGridFusion.Composition;
 using ImageGridFusion.Imaging;
 
 namespace ImageGridFusion.UI;
@@ -272,6 +273,7 @@ internal static class UiIcons
 
     // The tabs (Iteration 8): an emoji where one says the effect, its drawing kept otherwise.
     public static readonly UiIcon Background = UiIcon.Emoji("\U0001F5BC️");
+    public static readonly UiIcon Crop = UiIcon.Drawn(EffectIcons.Crop);
     public static readonly UiIcon Cutout = UiIcon.Emoji("✂️");
     public static readonly UiIcon Upscale = UiIcon.Emoji("\U0001F199");
     public static readonly UiIcon Zoom = UiIcon.Emoji("\U0001F50D");
@@ -288,6 +290,26 @@ internal static class UiIcons
     public static readonly UiIcon Layers = UiIcon.Emoji("\U0001F4D1");
     public static readonly UiIcon Preset = UiIcon.Emoji("⭐");
     public static readonly UiIcon Reset = UiIcon.Emoji("↩️");
+
+    /// <summary>
+    /// The icon of <paramref name="effect"/>: its tab's, and its icon in the effects strip
+    /// (workfiles/20261120-active-effects-visible.md § The Strip). Emoji first; Crop's drawing kept, no emoji saying it.
+    /// </summary>
+    public static UiIcon Effect(ImageEffect effect) => effect switch
+    {
+        ImageEffect.Background => Background,
+        ImageEffect.Crop => Crop,
+        ImageEffect.Cutout => Cutout,
+        ImageEffect.Upscale => Upscale,
+        ImageEffect.Zoom => Zoom,
+        ImageEffect.Animations => Animations,
+        ImageEffect.Rotate => Rotate,
+        ImageEffect.Flip => Flip,
+        ImageEffect.Frames => Frames,
+        ImageEffect.Colors => Colors,
+        ImageEffect.Volume => Volume,
+        _ => Blur,
+    };
 
     // The layer list's buttons.
     public static readonly UiIcon AddImage = UiIcon.Emoji("\U0001F5BC️");
