@@ -22,7 +22,10 @@ public enum ExportLevel
     /// <summary>The source's frame rate and a faster encoder; the composition still in high quality.</summary>
     Balanced,
 
-    /// <summary>The source's frame rate, the fastest encoder and the composition's fast path (bilinear).</summary>
+    /// <summary>
+    /// The source's frame rate and the fastest encoder. The composition's fast path (bilinear) was measured slower than
+    /// the high-quality one with the image's mirrored edges, and is left out (workfiles/20261120-long-video-export-speed.md).
+    /// </summary>
     Fast,
 }
 
@@ -37,9 +40,6 @@ public sealed record ExportChoice(VideoEncoderChoice Encoder, ExportLevel Level)
 {
     /// <summary>Today's file: the encoder resolved by Auto, the Quality level.</summary>
     public static readonly ExportChoice Default = new(VideoEncoderChoice.Auto, ExportLevel.Quality);
-
-    /// <summary>Whether the composition takes its fast path — bilinear, <c>HighSpeed</c> — the Fast level only.</summary>
-    public bool FastComposition => this.Level == ExportLevel.Fast;
 
     /// <summary>
     /// The encoder's quality-vs-speed (<c>CODECAPI_AVEncCommonQualityVsSpeed</c>, 0 the fastest, 100 the best);

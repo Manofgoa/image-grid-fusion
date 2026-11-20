@@ -544,7 +544,7 @@ In the folder view, the folders come first, A→Z.</value></data>
   <data name="MainExportLevelBalanced" xml:space="preserve"><value>Balanced</value></data>
   <data name="MainExportLevelBalancedTip" xml:space="preserve"><value>The source video’s frame rate and a faster encoder; the composition in high quality</value></data>
   <data name="MainExportLevelFast" xml:space="preserve"><value>Fast</value></data>
-  <data name="MainExportLevelFastTip" xml:space="preserve"><value>The source video’s frame rate, the fastest encoder and a faster composition (bilinear)</value></data>
+  <data name="MainExportLevelFastTip" xml:space="preserve"><value>The source video’s frame rate and the fastest encoder</value></data>
   <data name="MainExportLevelQuality" xml:space="preserve"><value>Quality</value></data>
   <data name="MainExportLevelQualityTip" xml:space="preserve"><value>30 fps, the encoder’s own balance, the composition in high quality: the file as before</value></data>
   <data name="MainExportLevelTip" xml:space="preserve"><value>What the MP4 videos trade for speed, for Copy and Save alike — each choice with its estimated duration and size</value></data>

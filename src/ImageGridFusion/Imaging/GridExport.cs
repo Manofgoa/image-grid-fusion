@@ -310,8 +310,8 @@ internal static class GridExport
     /// Writes the animation to <paramref name="path"/> in <paramref name="format"/>, as long as the longest loop, the
     /// others starting over — or, for a grid of stills with a soundtrack, as long as the soundtrack. The canvas is sized
     /// once, from the frames at the start. An MP4 follows <paramref name="choice"/>: its frame rate, its encoder — the
-    /// GPU's when <paramref name="gpu"/>, the CPU's taking over when it fails —, its quality-vs-speed and the composition's
-    /// path (workfiles/20261120-long-video-export-speed.md); a GIF is written at 30 fps as before. Decoding, composing
+    /// GPU's when <paramref name="gpu"/>, the CPU's taking over when it fails — and its quality-vs-speed
+    /// (workfiles/20261120-long-video-export-speed.md); a GIF is written at 30 fps as before. Decoding, composing
     /// and encoding run at once (<see cref="FramePipeline"/>). Blocks: meant to run off the UI thread. Deletes the
     /// incomplete file when cancelled or failing. With <paramref name="logPath"/>, the memory probe logs there what the
     /// export holds as it goes, and each stage's time at the end.
@@ -373,7 +373,6 @@ internal static class GridExport
             job.Layers(current, sizing);
             var canvas = Animation.EvenSize(CanvasSizer.For(job.Cells(current), job.Layout, job.Ratio, job.Borders, job.VideoMaxSide, sizing, job.BackgroundImage(current), job.Exact));
             var rate = video ? job.FrameRateFor(choice.Level) : FrameRate.Default;
-            bool fast = video && choice.FastComposition;
             encoder = video
                 ? VideoEncoder.Create(path, canvas, job.Length, maxFrames is null ? job.Sounds : [], job.Fade, new VideoEncoding(gpu, choice.QualityVsSpeed, rate))
                 : GifEncoder.Create(path, canvas);
@@ -395,7 +394,7 @@ internal static class GridExport
             FramePipeline.Run(
                 count,
                 k => Decode(job, readers, current, k, rate),
-                (_, step) => Compose(job, step, readers, canvas, canvases, free, layers, fast),
+                (_, step) => Compose(job, step, readers, canvas, canvases, free, layers),
                 (k, composed) =>
                 {
                     var at = rate.FrameTime(k);
@@ -484,7 +483,7 @@ internal static class GridExport
     /// Composes a frame into a free canvas — a new one while none is free —, after giving back the frames its step
     /// replaced: the frame before was composed already.
     /// </summary>
-    private static Bitmap Compose(Job job, Step step, AnimationReader?[] readers, Size size, List<Bitmap> canvases, ConcurrentQueue<Bitmap> free, LayerFrame[] layers, bool fast)
+    private static Bitmap Compose(Job job, Step step, AnimationReader?[] readers, Size size, List<Bitmap> canvases, ConcurrentQueue<Bitmap> free, LayerFrame[] layers)
     {
         Retire(step, readers);
         if (!free.TryDequeue(out var canvas))
@@ -502,7 +501,7 @@ internal static class GridExport
         // frame so the previous one does not show through.
         g.Clear(Color.White);
         job.Layers(step.Frames, layers);
-        Compositor.Draw(g, job.Cells(step.Frames), job.Layout, size, job.Borders, job.Seams, fast, layers, job.Background, job.BackgroundImage(step.Frames));
+        Compositor.Draw(g, job.Cells(step.Frames), job.Layout, size, job.Borders, job.Seams, layers: layers, background: job.Background, backgroundImage: job.BackgroundImage(step.Frames));
         return canvas;
     }
 

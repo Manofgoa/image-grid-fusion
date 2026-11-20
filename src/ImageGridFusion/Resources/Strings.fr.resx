@@ -544,7 +544,7 @@ Dans la vue Dossiers, les dossiers viennent en premier, de A à Z.</value></data
   <data name="MainExportLevelBalanced" xml:space="preserve"><value>Équilibré</value></data>
   <data name="MainExportLevelBalancedTip" xml:space="preserve"><value>La cadence de la vidéo source et un encodeur plus rapide ; la composition en haute qualité</value></data>
   <data name="MainExportLevelFast" xml:space="preserve"><value>Rapide</value></data>
-  <data name="MainExportLevelFastTip" xml:space="preserve"><value>La cadence de la vidéo source, l’encodeur le plus rapide et une composition plus rapide (bilinéaire)</value></data>
+  <data name="MainExportLevelFastTip" xml:space="preserve"><value>La cadence de la vidéo source et l’encodeur le plus rapide</value></data>
   <data name="MainExportLevelQuality" xml:space="preserve"><value>Qualité</value></data>
   <data name="MainExportLevelQualityTip" xml:space="preserve"><value>30 i/s, l’équilibre propre de l’encodeur, la composition en haute qualité : le fichier comme avant</value></data>
   <data name="MainExportLevelTip" xml:space="preserve"><value>Ce que les vidéos MP4 échangent contre de la vitesse, pour Copier comme pour Enregistrer — chaque choix avec sa durée et sa taille estimées</value></data>
