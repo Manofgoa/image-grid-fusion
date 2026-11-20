@@ -160,6 +160,10 @@ thumbnails; one entry per URL, refreshed and moved up; a lowered limit or None d
 confirmation, None also leaving the view out; the search box filters the view by name and URL; Remove from history and
 Clear history…, both confirmed; a `--new-instance` writes nothing into the history.
 
+### Iteration 3 — 2026-11-20 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a worktree on `feature/download-history`.
+
 ---
 
 ## Implementation Log
