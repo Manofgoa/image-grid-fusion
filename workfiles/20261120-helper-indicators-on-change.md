@@ -125,6 +125,10 @@ The four open questions answered (Q&A 5–8): a reshaped cell shows its zoom bad
 (the export cell size compared with the percentage); cells only, the layers untouched; an arrival or a
 deletion shows the other cells' indicators like any change; the guides unchanged. No open question left.
 
+### Iteration 3 — 2026-11-20 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a worktree on `feature/helper-indicators-on-change`.
+
 ---
 
 ## Implementation Log
