@@ -1601,7 +1601,24 @@ internal sealed partial class FileExplorerPanel : Panel
             return;
         }
 
+        this.UpdateThumbnailRoots();
         _ = LoadAndScanAsync(_baseFolder, Restart());
+    }
+
+    /// <summary>
+    /// The disk thumbnail caches follow the indexes: the base folder's and each secondary source's, each in its index's
+    /// folder (workfiles/20261120-explorer-faster-thumbnails.md § The Disk Cache).
+    /// </summary>
+    private void UpdateThumbnailRoots()
+    {
+        var roots = new List<(string Root, string IndexFolder)>();
+        if (this._baseFolder is not null)
+        {
+            roots.Add((this._baseFolder, IndexFiles.Main.Folder));
+        }
+
+        roots.AddRange(this._sources.Select(source => (source.Folder, source.Files.Folder)));
+        ThumbnailStores.SetRoots(roots);
     }
 
     protected override void Dispose(bool disposing)

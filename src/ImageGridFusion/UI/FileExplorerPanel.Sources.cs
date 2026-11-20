@@ -253,6 +253,7 @@ internal sealed partial class FileExplorerPanel
             _ = this.LoadSourceStoresAsync(added);
         }
 
+        this.UpdateThumbnailRoots();
         this.Regroup(force: true);
         if (this._folderView)
         {
@@ -283,6 +284,7 @@ internal sealed partial class FileExplorerPanel
 
         try
         {
+            ThumbnailStores.Close(source.Files.Folder);
             await Task.Run(() => SecondarySources.DeleteIndex(source.Folder));
         }
         catch (Exception ex) when (FileIndex.IsFileError(ex))

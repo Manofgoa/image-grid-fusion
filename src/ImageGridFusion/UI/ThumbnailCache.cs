@@ -21,10 +21,11 @@ internal readonly record struct ThumbnailRequest(string Key, ThumbnailKind Kind,
 /// The file explorer's tiles' pictures, keyed by path or face key, climbing their steps — fractions of the tile's
 /// size, the last its own — in the order <see cref="ThumbnailSchedule"/> gives, loaded by the shared
 /// <see cref="ThumbnailWorkers"/> and handed back on the UI thread. A file's steps below the last are read from
-/// Windows' cache only; a folder has one step; a face's lowest is cut out of its file's thumbnail. The lowest step
-/// of every tile is kept apart from the others, so a tile the main cache dropped still shows it at once. The tile
-/// size changing keeps every picture, stale, until a sharper one arrives. See
-/// workfiles/20261120-explorer-progressive-thumbnails.md.
+/// the app's disk cache (<see cref="ThumbnailStore"/>) then Windows' cache only; a folder's below its last from the
+/// disk cache only; a face's lowest is its disk cache entry, else a cut of its file's thumbnail. A tile's lowest step is
+/// kept apart from the others until a sharper one shows, then released. The tile size changing keeps every picture,
+/// stale, until a sharper one arrives. See workfiles/20261120-explorer-progressive-thumbnails.md and
+/// workfiles/20261120-explorer-faster-thumbnails.md.
 /// </summary>
 internal sealed class ThumbnailCache : IDisposable
 {
@@ -241,10 +242,12 @@ internal sealed class ThumbnailCache : IDisposable
         return () => this.Run(job, box, sides);
     }
 
-    /// <summary>How many steps a tile climbs: a file all of them, a folder one, a face its thumbnail's cut then its full decode.</summary>
+    /// <summary>
+    /// How many steps a tile climbs: a file and a folder all of them — a folder's below its last from the disk cache
+    /// only —, a face its cut below the last then its full decode.
+    /// </summary>
     private static int LevelsOf(ThumbnailKind kind, int levels) => kind switch
     {
-        ThumbnailKind.Folder => 1,
         ThumbnailKind.Face => levels > 1 ? 2 : 1,
         _ => levels,
     };
@@ -266,36 +269,111 @@ internal sealed class ThumbnailCache : IDisposable
     }
 
     /// <summary>
-    /// One step loaded on a worker: a face, a folder, or a file's step — from Windows' cache only below its last. A cloud
-    /// placeholder — or a folder holding one — from Windows' cache only at every step, never downloaded for its picture
-    /// (workfiles/20261105-cloud-placeholders.md § Tiles and Tooltip).
+    /// One step loaded on a worker — a file's, a folder's or a face's. Below the last step, the app's disk cache first
+    /// (<see cref="ThumbnailStores"/>): its level for the step when it holds it — a file's then from Windows' cache only
+    /// when the step is past the largest level —, else Windows' cache, else a smaller level kept. Every picture the
+    /// Shell or a face's decode gives is written to the disk cache. A cloud placeholder — or a folder holding one — from
+    /// Windows' cache only at every step, never downloaded for its picture (workfiles/20261105-cloud-placeholders.md
+    /// § Tiles and Tooltip). See workfiles/20261120-explorer-faster-thumbnails.md.
     /// </summary>
     private void Run(ThumbnailJob job, Size box, int[] sides)
     {
         Bitmap? image = null;
         bool missed = false;
         bool cloud = false;
+        int side = sides[^1];
+        int stepSide = job.Final ? side : sides[Math.Min(job.Level, sides.Length - 1)];
+        var stepBox = job.Final ? box : Scale(box, (double)stepSide / side);
         try
         {
             if (FaceCrops.TryParse(job.Key, out string file, out var face))
             {
                 cloud = CloudFiles.IsPlaceholder(file);
-                image = job.Final ? FaceCrops.Load(file, face, box, cloud) : FaceCrops.FromThumbnail(file, face, box);
-                missed = !job.Final && image is null;
+                var store = ThumbnailStores.For(file, out string relative);
+                var stamp = store is null ? null : ThumbnailStamp.OfFile(file);
+                string storeKey = ThumbnailStore.FaceKey(relative, job.Key[file.Length..]);
+                if (job.Final)
+                {
+                    image = FaceCrops.Load(file, face, box, cloud);
+                    if (image is not null && stamp is { } loaded)
+                    {
+                        store!.Write(storeKey, loaded, image);
+                    }
+                }
+                else
+                {
+                    using var kept = stamp is { } known ? store!.Read(storeKey, known, Math.Max(stepBox.Width, stepBox.Height), out _) : null;
+                    image = kept is not null ? Fit(kept, stepBox) : FaceCrops.FromThumbnail(file, face, box);
+                    missed = image is null;
+                }
             }
             else if (Directory.Exists(job.Key))
             {
-                using var folder = ShellThumbnail.TryLoadFolder(job.Key, CloudFiles.HoldsPlaceholder(job.Key));
-                image = folder is null ? null : Fit(folder, box);
+                bool holdsCloud = CloudFiles.HoldsPlaceholder(job.Key);
+                var store = ThumbnailStores.For(job.Key, out string relative);
+                var stamp = store is null ? null : ThumbnailStamp.OfFolder(job.Key);
+                string storeKey = ThumbnailStore.FolderKey(relative);
+                if (job.Final)
+                {
+                    using var folder = ShellThumbnail.TryLoadFolder(job.Key, holdsCloud);
+                    if (folder is not null && stamp is { } loaded)
+                    {
+                        store!.Write(storeKey, loaded, folder);
+                    }
+
+                    image = folder is null ? null : Fit(folder, box);
+                }
+                else
+                {
+                    using var kept = stamp is { } known ? store!.Read(storeKey, known, stepSide, out _) : null;
+                    image = kept is null ? null : Fit(kept, stepBox);
+                    missed = image is null;
+                }
             }
             else
             {
                 cloud = CloudFiles.IsPlaceholder(job.Key);
-                int side = sides[^1];
-                int stepSide = job.Final ? side : sides[Math.Min(job.Level, sides.Length - 1)];
-                using var thumbnail = ShellThumbnail.TryLoad(job.Key, stepSide, cacheOnly: cloud || !job.Final);
-                missed = !job.Final && thumbnail is null;
-                image = thumbnail is null ? null : Fit(thumbnail, Scale(box, (double)stepSide / side));
+                var store = ThumbnailStores.For(job.Key, out string relative);
+                var stamp = store is null ? null : ThumbnailStamp.OfFile(job.Key);
+                string storeKey = ThumbnailStore.FileKey(relative);
+                Bitmap? kept = null;
+                try
+                {
+                    // Below the last step, the disk cache's level for the step answers at once — the lowest step whatever its size.
+                    int wanted = ThumbnailStore.LevelFor(stepSide);
+                    if (!job.Final && stamp is { } known)
+                    {
+                        kept = store!.Read(storeKey, known, stepSide, out int level);
+                        if (kept is not null && level == wanted && (job.Level == 0 || stepSide <= ThumbnailStore.Levels[^1]))
+                        {
+                            image = Fit(kept, stepBox);
+                        }
+                    }
+
+                    if (image is null)
+                    {
+                        using var thumbnail = ShellThumbnail.TryLoad(job.Key, stepSide, cacheOnly: cloud || !job.Final);
+                        if (thumbnail is not null)
+                        {
+                            if (stamp is { } loaded)
+                            {
+                                store!.Write(storeKey, loaded, thumbnail);
+                            }
+
+                            image = Fit(thumbnail, stepBox);
+                        }
+                        else if (kept is not null)
+                        {
+                            image = Fit(kept, stepBox);
+                        }
+                    }
+                }
+                finally
+                {
+                    kept?.Dispose();
+                }
+
+                missed = !job.Final && image is null;
             }
         }
         catch (Exception ex) when (ex is ExternalException or ArgumentException or OutOfMemoryException or IOException or UnauthorizedAccessException)
@@ -359,6 +437,14 @@ internal sealed class ThumbnailCache : IDisposable
         }
 
         this._entries[job.Key] = this._order.AddLast(new Entry(job.Key, image, cloud));
+
+        // The lowest step released once a sharper one shows: a tile the main cache drops reads it again from the disk cache.
+        if (image is not null && this._lowEntries.Remove(job.Key, out var low))
+        {
+            this._lowOrder.Remove(low);
+            low.Value.Image?.Dispose();
+        }
+
         this.TrimMain();
         this.Loaded?.Invoke(job.Key);
     }
