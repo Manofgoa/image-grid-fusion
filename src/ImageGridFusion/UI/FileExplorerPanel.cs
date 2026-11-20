@@ -972,6 +972,16 @@ internal sealed partial class FileExplorerPanel : Panel
     }
 
     /// <summary>
+    /// The thumbnails kept — the tiles', the GIPHY results' — given back, the window hidden: asked again as the list is
+    /// drawn (workfiles/20261120-exe-size-and-memory.md § Memory While Hidden).
+    /// </summary>
+    public void ReleaseThumbnails()
+    {
+        this._grid.ReleaseThumbnails();
+        this._giphyThumbnails?.Clear();
+    }
+
+    /// <summary>
     /// Unload engines (workfiles/20261120-engines-memory-unload.md § Unload Engines): <see cref="SuspendEngines"/>, the
     /// secondary source's run going on noted — its source and its scope — so <see cref="ReloadEnginesAsync"/> starts it again.
     /// </summary>

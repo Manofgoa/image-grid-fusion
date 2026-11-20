@@ -178,6 +178,13 @@ public sealed class SourceImage : IDisposable
         }
     }
 
+    /// <summary>The reduced copy <see cref="ShownBitmap"/> keeps given back, made again when next drawn: the window hidden.</summary>
+    public void ReleaseShown()
+    {
+        this._shown?.Copy.Dispose();
+        this._shown = null;
+    }
+
     /// <summary>The image the Cutout's model last read, while a pick reads it again (<see cref="PickEmbedding"/>).</summary>
     public PickEmbedding? PickEmbedding { get; set; }
 

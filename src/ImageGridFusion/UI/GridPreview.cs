@@ -1739,6 +1739,20 @@ internal sealed partial class GridPreview : Control
         }
     }
 
+    /// <summary>
+    /// What the preview draws again by itself given back, the window hidden: its composed canvas, and the reduced copies
+    /// of the enlargements it draws (<see cref="SourceImage.ReleaseShown"/>). Both are made again at the next paint.
+    /// </summary>
+    public void ReleaseDrawn()
+    {
+        this._cache?.Dispose();
+        this._cache = null;
+        foreach (var image in this._images.Concat(this.PlayedBesideCells).Concat(this._edit?.Images ?? []))
+        {
+            image.ReleaseShown();
+        }
+    }
+
     /// <summary>Raised when the grid is paused, resumes, is held or released, or its time jumps.</summary>
     public event EventHandler? PlaybackChanged;
 
