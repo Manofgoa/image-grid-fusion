@@ -9,6 +9,8 @@
     <RootNamespace>ImageGridFusion.Tests</RootNamespace>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <IsPackable>false</IsPackable>
+    <!-- The app's own WinRT projection, ImageGridFusion.WinRT, in place of the Windows SDK's (RULES.md § WinRT Projection). -->
+    <IncludeWindowsSDKRefFrameworkReferences>false</IncludeWindowsSDKRefFrameworkReferences>
   </PropertyGroup>
 
   <ItemGroup>

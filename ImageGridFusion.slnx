@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/ImageGridFusion/ImageGridFusion.csproj" />
+    <Project Path="src/ImageGridFusion.WinRT/ImageGridFusion.WinRT.csproj" />
   </Folder>
 </Solution>
