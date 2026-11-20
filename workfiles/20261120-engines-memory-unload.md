@@ -66,18 +66,20 @@ Nothing ONNX is loaded at start-up. Each engine creates its sessions when first 
 
 ## Memory Readout (bottom bar)
 
-- **Where**: in the output buttons' row, just left of the output readout (`MainForm.OutputReadout.cs`), its own
-  `Label`, `MainForm.MemoryReadout.cs`.
-- **Text**: `🧠 1.24 GB · engines ≈ 499 MB` (`🧠 1,24 Go · moteurs ≈ 499 Mo` in French), the sizes through `FileSizes.Text`.
-  With no engine loaded: `🧠 1.24 GB · no engine` (`🧠 1,24 Go · aucun moteur`), the same shape. The 🧠 is the `UiIcons.Memory` icon drawn before the text (RULES.md
-  § Icons: a full-color emoji, never a glyph in the label's text).
+- **Where**: in the output buttons' row, just left of the output readout (`MainForm.OutputReadout.cs`), a flat
+  borderless `Button` — its icon before its text, and clickable —, `UI/MainForm.Memory.cs`.
+- **Text**: `🧠 1.2 GB · engines ≈ 499 MB` (`🧠 1,2 Go · moteurs ≈ 499 Mo` in French), the sizes through `FileSizes.Text`
+  (one decimal below 10 of a unit). With no engine loaded: `🧠 1.2 GB · no engine` (`🧠 1,2 Go · aucun moteur`), the
+  same shape. The 🧠 is the `UiIcons.Memory` icon drawn before the text (RULES.md § Icons: a full-color emoji, never a
+  glyph in the label's text).
 - **The app's memory** is the process's **private bytes** (`Process.PrivateMemorySize64`, after `Refresh`), as the
   export's memory probe reads them.
 - **Refreshed** every 2 s by its own timer, and at once on `LoadedEngines.Changed`; its minimum width set from the
   widest figure, so the controls beside it stay put (as the output readout does).
 - **Tooltip**: the app's memory, then one line per engine loaded with its estimate, then why the figures are estimates
   (the model files, not the working memory; the ONNX Runtime DLL not counted).
-- **Clicked**: opens the ⚙ menu's **Memory** submenu's drop-down, above the readout.
+- **Clicked**: opens a menu of its own above the readout, holding the same entries as the ⚙ menu's **Memory** submenu
+  (§ below): two sets of entries, `MemoryEntries`, each kept and refreshed as its menu opens.
 - **No alert**: one color whatever the figure.
 
 ---
@@ -86,7 +88,8 @@ Nothing ONNX is loaded at start-up. Each engine creates its sessions when first 
 
 - **Place**: its own group, after the visual analysis's group and before *Component updates…*, separators around it.
 - **Item**: `🧠 Memory ▸` (*Mémoire*), `UiIcons.Memory`.
-- **Its drop-down**, built on `DropDownOpening`:
+- **Its drop-down**, its entries kept — never created as it opens, so the ⚙ menu draws their icons — and refreshed on
+  `DropDownOpening`:
 
   ```
   App: 1.24 GB                 (greyed caption)
@@ -118,7 +121,8 @@ Nothing ONNX is loaded at start-up. Each engine creates its sessions when first 
    and the readout shows the drop at once.
 4. **Started again**: `FileExplorerPanel.EnginesChanged` — the base folder's passes start again, with what is left to
    do — and the secondary source's run noted at step 1 started again on the **same source and scope**
-   (`StartSourceRun`), as its 🔄 would; a pass with files left loads its model again at once.
+   (`StartSourceRun`), as its 🔄 would, **once the stopped run has ended** (`FileExplorerPanel.ReloadEnginesAsync`
+   awaits it), so two workers never read one index; a pass with files left loads its model again at once.
 5. **Said** on the status line: `Engines unloaded — ≈ 499 MB released` (`Moteurs déchargés — ≈ 499 Mo libérés`).
 
 - **Locked while exporting**, like the other actions changing the app's state during an export.
@@ -209,15 +213,35 @@ engine loaded the readout reads `🧠 1.24 GB · no engine`. § Unload Engines a
 The go given: code, unit tests and documentation, in a worktree on `feature/engines-memory-unload`. The scope is the
 design sections as they stand.
 
+### Iteration 4 — 2026-11-20 — 🧭 Implementation choices
+
+No project rule broken. Choices the frozen design did not state:
+
+- **The readout is a flat borderless button**, not a label: a `Button` lays its icon before its text, and takes the
+  click; its minimum width is measured on the widest figure when the font or the DPI changes.
+- **The figures read `1.2 GB`**, not `1.24 GB`: `FileSizes.Text` writes one decimal below 10 of a unit, as everywhere
+  in the app.
+- **A click opens a menu of its own** with the same entries, rather than the ⚙ submenu's drop-down: an entry's drop-down
+  does not open cleanly apart from its menu. Each menu keeps its entries (`MemoryEntries`) and refreshes them as it
+  opens: an entry created at that moment would get no icon, the ⚙ menu drawing them as it opens.
+- **A secondary source's run is started again once the stopped one has ended**: `FileExplorerPanel` keeps the run's task
+  and scope (`_sourceRunTask`, `_sourceRunScope`), and `ReloadEnginesAsync` awaits the stopped run before
+  `StartSourceRun` — started at once, the two runs would read the same index together.
+- **The garbage collection runs right after the releases**, before the base folder's stopped worker has necessarily
+  left its file: its session is released as it leaves, ONNX Runtime's memory given back by the session's own release
+  whatever the collection.
+- **The status line's figure** is the estimate loaded when the action was clicked.
+- **`LoadedEngines` lives in `Imaging`**, beside the cutout and upscale engines; the Explorer's engines import it.
+
 ---
 
 ## Implementation Log
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | | | |
-| Unit tests | | | |
-| README | | | |
+| Code | 3, 4 | 2026-11-20 | Registry and its registrations; explorer unload and reload; readout, Memory submenu, Unload engines |
+| Unit tests | 3 | 2026-11-20 | `tests/ImageGridFusion.Tests/Imaging/LoadedEnginesTests.cs`, 5 tests passing |
+| README | 3 | 2026-11-20 | README (EN + FR) § Components and the ⚙ menu's list; GLOSSARY (EN + FR) two terms; RULES § Engine Memory |
 
 ---
 
