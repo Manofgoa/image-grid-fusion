@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using ImageGridFusion.Composition;
@@ -13,6 +14,12 @@ internal sealed class VideoReader : AnimationReader
 {
     /// <summary>Beyond this jump forward, seeking beats decoding every frame in between.</summary>
     private static readonly TimeSpan SeekAhead = TimeSpan.FromSeconds(2);
+
+    /// <summary>Frames given back by <see cref="Recycle"/> kept to be drawn into again: a few, the export's queue deep.</summary>
+    private const int KeptFrames = 4;
+
+    // Frames given back, the size of this video's: drawn into again rather than allocated (§ 2 B).
+    private readonly ConcurrentQueue<Bitmap> _kept = new();
 
     private readonly IMFSourceReader _reader;
     private Format _format;
@@ -67,11 +74,27 @@ internal sealed class VideoReader : AnimationReader
         }
     }
 
+    public override void Recycle(Bitmap frame)
+    {
+        if (this._kept.Count < KeptFrames && frame.Size == this._format.Visible.Size && frame.PixelFormat == PixelFormat.Format32bppRgb)
+        {
+            this._kept.Enqueue(frame);
+        }
+        else
+        {
+            frame.Dispose();
+        }
+    }
+
     public override void Dispose()
     {
         MediaFoundation.Release(_ahead);
         _ahead = null;
         MediaFoundation.Release(_reader);
+        while (this._kept.TryDequeue(out var frame))
+        {
+            frame.Dispose();
+        }
     }
 
     protected override Bitmap? Read(TimeSpan time)
@@ -173,8 +196,9 @@ internal sealed class VideoReader : AnimationReader
         Bitmap? bitmap = null;
         try
         {
-            // Inside the try: a bitmap refused for want of memory leaves no buffer behind.
-            bitmap = new Bitmap(_format.Visible.Width, _format.Visible.Height, PixelFormat.Format32bppRgb);
+            // Inside the try: a bitmap refused for want of memory leaves no buffer behind. A turned video's frame is
+            // turned in place, so only an upright one draws into a frame given back.
+            bitmap = this.KeptFrame() ?? new Bitmap(_format.Visible.Width, _format.Visible.Height, PixelFormat.Format32bppRgb);
             IntPtr scan0;
             int pitch;
             var buffer2D = buffer as IMF2DBuffer;
@@ -195,12 +219,8 @@ internal sealed class VideoReader : AnimationReader
             var data = bitmap.LockBits(new Rectangle(Point.Empty, bitmap.Size), ImageLockMode.WriteOnly, PixelFormat.Format32bppRgb);
             try
             {
-                var row = new byte[bitmap.Width * 4];
-                for (int y = 0; y < bitmap.Height; y++)
-                {
-                    Marshal.Copy(scan0 + (y + _format.Visible.Y) * pitch + _format.Visible.X * 4, row, 0, row.Length);
-                    Marshal.Copy(row, 0, data.Scan0 + y * data.Stride, row.Length);
-                }
+                // One native copy, each side with its own stride (workfiles/20261120-long-video-export-speed.md § 2 C).
+                MediaFoundation.CopyImage(data.Scan0, data.Stride, scan0 + _format.Visible.Y * pitch + _format.Visible.X * 4, pitch, bitmap.Width * 4, bitmap.Height);
             }
             finally
             {
@@ -231,6 +251,22 @@ internal sealed class VideoReader : AnimationReader
         {
             MediaFoundation.Release(buffer);
         }
+    }
+
+    /// <summary>A frame given back, the size of this video's and upright; <c>null</c> when none is kept.</summary>
+    private Bitmap? KeptFrame()
+    {
+        while (this._format.Rotation == RotateFlipType.RotateNoneFlipNone && this._kept.TryDequeue(out var frame))
+        {
+            if (frame.Size == this._format.Visible.Size)
+            {
+                return frame;
+            }
+
+            frame.Dispose();
+        }
+
+        return null;
     }
 
     private Format ReadFormat()

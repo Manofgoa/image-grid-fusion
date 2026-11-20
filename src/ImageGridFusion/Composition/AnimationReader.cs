@@ -30,6 +30,12 @@ public abstract class AnimationReader : IDisposable
     /// </summary>
     public void Reset() => _stale = true;
 
+    /// <summary>
+    /// Takes back a frame this reader returned, once its caller is done with it: disposed, or kept to be drawn into
+    /// again by a reader that reuses its bitmaps (workfiles/20261120-long-video-export-speed.md § 2 B). Safe from any thread.
+    /// </summary>
+    public virtual void Recycle(Bitmap frame) => frame.Dispose();
+
     public virtual void Dispose()
     {
     }
