@@ -1201,14 +1201,26 @@ The places the file explorer showed, walked back and forward like a browser's (o
 
 ## Explorer Thumbnails
 
-How the file explorer's tiles get their pictures (origin: `workfiles/20261120-explorer-progressive-thumbnails.md`),
-`UI/ThumbnailCache.cs`, `Explorer/ThumbnailSchedule.cs`:
+How the file explorer's tiles get their pictures (origin: `workfiles/20261120-explorer-progressive-thumbnails.md`,
+`workfiles/20261120-explorer-faster-thumbnails.md`), `UI/ThumbnailCache.cs`, `Explorer/ThumbnailSchedule.cs`,
+`Explorer/ThumbnailStore.cs`:
 
 - **Steps**: a tile's picture climbs **steps** — shares of the size it is drawn at, the ⚙ menu's *Thumbnail steps* among
   5, 10, 25, 33, 50 % (`AppSettings.ThumbnailStepPercents`, 10 → 25 → 50 by default), 100 % always last
-  (`ThumbnailSteps.Sides`). A file's steps below 100 % are read from **Windows' cache only** (`ShellThumbnail.TryLoad`'s
-  `cacheOnly`): never an extraction, a miss sending the tile straight to 100 %. A folder has one step; a face's lowest is
-  cut out of its file's thumbnail (`FaceCrops.FromThumbnail`). A tile never goes back down a step.
+  (`ThumbnailSteps.Sides`). A file's steps below 100 % are read from the **disk thumbnail cache** (below), then from
+  **Windows' cache only** (`ShellThumbnail.TryLoad`'s `cacheOnly`): never an extraction, a miss of both sending the tile
+  straight to 100 %. A folder's steps below 100 % come from the disk cache only; a face's lowest from it, else cut out of
+  its file's thumbnail (`FaceCrops.FromThumbnail`). A tile never goes back down a step.
+- **The disk thumbnail cache** (`ThumbnailStore`, one per index, found by `ThumbnailStores.For`): every file's, folder's and
+  face's picture at **fixed sizes**, `ThumbnailStore.Levels` — 16, 32, 64, 128 px on the longer side, the aspect ratio
+  and the alpha kept — in **packs**, one file per level in `thumbnail-cache\` of the index's folder, never one file per
+  picture; read **an entry at a time**, never loaded whole — only the table of where each entry lies is held. Keyed by
+  the path relative to the index's root and the stamp of what it shows (`ThumbnailStamp`: size and last write). A step
+  reads the largest level not above its side (`ThumbnailStore.LevelFor`); its lowest step always, the next ones while
+  they do not pass the largest level. **Every picture the Shell or a face's decode gives a tile is written** to every
+  level not above it; the **Thumbnails pass** makes the rest (§ Content OCR Passes). A new kind of tile picture reads and
+  writes it in `ThumbnailCache.Run`. Written by the normal instance only (`ThumbnailStores.Writes`); *Forget
+  thumbnails…* deletes it (`ThumbnailStores.Forget`); a secondary source's is closed before its index is deleted.
 - **One order**, `ThumbnailSchedule`: the lowest step of **every loaded tile** — visible, then ahead, then behind —; then
   each step of the visible tiles alongside the step below of the tiles ahead, two below for those behind. The grid tells
   the caches where each loaded tile stands whenever the scroll, the list, the height or the layout change
@@ -1217,8 +1229,8 @@ How the file explorer's tiles get their pictures (origin: `workfiles/20261120-ex
 - **Shared workers**: every `ThumbnailCache` — the tiles', the Details strips' — is loaded by `ThumbnailWorkers`, as many
   at once as the ⚙ menu's *Thumbnails loaded at once* (`AppSettings.ThumbnailWorkers`, 1 to 8, 4 by default), each taking
   the step that comes first across the caches.
-- **Memory**: the lowest step of every tile is kept apart from the others, so a tile the main cache dropped shows it at
-  once; only the tiles nearest the view climb past it — as many as the main cache holds — so a picture loaded never
+- **Memory**: the lowest step of a tile is kept apart from the others **until a sharper one shows**, then released — a
+  tile the main cache dropped reads it again from the disk cache; only the tiles nearest the view climb past it — as many as the main cache holds — so a picture loaded never
   evicts the next. A tile size change keeps every picture, stale, until a sharper step arrives: no tile goes blank.
 - **GIPHY** keeps its own downloads (`OnlineThumbnails`): its still (`GiphyItem.Still`) before its animated GIF, the
   stills first, then the tiles painted last.
@@ -1287,7 +1299,9 @@ How the content search reads the images and PDF pages (origin:
 `workfiles/20261013-complementary-ocr-passes.md`), `Explorer/ContentPass.cs`:
 
 - **The passes, in order** (`ContentPasses.All`), each over every image and PDF the index holds, one after
-  the other in one worker (`FileExplorerPanel.Extract`): **Windows** (Windows OCR), **Faces**, **Vision**,
+  the other in one worker (`FileExplorerPanel.Extract`): **Thumbnails** (the disk thumbnail cache of every file and
+  folder, § Explorer Thumbnails — `ThumbnailPass`, while its ⚙ setting is on, on by default; a missing thumbnail extracted
+  by the Shell, a cloud file's from Windows' cache only), **Windows** (Windows OCR), **Faces**, **Vision**,
   **Rapid** (RapidOCR), **Inverted** (Windows OCR on the colours inverted), **Ring** (Windows OCR on the
   inscribed circle's band unrolled), **Caption**. The OCR ones (`ContentPasses.Ocr`) run while the content
   search is on, each other one while its own setting is (§ People, § Image Content Analysis). One pause
