@@ -351,6 +351,13 @@ internal sealed class ThumbnailGrid : ScrollableControl
     [Browsable(false)]
     public bool LoadingThumbnails => this._thumbnails.Busy || this._stripThumbnails.Busy;
 
+    /// <summary>Every thumbnail kept given back, asked again as the tiles are drawn: the window hidden.</summary>
+    public void ReleaseThumbnails()
+    {
+        this._thumbnails.Clear();
+        this._stripThumbnails.Clear();
+    }
+
     /// <summary>The tiles loaded, top-left first; the Loading… slot, when shown, comes after them.</summary>
     [Browsable(false)]
     public IReadOnlyList<ExplorerRow> Rows => _rows;

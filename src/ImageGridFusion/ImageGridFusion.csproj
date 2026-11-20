@@ -14,6 +14,21 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
+  <!--
+    The WinRT projection (RULES.md § WinRT Projection, workfiles/20261120-exe-size-and-memory.md): the target's Windows
+    version would bring Microsoft.Windows.SDK.NET.dll, a 25 MB projection of the whole Windows SDK. It is left out; the
+    WinRT types the app calls come from ImageGridFusion.WinRT, a projection of those namespaces only, kept out of
+    ReadyToRun: compiled at its first call — a PDF, a video, the OCR, the preview's sound —, it stays IL in the exe.
+  -->
+  <PropertyGroup>
+    <IncludeWindowsSDKRefFrameworkReferences>false</IncludeWindowsSDKRefFrameworkReferences>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ImageGridFusion.WinRT\ImageGridFusion.WinRT.csproj" />
+    <PublishReadyToRunExclude Include="ImageGridFusion.WinRT.dll" />
+  </ItemGroup>
+
   <!-- The unit tests read the app's internal types (tests/ImageGridFusion.Tests). -->
   <ItemGroup>
     <InternalsVisibleTo Include="ImageGridFusion.Tests" />
@@ -117,6 +132,8 @@
     <SelfContained>false</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <PublishReadyToRun>true</PublishReadyToRun>
+    <!-- The packages' XML docs (WebView2's) left out of the publish folder: nothing reads them at run time. -->
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
   </PropertyGroup>
 
 </Project>

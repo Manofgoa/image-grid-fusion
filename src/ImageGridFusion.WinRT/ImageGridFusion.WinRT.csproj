@@ -1,0 +1,339 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The WinRT projection of Image Grid Fusion (RULES.md § WinRT Projection, workfiles/20261120-exe-size-and-memory.md):
+    the Windows types the app calls — a PDF's pages, a video's frames, the OCR, the preview's sound — and those they
+    reach, in place of Microsoft.Windows.SDK.NET.dll, the 25 MB projection of the whole Windows SDK. Its own assembly,
+    so the app's publish keeps it out of ReadyToRun. Generated code only: nothing is written here by hand.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- The generated code's own warnings: a new keyword it adds needlessly, its nullable annotations. -->
+    <Nullable>disable</Nullable>
+    <NoWarn>$(NoWarn);CS0109;CS8603;CS8625</NoWarn>
+    <!-- No symbols: generated code, never stepped into, and a 7 MB pdb beside the published exe. -->
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <!--
+    CsWinRT generates at build time a projection of the namespaces the app calls only, from the Windows SDK's metadata
+    (Microsoft.Windows.SDK.Contracts, its winmd files read, nothing referenced). A WinRT type of another namespace fails
+    the app's build: its namespace is added to WinRTSeedNamespaces, with the file needing it, and
+    tools/winrt-closure.py run again.
+  -->
+  <PropertyGroup>
+    <IncludeWindowsSDKRefFrameworkReferences>false</IncludeWindowsSDKRefFrameworkReferences>
+    <CsWinRTGenerateProjection>true</CsWinRTGenerateProjection>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.3.1" />
+    <PackageReference Include="Microsoft.Windows.SDK.Contracts" Version="10.0.19041.1" ExcludeAssets="all" GeneratePathProperty="true" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <CsWinRTWindowsMetadata>$(PkgMicrosoft_Windows_SDK_Contracts)\ref\netstandard2.0</CsWinRTWindowsMetadata>
+  </PropertyGroup>
+
+  <!--
+    The namespaces the code calls, one per line with the files that need it: tools/winrt-closure.py reads them and
+    writes below the closure CsWinRT projects — every namespace their types reach, and those to leave out.
+  -->
+  <PropertyGroup>
+    <WinRTSeedNamespaces>
+      Windows.Data.Pdf;             <!-- Imaging/PdfPages -->
+      Windows.Media.Editing;        <!-- Imaging/VideoFrames -->
+      Windows.Media.Audio;          <!-- UI/PreviewSound -->
+      Windows.Media.Render;         <!-- UI/PreviewSound -->
+      Windows.Media.Ocr;            <!-- Explorer/ContentExtractor -->
+      Windows.Graphics.Imaging;     <!-- Explorer/ContentExtractor -->
+      Windows.Globalization;        <!-- Explorer/ContentExtractor -->
+      Windows.Storage;              <!-- Imaging/VideoFrames, UI/PreviewSound -->
+      Windows.Storage.Streams;      <!-- Explorer/ContentExtractor, Imaging/PdfPages -->
+      Windows.Foundation            <!-- IAsyncOperation, under every namespace above -->
+    </WinRTSeedNamespaces>
+  </PropertyGroup>
+
+  <!-- winrt-closure:begin -->
+  <!-- Written by tools/winrt-closure.py from WinRTSeedNamespaces: run it again, never edit by hand. -->
+  <PropertyGroup>
+    <CsWinRTIncludes>
+      Windows.ApplicationModel;
+      Windows.ApplicationModel.Activation;
+      Windows.ApplicationModel.AppService;
+      Windows.ApplicationModel.Appointments;
+      Windows.ApplicationModel.Appointments.AppointmentsProvider;
+      Windows.ApplicationModel.Background;
+      Windows.ApplicationModel.Calls;
+      Windows.ApplicationModel.Calls.Background;
+      Windows.ApplicationModel.CommunicationBlocking;
+      Windows.ApplicationModel.Contacts;
+      Windows.ApplicationModel.Contacts.Provider;
+      Windows.ApplicationModel.Core;
+      Windows.ApplicationModel.DataTransfer;
+      Windows.ApplicationModel.DataTransfer.ShareTarget;
+      Windows.ApplicationModel.Email;
+      Windows.ApplicationModel.Search;
+      Windows.ApplicationModel.UserDataAccounts;
+      Windows.ApplicationModel.UserDataAccounts.Provider;
+      Windows.ApplicationModel.UserDataTasks;
+      Windows.ApplicationModel.Wallet;
+      Windows.Data.Json;
+      Windows.Data.Pdf;
+      Windows.Data.Text;
+      Windows.Data.Xml.Dom;
+      Windows.Devices.Bluetooth;
+      Windows.Devices.Bluetooth.Advertisement;
+      Windows.Devices.Bluetooth.Background;
+      Windows.Devices.Bluetooth.GenericAttributeProfile;
+      Windows.Devices.Bluetooth.Rfcomm;
+      Windows.Devices.Enumeration;
+      Windows.Devices.Geolocation;
+      Windows.Devices.Haptics;
+      Windows.Devices.Input;
+      Windows.Devices.Printers.Extensions;
+      Windows.Devices.Radios;
+      Windows.Devices.Sensors;
+      Windows.Devices.SmartCards;
+      Windows.Devices.Sms;
+      Windows.Foundation;
+      Windows.Foundation.Collections;
+      Windows.Foundation.Metadata;
+      Windows.Globalization;
+      Windows.Graphics;
+      Windows.Graphics.DirectX;
+      Windows.Graphics.DirectX.Direct3D11;
+      Windows.Graphics.Display;
+      Windows.Graphics.Effects;
+      Windows.Graphics.Imaging;
+      Windows.Media;
+      Windows.Media.Audio;
+      Windows.Media.Capture;
+      Windows.Media.Capture.Core;
+      Windows.Media.Capture.Frames;
+      Windows.Media.Casting;
+      Windows.Media.Core;
+      Windows.Media.Devices;
+      Windows.Media.Devices.Core;
+      Windows.Media.Editing;
+      Windows.Media.Effects;
+      Windows.Media.FaceAnalysis;
+      Windows.Media.MediaProperties;
+      Windows.Media.Ocr;
+      Windows.Media.Playback;
+      Windows.Media.Protection;
+      Windows.Media.Render;
+      Windows.Media.SpeechRecognition;
+      Windows.Media.Streaming.Adaptive;
+      Windows.Media.Transcoding;
+      Windows.Networking;
+      Windows.Networking.BackgroundTransfer;
+      Windows.Networking.Connectivity;
+      Windows.Networking.Sockets;
+      Windows.Perception;
+      Windows.Perception.Spatial;
+      Windows.Phone;
+      Windows.Security.Authentication.Web;
+      Windows.Security.Authentication.Web.Core;
+      Windows.Security.Authentication.Web.Provider;
+      Windows.Security.Credentials;
+      Windows.Security.Cryptography.Certificates;
+      Windows.Security.Cryptography.Core;
+      Windows.Security.EnterpriseData;
+      Windows.Storage;
+      Windows.Storage.FileProperties;
+      Windows.Storage.Pickers.Provider;
+      Windows.Storage.Provider;
+      Windows.Storage.Search;
+      Windows.Storage.Streams;
+      Windows.System;
+      Windows.System.Diagnostics;
+      Windows.System.RemoteSystems;
+      Windows.UI;
+      Windows.UI.Composition;
+      Windows.UI.Core;
+      Windows.UI.Input;
+      Windows.UI.Notifications;
+      Windows.UI.Popups;
+      Windows.UI.Text;
+      Windows.UI.Text.Core;
+      Windows.UI.ViewManagement;
+      Windows.UI.WindowManagement;
+      Windows.Web;
+      Windows.Web.Http;
+      Windows.Web.Http.Filters;
+      Windows.Web.Http.Headers;
+      Windows.System.PowerState;
+    </CsWinRTIncludes>
+    <CsWinRTExcludes>
+      Windows;
+      Microsoft;
+      Windows.ApplicationModel.AppExtensions;
+      Windows.ApplicationModel.Appointments.DataProvider;
+      Windows.ApplicationModel.Calls.Provider;
+      Windows.ApplicationModel.Chat;
+      Windows.ApplicationModel.Contacts.DataProvider;
+      Windows.ApplicationModel.ConversationalAgent;
+      Windows.ApplicationModel.DataTransfer.DragDrop;
+      Windows.ApplicationModel.DataTransfer.DragDrop.Core;
+      Windows.ApplicationModel.Email.DataProvider;
+      Windows.ApplicationModel.ExtendedExecution;
+      Windows.ApplicationModel.ExtendedExecution.Foreground;
+      Windows.ApplicationModel.LockScreen;
+      Windows.ApplicationModel.Payments;
+      Windows.ApplicationModel.Payments.Provider;
+      Windows.ApplicationModel.Preview.Holographic;
+      Windows.ApplicationModel.Preview.InkWorkspace;
+      Windows.ApplicationModel.Preview.Notes;
+      Windows.ApplicationModel.Resources;
+      Windows.ApplicationModel.Resources.Core;
+      Windows.ApplicationModel.Resources.Management;
+      Windows.ApplicationModel.Search.Core;
+      Windows.ApplicationModel.SocialInfo;
+      Windows.ApplicationModel.SocialInfo.Provider;
+      Windows.ApplicationModel.Store;
+      Windows.ApplicationModel.Store.LicenseManagement;
+      Windows.ApplicationModel.Store.Preview;
+      Windows.ApplicationModel.Store.Preview.InstallControl;
+      Windows.ApplicationModel.UserActivities;
+      Windows.ApplicationModel.UserActivities.Core;
+      Windows.ApplicationModel.UserDataAccounts.SystemAccess;
+      Windows.ApplicationModel.UserDataTasks.DataProvider;
+      Windows.ApplicationModel.VoiceCommands;
+      Windows.ApplicationModel.Wallet.System;
+      Windows.Devices.Enumeration.Pnp;
+      Windows.Devices.Geolocation.Geofencing;
+      Windows.Devices.Input.Preview;
+      Windows.Devices.Sensors.Custom;
+      Windows.Foundation.Diagnostics;
+      Windows.Foundation.Numerics;
+      Windows.Globalization.Collation;
+      Windows.Globalization.DateTimeFormatting;
+      Windows.Globalization.Fonts;
+      Windows.Globalization.NumberFormatting;
+      Windows.Globalization.PhoneNumberFormatting;
+      Windows.Graphics.Capture;
+      Windows.Graphics.Display.Core;
+      Windows.Graphics.Holographic;
+      Windows.Graphics.Printing;
+      Windows.Graphics.Printing.OptionDetails;
+      Windows.Graphics.Printing.PrintTicket;
+      Windows.Graphics.Printing.Workflow;
+      Windows.Graphics.Printing3D;
+      Windows.Media.AppBroadcasting;
+      Windows.Media.AppRecording;
+      Windows.Media.ClosedCaptioning;
+      Windows.Media.ContentRestrictions;
+      Windows.Media.Control;
+      Windows.Media.Core.Preview;
+      Windows.Media.DialProtocol;
+      Windows.Media.Import;
+      Windows.Media.Miracast;
+      Windows.Media.PlayTo;
+      Windows.Media.Playlists;
+      Windows.Media.Protection.PlayReady;
+      Windows.Media.SpeechSynthesis;
+      Windows.Networking.NetworkOperators;
+      Windows.Networking.Proximity;
+      Windows.Networking.PushNotifications;
+      Windows.Networking.ServiceDiscovery.Dnssd;
+      Windows.Networking.Vpn;
+      Windows.Networking.XboxLive;
+      Windows.Perception.Automation.Core;
+      Windows.Perception.People;
+      Windows.Perception.Spatial.Preview;
+      Windows.Perception.Spatial.Surfaces;
+      Windows.Phone.ApplicationModel;
+      Windows.Phone.Devices.Notification;
+      Windows.Phone.Devices.Power;
+      Windows.Phone.Management.Deployment;
+      Windows.Phone.Media.Devices;
+      Windows.Phone.Notification.Management;
+      Windows.Phone.PersonalInformation;
+      Windows.Phone.PersonalInformation.Provisioning;
+      Windows.Phone.Speech.Recognition;
+      Windows.Phone.StartScreen;
+      Windows.Phone.System;
+      Windows.Phone.System.Power;
+      Windows.Phone.System.Profile;
+      Windows.Phone.System.UserProfile.GameServices.Core;
+      Windows.Phone.UI.Input;
+      Windows.Security.Credentials.UI;
+      Windows.Storage.AccessCache;
+      Windows.Storage.BulkAccess;
+      Windows.Storage.Compression;
+      Windows.Storage.Pickers;
+      Windows.System.Diagnostics.DevicePortal;
+      Windows.System.Diagnostics.Telemetry;
+      Windows.System.Diagnostics.TraceReporting;
+      Windows.System.Display;
+      Windows.System.Inventory;
+      Windows.System.Power;
+      Windows.System.Power.Diagnostics;
+      Windows.System.Preview;
+      Windows.System.Profile;
+      Windows.System.Profile.SystemManufacturers;
+      Windows.System.RemoteDesktop;
+      Windows.System.Threading;
+      Windows.System.Threading.Core;
+      Windows.System.Update;
+      Windows.System.UserProfile;
+      Windows.UI.Accessibility;
+      Windows.UI.ApplicationSettings;
+      Windows.UI.Composition.Core;
+      Windows.UI.Composition.Desktop;
+      Windows.UI.Composition.Diagnostics;
+      Windows.UI.Composition.Effects;
+      Windows.UI.Composition.Interactions;
+      Windows.UI.Composition.Scenes;
+      Windows.UI.Core.AnimationMetrics;
+      Windows.UI.Core.Preview;
+      Windows.UI.Input.Core;
+      Windows.UI.Input.Inking;
+      Windows.UI.Input.Inking.Analysis;
+      Windows.UI.Input.Inking.Core;
+      Windows.UI.Input.Inking.Preview;
+      Windows.UI.Input.Preview;
+      Windows.UI.Input.Preview.Injection;
+      Windows.UI.Input.Spatial;
+      Windows.UI.Notifications.Management;
+      Windows.UI.Shell;
+      Windows.UI.StartScreen;
+      Windows.UI.ViewManagement.Core;
+      Windows.UI.WebUI;
+      Windows.UI.WebUI.Core;
+      Windows.UI.WindowManagement.Preview;
+      Windows.UI.Xaml;
+      Windows.UI.Xaml.Automation;
+      Windows.UI.Xaml.Automation.Peers;
+      Windows.UI.Xaml.Automation.Provider;
+      Windows.UI.Xaml.Automation.Text;
+      Windows.UI.Xaml.Controls;
+      Windows.UI.Xaml.Controls.Maps;
+      Windows.UI.Xaml.Controls.Primitives;
+      Windows.UI.Xaml.Core.Direct;
+      Windows.UI.Xaml.Data;
+      Windows.UI.Xaml.Documents;
+      Windows.UI.Xaml.Hosting;
+      Windows.UI.Xaml.Input;
+      Windows.UI.Xaml.Interop;
+      Windows.UI.Xaml.Markup;
+      Windows.UI.Xaml.Media;
+      Windows.UI.Xaml.Media.Animation;
+      Windows.UI.Xaml.Media.Imaging;
+      Windows.UI.Xaml.Media.Media3D;
+      Windows.UI.Xaml.Navigation;
+      Windows.UI.Xaml.Printing;
+      Windows.UI.Xaml.Resources;
+      Windows.UI.Xaml.Shapes;
+      Windows.Web.AtomPub;
+      Windows.Web.Http.Diagnostics;
+      Windows.Web.Syndication;
+      Windows.Web.UI;
+      Windows.Web.UI.Interop;
+    </CsWinRTExcludes>
+  </PropertyGroup>
+  <!-- winrt-closure:end -->
+
+</Project>

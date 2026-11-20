@@ -318,7 +318,6 @@ internal sealed partial class FileExplorerPanel : Panel
     private bool _visualAnalysis;
     private int _similarImages = VisionSimilarity.DefaultLevel;
     private IReadOnlyList<float[]>? _concepts;
-    private readonly ConditionalWeakTable<float[], StrongBox<VisionSimilarity.Spread>> _spreads = new();
     private bool _captions;
     private readonly object _textEncoderLock = new();
     private TextEncoder? _textEncoder;
@@ -976,6 +975,16 @@ internal sealed partial class FileExplorerPanel : Panel
         this.StopExtraction();
         this.ReleaseTextEncoder(force: true);
         this._translator.Release(force: true);
+    }
+
+    /// <summary>
+    /// The thumbnails kept — the tiles', the GIPHY results' — given back, the window hidden: asked again as the list is
+    /// drawn (workfiles/20261120-exe-size-and-memory.md § Memory While Hidden).
+    /// </summary>
+    public void ReleaseThumbnails()
+    {
+        this._grid.ReleaseThumbnails();
+        this._giphyThumbnails?.Clear();
     }
 
     /// <summary>
@@ -2337,7 +2346,7 @@ internal sealed partial class FileExplorerPanel : Panel
                 foreach (var (relative, stamp, embedding) in vision.WithEmbeddings())
                 {
                     cancellation.ThrowIfCancellationRequested();
-                    contents.Set(relative, stamp, ContentPass.Vision, [new ContentResult(tags.TagsOf(embedding), null)]);
+                    contents.Set(relative, stamp, ContentPass.Vision, [new ContentResult(tags.TagsOf(embedding.ToArray()), null)]);
                 }
 
                 vision.TagsKey = tags.Key;
@@ -2351,7 +2360,7 @@ internal sealed partial class FileExplorerPanel : Panel
                 // computed again from the embeddings, no image read.
                 foreach (var entry in visionRead.Where(e => vision.IsCurrent(e) && !contents.IsCurrent(e, ContentPass.Vision)))
                 {
-                    contents.Set(entry.RelativePath, entry.Stamp!.Value, ContentPass.Vision, [new ContentResult(vision.EmbeddingOf(entry.RelativePath) is { } embedding ? tags.TagsOf(embedding) : "", null)]);
+                    contents.Set(entry.RelativePath, entry.Stamp!.Value, ContentPass.Vision, [new ContentResult(vision.EmbeddingOf(entry.RelativePath) is { } embedding ? tags.TagsOf(embedding.ToArray()) : "", null)]);
                     changed = true;
                 }
             }

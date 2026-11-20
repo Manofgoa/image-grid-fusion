@@ -1873,6 +1873,17 @@ internal sealed partial class MainForm : Form
         if (!this.Visible)
         {
             this._shortcutsWindow?.Close();
+            this.ReleaseWhileHidden();
+        }
+    }
+
+    /// <summary>Minimised, the window gives back what it draws again, as when hidden in the tray.</summary>
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        if (this.WindowState == FormWindowState.Minimized)
+        {
+            this.ReleaseWhileHidden();
         }
     }
 

@@ -13,6 +13,21 @@ Merci de votre intérêt pour Image Grid Fusion. Les tickets et les pull request
   un exe unique ReadyToRun dépendant du framework, qui nécessite le .NET 10 Desktop Runtime et
   Windows 10 version 2004 ou ultérieure.
 
+## Projection WinRT
+
+Les types Windows qu'appelle l'application — PDF, vidéo, OCR, son — viennent de `src/ImageGridFusion.WinRT`, une
+projection des seuls espaces de noms qu'elle utilise, générée à la compilation
+([RULES.md § WinRT Projection](RULES.md#winrt-projection), en anglais). Appeler un type WinRT d'un autre espace de noms
+fait échouer la compilation : ajoutez son espace de noms à `WinRTSeedNamespaces` dans
+`src/ImageGridFusion.WinRT/ImageGridFusion.WinRT.csproj`, avec le fichier qui en a besoin, puis, avec Python :
+
+```bash
+dotnet restore src/ImageGridFusion.WinRT
+python tools/winrt-closure.py
+```
+
+Il réécrit les espaces de noms que la projection inclut et laisse de côté, entre les marqueurs `winrt-closure`.
+
 ## Tests
 
 - Exécuter : `dotnet test tests/ImageGridFusion.Tests` — MSTest, une dépendance des tests seuls, jamais livrée.

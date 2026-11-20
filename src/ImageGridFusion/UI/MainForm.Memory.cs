@@ -159,8 +159,33 @@ internal sealed partial class MainForm
         this._memoryReadout.Text = kept;
     }
 
-    private void ShowMemoryReadoutMenu() =>
+    // Filled and laid out before it is placed: shown above the readout, the menu is placed from its height, and a first
+    // opening would otherwise measure every entry — the hidden engine lines included — and float far above it.
+    /// <summary>
+    /// Hidden in the tray or minimised, the window gives back what it only draws, rebuilt as it is drawn again: the file
+    /// explorer's thumbnails, the preview's composed canvas and its reduced copies of the enlargements; then the large
+    /// object heap compacted once, where those bitmaps lived. The grid's contents, their enlargements and cut-outs stay:
+    /// they cost a computation (workfiles/20261120-exe-size-and-memory.md § Memory While Hidden).
+    /// </summary>
+    private void ReleaseWhileHidden()
+    {
+        if (this.IsDisposed)
+        {
+            return;
+        }
+
+        this._explorer.ReleaseThumbnails();
+        this._preview.ReleaseDrawn();
+        GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
+        GC.Collect();
+    }
+
+    private void ShowMemoryReadoutMenu()
+    {
+        this.FillMemoryEntries(this._memoryReadoutEntries);
+        this._memoryReadoutMenu.PerformLayout();
         this._memoryReadoutMenu.Show(this._memoryReadout, Point.Empty, ToolStripDropDownDirection.AboveRight);
+    }
 
     /// <summary>The entries as the app stands, as the menu opens: its memory, the engines loaded or none, Unload engines.</summary>
     private void FillMemoryEntries(MemoryEntries entries)
