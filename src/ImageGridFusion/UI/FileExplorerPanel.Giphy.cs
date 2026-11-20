@@ -177,7 +177,7 @@ internal sealed partial class FileExplorerPanel
     {
         this._giphyThumbnails = new OnlineThumbnails(this);
         this._giphyThumbnails.Loaded += _ => this._grid.InvalidateOnline();
-        this._grid.OnlineFrame = row => row.Online is { } item ? this._giphyThumbnails.Frame(row.Key, item.Preview) : null;
+        this._grid.OnlineFrame = row => row.Online is { } item ? this._giphyThumbnails.Frame(row.Key, item.Preview, item.Still) : null;
         this._grid.Fetched = this.FetchedOf;
         this._grid.RowPressed += (_, row) =>
         {
