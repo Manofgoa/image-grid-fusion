@@ -50,18 +50,24 @@ internal sealed partial class MainForm : Form
     private readonly ToolStripMenuItem _thumbnailSteps = new(Strings.MainSettingsThumbnailSteps);
     private readonly ToolStripMenuItem _thumbnailWorkers = new(Strings.MainSettingsThumbnailWorkers);
     private readonly ToolStripMenuItem _explorerGroups = new(Strings.MainSettingsExplorerGroups);
-    // The file contents' group of the ⚙ menu: a caption, grey and inert, over its entries.
-    private readonly ToolStripMenuItem _contentCaption = new(Strings.MainSettingsFileContents) { Enabled = false };
+    // The ⚙ menu grouped by meaning (workfiles/20261120-settings-menu-semantic-grouping.md, RULES.md § Settings Menu):
+    // a submenu per subject, its name saying it — no greyed caption.
+    private readonly ToolStripMenuItem _gridSettings = new(Strings.MainSettingsGrid);
+    private readonly ToolStripMenuItem _explorerSettings = new(Strings.MainSettingsExplorer);
+    private readonly ToolStripMenuItem _analysisSettings = new(Strings.MainSettingsAnalysis);
+    private readonly ToolStripMenuItem _onlineSettings = new(Strings.MainSettingsOnline);
+    // The text read in the files: Analysis' first submenu.
+    private readonly ToolStripMenuItem _textSettings = new(Strings.MainSettingsTextOcr);
     private readonly ToolStripMenuItem _explorerContentSearch = new(Strings.MainSettingsContentSearch);
     private readonly ToolStripMenuItem _rebuildContent = new(Strings.MainSettingsRebuildContent);
-    // The faces' group of the ⚙ menu (workfiles/20261027-face-detection.md § Privacy): a caption, then its entries.
-    private readonly ToolStripMenuItem _facesCaption = new(Strings.MainSettingsPeople) { Enabled = false };
+    // The faces' submenu of Analysis (workfiles/20261027-face-detection.md § Privacy).
+    private readonly ToolStripMenuItem _facesSettings = new(Strings.MainSettingsPeople);
     private readonly ToolStripMenuItem _faceAnalysis = new(Strings.MainSettingsFaceAnalysis);
     // How strictly the faces are grouped (workfiles/20261028-face-grouping-accuracy.md): a submenu of exclusive levels.
     private readonly ToolStripMenuItem _faceGrouping = new(Strings.MainSettingsFaceGrouping);
     private readonly ToolStripMenuItem _forgetFaces = new(Strings.MainSettingsForgetFaces);
-    // The image content analysis' group of the ⚙ menu (workfiles/20261027-image-content-analysis.md § Engine Offer).
-    private readonly ToolStripMenuItem _visualCaption = new(Strings.MainSettingsImageContent) { Enabled = false };
+    // The image content analysis' submenu of Analysis (workfiles/20261027-image-content-analysis.md § Engine Offer).
+    private readonly ToolStripMenuItem _visualSettings = new(Strings.MainSettingsImageContent);
     private readonly ToolStripMenuItem _visualAnalysis = new(Strings.MainSettingsVisualAnalysis);
     // How far an image found by its similarity must stand out (workfiles/20261029-similar-images-accuracy.md): a submenu of exclusive levels.
     private readonly ToolStripMenuItem _similarImages = new(Strings.MainSettingsSimilarImages);
@@ -902,7 +908,24 @@ internal sealed partial class MainForm : Form
         this._transportTimer.Tick += (_, _) => this.RefreshTransportPosition();
         this._transportTimer.Start();
         this._toolTip.SetToolTip(this._clearButton, Strings.MainClearAllTip);
-        _settingsMenu.Items.AddRange([this._language, _startWithWindows, _twitterCornersDefault, this._videoSize, this._guideApproach, this._gapBarsFrom, _explorerFolder, this._secondarySources, _explorerPages, this._thumbnailSteps, this._thumbnailWorkers, this._explorerGroups, this._giphyMenu, this._xAccountMenu, new ToolStripSeparator(), this._contentCaption, this._explorerContentSearch, this._rebuildContent, this._ocrResultStyle, new ToolStripSeparator(), this._facesCaption, this._faceAnalysis, this._faceGrouping, this._forgetFaces, new ToolStripSeparator(), this._visualCaption, this._visualAnalysis, this._similarImages, this._captions, this._frenchSearch, this._forgetVisual, new ToolStripSeparator(), this._memoryMenu, new ToolStripSeparator(), this._componentUpdates, this._keyboardShortcuts, this._openAppFolder]);
+        // Grouped by meaning, a submenu per subject (RULES.md § Settings Menu): the toggle turning a feature on first,
+        // its settings after it, a destructive action last after a separator.
+        this._gridSettings.DropDownItems.AddRange([this._twitterCornersDefault, this._videoSize, this._guideApproach, this._gapBarsFrom]);
+        this._explorerSettings.DropDownItems.AddRange(
+            [this._explorerFolder, this._secondarySources, new ToolStripSeparator(), this._explorerGroups, this._explorerPages, this._thumbnailSteps, this._thumbnailWorkers]);
+        this._textSettings.DropDownItems.AddRange([this._explorerContentSearch, this._ocrResultStyle, this._rebuildContent]);
+        this._facesSettings.DropDownItems.AddRange([this._faceAnalysis, this._faceGrouping, new ToolStripSeparator(), this._forgetFaces]);
+        this._visualSettings.DropDownItems.AddRange(
+            [this._visualAnalysis, this._similarImages, this._captions, this._frenchSearch, new ToolStripSeparator(), this._forgetVisual]);
+        this._analysisSettings.DropDownItems.AddRange([this._textSettings, this._facesSettings, this._visualSettings]);
+        this._onlineSettings.DropDownItems.AddRange([this._giphyMenu, this._xAccountMenu]);
+        this._settingsMenu.Items.AddRange(
+        [
+            this._language, this._startWithWindows, new ToolStripSeparator(),
+            this._gridSettings, this._explorerSettings, this._analysisSettings, this._onlineSettings, new ToolStripSeparator(),
+            this._memoryMenu, this._componentUpdates, new ToolStripSeparator(),
+            this._keyboardShortcuts, this._openAppFolder,
+        ]);
         // An icon per action and toggle, never on a caption nor a submenu's values (RULES.md § Icons).
         UiIcons.Set(this._language, UiIcons.Language);
         UiIcons.Set(this._startWithWindows, UiIcons.StartWithWindows);
@@ -910,7 +933,14 @@ internal sealed partial class MainForm : Form
         UiIcons.Set(this._videoSize, UiIcons.Video);
         UiIcons.Set(this._guideApproach, UiIcons.Guides);
         UiIcons.Set(this._gapBarsFrom, UiIcons.GapBars);
-        UiIcons.Set(this._explorerFolder, UiIcons.Folder);
+        UiIcons.Set(this._gridSettings, UiIcons.SettingsGrid);
+        UiIcons.Set(this._explorerSettings, UiIcons.Folder);
+        UiIcons.Set(this._analysisSettings, UiIcons.Analysis);
+        UiIcons.Set(this._textSettings, UiIcons.TextRead);
+        UiIcons.Set(this._facesSettings, UiIcons.People);
+        UiIcons.Set(this._visualSettings, UiIcons.Tags);
+        UiIcons.Set(this._onlineSettings, UiIcons.OnlineServices);
+        UiIcons.Set(this._explorerFolder, UiIcons.BaseFolder);
         UiIcons.Set(this._secondarySources, UiIcons.SecondarySources);
         UiIcons.Set(this._explorerPages, UiIcons.Pages);
         UiIcons.Set(this._thumbnailSteps, UiIcons.ThumbnailSteps);

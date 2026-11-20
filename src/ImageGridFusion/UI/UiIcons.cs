@@ -229,6 +229,12 @@ internal static class UiIcons
     public static readonly UiIcon GapBars = UiIcon.Emoji("\U0001F4D0");
     public static readonly UiIcon Folder = UiIcon.Emoji("\U0001F4C1");
 
+    // The ⚙ menu's subject submenus (RULES.md § Settings Menu); File explorer takes Folder, the base folder its own.
+    public static readonly UiIcon SettingsGrid = UiIcon.Emoji("\U0001F5BC️");
+    public static readonly UiIcon BaseFolder = UiIcon.Emoji("\U0001F3E0");
+    public static readonly UiIcon Analysis = UiIcon.Emoji("\U0001F50E");
+    public static readonly UiIcon OnlineServices = UiIcon.Emoji("\U0001F4E1");
+
     // The secondary sources (workfiles/20261105-secondary-file-sources.md): the ⚙ menu's entry, its window's buttons.
     public static readonly UiIcon SecondarySources = UiIcon.Emoji("\U0001F5C4️");
     public static readonly UiIcon AddSource = UiIcon.Emoji("➕");
