@@ -66,10 +66,13 @@ its thumbnail — and moves it to the top.
 - **The list**: one file, `index\download-history.json` (its name in one constant, `DownloadHistory.FileName`) — the
   newest entry first.
 - **The thumbnails**: one file per entry in `index\download-history\` (kebab-case, `DownloadHistory.FolderName`),
-  named by the URL's tag (`UrlDownloads.Tag`) — an entry dropped deletes its thumbnail.
+  named by the URL's tag (`UrlDownloads.Tag`) — a JPEG (quality 85), a PNG when it holds transparency; an entry dropped
+  deletes its thumbnail. Decoded once for the tiles, the cache starting over past 600 pictures and released while the
+  window is hidden.
 - **Written by the normal instance only**: a `--new-instance` reads the history and shows it, but its loads, its
   removals and its limit changes write nothing into it (RULES.md § Single Instance — the agents' test launches leave
-  the user's history alone).
+  the user's history alone). **Its loads are kept in memory** for its session — the entry at the top of the view, its
+  thumbnail held as a bitmap — so a test launch shows what it loaded; gone when it closes.
 - **Loaded at start-up** off the UI thread; an **unreadable list** follows `../CLAUDE.md` § Config Files — renamed to
   `.bak`, an empty history in its place, the status line saying so. A thumbnail missing shows the tile's generic
   picture.
@@ -95,7 +98,8 @@ Across sessions the history keeps the URL and the thumbnail; its tile shows the 
 ## The Downloads View
 
 A sixth view of the file explorer, `ExplorerMode.Downloads`, its entry **Downloads** / **Téléchargements** in the
-views drop-down after its icon (📥, `UiIcons.Download`, the Load button's), in the Ctrl+F cycle.
+views drop-down after its icon (🕘, `UiIcons.DownloadHistory`, also the ⚙ submenu's), in the Ctrl+F cycle, last. Its
+  caption line is the search view's (`Downloads (12)`), not a breadcrumb.
 
 - **Its tiles**: one per entry, the newest first, its thumbnail stretched into the tile like any tile's, its name
   below; a video's badge as the file tiles show it. A row of the history is an `ExplorerRow` of a new kind — its
@@ -103,8 +107,10 @@ views drop-down after its icon (📥, `UiIcons.Download`, the Load button's), in
 - **Its tooltip**: the URL, then the caption's details and the origin line's (rating, X account), then the date.
 - **A file still there**: dragged into a cell, the file arrives as from the URL zone (`DataFormats.FileDrop`); a
   double-click adds it; its menu holds **Save…** (RULES.md § Save Dialogs — a downloaded content).
-- **A file gone**: its tile faded, as an unavailable source's (`ExplorerRow.Unavailable`); a click or a drag puts its
-  URL into the URL zone's field and focuses it, the zone's caption inviting to click **Load**.
+- **A file gone**: its tile faded, as an unavailable source's (`ExplorerRow.Unavailable`), its tooltip saying so; a
+  click, a double-click or a drag puts its URL into the URL zone's field and focuses it (`UrlZone.ShowUrl`), the zone's
+  caption inviting to click **Load**; its menu holds Save… greyed and Remove from history only.
+- **No heart** on a download tile: its file is a temporary one.
 - **The search box filters it** locally, as the user types — every query word in the entry's name or URL, folded as
   the search folds them (`FileSearch`), ranked by `FileSearch.LevelOf` (whole words first, RULES.md § Search Word
   Levels), the newest first within a level; an empty box lists the whole history. Never a network call.
@@ -123,10 +129,11 @@ views drop-down after its icon (📥, `UiIcons.Download`, the Load button's), in
 | An entry recorded is first; the oldest dropped past the limit, its thumbnail with it | `tests/ImageGridFusion.Tests/Web/DownloadHistoryTests.cs` | Create |
 | The list written then read back gives the same entries, every field | `tests/ImageGridFusion.Tests/Web/DownloadHistoryTests.cs` | Create |
 | An unreadable list is renamed `.bak` and gives an empty history | `tests/ImageGridFusion.Tests/Web/DownloadHistoryTests.cs` | Create |
-| The limit's values and default read from the settings, a foreign value giving 1000 | `tests/ImageGridFusion.Tests/UI/AppSettingsTests.cs` (or its nearest) | Update |
+| The limit's values and default read from the settings, a foreign value giving 1000 (`DownloadHistory.LimitOf`) | `tests/ImageGridFusion.Tests/Web/DownloadHistoryTests.cs` | Create |
 | The search's filter: name and URL words, whole words first, newest first within a level | `tests/ImageGridFusion.Tests/Web/DownloadHistoryTests.cs` | Create |
 | `Remove` and `Clear` drop the entries and their thumbnails; a read-only history (`--new-instance`) writes nothing | `tests/ImageGridFusion.Tests/Web/DownloadHistoryTests.cs` | Create |
-| The Downloads view in the Ctrl+F cycle, left out while not offered | `tests/ImageGridFusion.Tests/Explorer/ViewCycleTests.cs` (or its nearest) | Update |
+| A read-only history keeps its loads in memory, their thumbnails with them, and writes nothing | `tests/ImageGridFusion.Tests/Web/DownloadHistoryTests.cs` | Update |
+| The Downloads view in the Ctrl+F cycle, left out while not offered | `tests/ImageGridFusion.Tests/Explorer/ViewCycleTests.cs` | Update |
 
 ---
 
@@ -160,17 +167,55 @@ thumbnails; one entry per URL, refreshed and moved up; a lowered limit or None d
 confirmation, None also leaving the view out; the search box filters the view by name and URL; Remove from history and
 Clear history…, both confirmed; a `--new-instance` writes nothing into the history.
 
+### Iteration 3 — 2026-11-20 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a worktree on `feature/download-history`.
+
+### Iteration 4 — 2026-11-20 — 🧭 Implementation choices
+
+No project rule broken. Choices the frozen design left open:
+
+- **Icon**: 🕘 (`UiIcons.DownloadHistory`) for the view and the ⚙ submenu, rather than the Load button's ⬇️ — one icon
+  per action (RULES.md § Icons): Load downloads, the view shows a history. ➖ for Remove from history, 🧹 for Clear
+  history….
+- **Caption, not breadcrumb**: the view shows the search view's caption line (`Downloads (12)`, the results' count while
+  filtering), so its ← / → buttons do not show there; Alt+← / Alt+→ and the mouse's buttons still walk the explorer
+  history.
+- **Thumbnail format**: JPEG at quality 85, PNG when the picture holds transparency (a sticker, a cut-out PNG) — 256 px
+  as agreed. Made from the same Shell thumbnail the zone's preview is cut from, in the same background step.
+- **A gone file's tile**: a double-click also puts its URL back (as the click and the drag); its menu shows Save… greyed
+  and Remove from history only. A tile whose file is there keeps a file tile's entries — Copy, Copy PNG, Copy full path,
+  Open file location, Find similar images — plus Save… and Remove from history. No heart on any download tile.
+- **Remove from history** is a submenu whose single item, *Remove this download*, does it — the confirming pattern of
+  RULES.md § People — rather than a dialog. Clear history… and a lowered limit ask with a message box.
+- **`--new-instance`**: records nothing, not even in memory for its session; a removal or a trim acts on the list it
+  shows, never saved. An unreadable list is left as it is there (no `.bak`), shown empty.
+- **The tile cache** of decoded thumbnails starts over past 600 pictures, and is released with the other thumbnails while
+  the window is hidden (RULES.md § Memory While Hidden).
+- **The limit test** lives in `DownloadHistoryTests` (`DownloadHistory.LimitOf`): there is no `AppSettingsTests`, and
+  `AppSettings` reads the settings file next to the test runner.
+- **Docs**: a RULES.md § Download History section; GLOSSARY rows *Download history* and *Downloads view*; README's
+  Downloads view bullet; SHORTCUTS' Ctrl+F row — each in both languages.
+
+### Iteration 5 — 2026-11-21 — ⚙️ Post-implementation — Test instance loads shown
+
+Tested by hand: a content loaded in the agent's `--new-instance` launch never showed in the Downloads view — the
+instance recorded nothing, not even in memory (Iteration 4's choice), so the feature looked broken in every test
+launch. The user dismissed the question offering memory or a normal launch and asked to continue: the recommended option
+is taken. A `--new-instance` now keeps its loads **in memory** for its session — the entry at the top, its thumbnail held
+as a bitmap — and still writes nothing to the disk.
+
 ---
 
 ## Implementation Log
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | | | |
-| Unit tests | | | |
-| README | | | |
-| RULES.md, GLOSSARY.md (+ `.fr.md`) | | | |
-| SHORTCUTS.md (+ `.fr.md`) | | | |
+| Code | 3, 5 | 2026-11-20, 2026-11-21 | Store, setting and URL zone; Downloads view; ⚙ submenu — three commits; a test instance's loads in memory |
+| Unit tests | 3, 5 | 2026-11-20, 2026-11-21 | `DownloadHistoryTests` created, `ViewCycleTests` updated; the in-memory test — 19 passed |
+| README | 3 | 2026-11-20 | English and French |
+| RULES.md, GLOSSARY.md (+ `.fr.md`) | 3 | 2026-11-20 | § Download History; two glossary rows, the file explorer row |
+| SHORTCUTS.md (+ `.fr.md`) | 3 | 2026-11-20 | The Ctrl+F row |
 
 ---
 

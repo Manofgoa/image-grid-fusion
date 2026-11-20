@@ -922,7 +922,7 @@ internal sealed partial class MainForm : Form
         this._visualSettings.DropDownItems.AddRange(
             [this._visualAnalysis, this._similarImages, this._captions, this._frenchSearch, new ToolStripSeparator(), this._forgetVisual]);
         this._analysisSettings.DropDownItems.AddRange([this._textSettings, this._facesSettings, this._visualSettings]);
-        this._onlineSettings.DropDownItems.AddRange([this._giphyMenu, this._xAccountMenu]);
+        this._onlineSettings.DropDownItems.AddRange([this._giphyMenu, this._downloadHistoryMenu, this._xAccountMenu]);
         this._settingsMenu.Items.AddRange(
         [
             this._language, this._startWithWindows, new ToolStripSeparator(),
@@ -969,6 +969,7 @@ internal sealed partial class MainForm : Form
         UiIcons.Set(this._keyboardShortcuts, UiIcons.Keyboard);
         UiIcons.Set(this._openAppFolder, UiIcons.OpenFolder);
         this.InitGiphySettings();
+        this.InitDownloadHistorySettings();
         this.InitXAccount();
         UiIcons.Attach(this._settingsMenu);
         for (int pages = FileExplorerPanel.MinPagesPerLoad; pages <= FileExplorerPanel.MaxPagesPerLoad; pages++)
@@ -4290,6 +4291,7 @@ internal sealed partial class MainForm : Form
         this._thumbnailsPass.Checked = this._explorer.ThumbnailsPass;
 
         this.SyncGiphySettings();
+        this.SyncDownloadHistorySettings();
         this.SyncXAccount();
 
         foreach (var item in this._explorerGroups.DropDownItems.OfType<ToolStripMenuItem>()

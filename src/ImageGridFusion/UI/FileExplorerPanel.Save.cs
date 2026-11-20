@@ -129,7 +129,7 @@ internal sealed partial class FileExplorerPanel
         UiIcons.Set(this._saveDownloaded, UiIcons.Save);
         this._saveDownloaded.Click += async (_, _) =>
         {
-            if (this._onlineMenuRow is { } row && this.GiphyFileOf(row) is { } file)
+            if (this._onlineMenuRow is { } row && (row.Download is { } entry ? (entry.FileExists ? entry.Path : null) : this.GiphyFileOf(row)) is { } file)
             {
                 await this.SaveDownloadedAsync(file);
             }
@@ -143,7 +143,27 @@ internal sealed partial class FileExplorerPanel
     private void ShowSaveDownloaded(ExplorerRow? row)
     {
         bool online = row?.Online is not null;
-        this._onlineMenuRow = online ? row : null;
+        bool download = row?.Download is not null;
+        this._onlineMenuRow = online || download ? row : null;
+        this._removeDownload.Visible = download;
+        if (download)
+        {
+            // A previous download: Save… and Remove from history; its file's own entries while it is still there.
+            bool there = row!.Download!.FileExists;
+            if (!there)
+            {
+                foreach (ToolStripItem item in this._menu.Items)
+                {
+                    item.Visible = item == this._saveDownloaded || item == this._removeDownload;
+                }
+            }
+
+            this._saveDownloaded.Visible = true;
+            this._saveDownloaded.Enabled = there;
+            this._saveDownloaded.ToolTipText = there ? null : Strings.ExplorerDownloadGoneTip;
+            return;
+        }
+
         if (!online)
         {
             this._saveDownloaded.Visible = false;
