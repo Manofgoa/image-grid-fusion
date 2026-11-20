@@ -124,8 +124,15 @@ replaces them.
 └─ 📂 Open app folder
 ```
 
-- **Icons**: every new submenu gets an icon of `UiIcons` (RULES.md § Icons) — the emoji already meaning
-  its subject where one exists (📝 text read, 👨‍🦰 people, 🏷 tags); the entries keep theirs.
+- **Icons**: every new submenu gets an icon of `UiIcons` (RULES.md § Icons) — 🖼 Grid (`SettingsGrid`),
+  📁 File explorer (`Folder`, taken from the base folder's entry, which gets 🏠 `BaseFolder`), 🔎 Analysis
+  (`Analysis`), 📡 Online services (`OnlineServices`); Text (OCR), People and Image content take the emoji
+  already meaning their subject (📝, 👨‍🦰, 🏷), shared with their first entry; the entries keep theirs.
+- **Resources**: `MainSettingsGrid`, `MainSettingsExplorer`, `MainSettingsAnalysis`, `MainSettingsTextOcr`,
+  `MainSettingsOnline` added; `MainSettingsFileContents` (the old caption) removed; `MainSettingsPeople` and
+  `MainSettingsImageContent` now name submenus. Renamed: *Base folder…* / *Dossier de base…*, *Groups* /
+  *Groupes*, *Pages per load* / *Pages par chargement*, *Search file contents* / *Rechercher dans le contenu
+  des fichiers* (the submenu says OCR). The new submenus have no tooltip.
 - **Labels**: new texts in `Strings.resx` and `Strings.fr.resx` together (RULES.md § UI Language);
   the tooltips stay, a shortened label's tooltip unchanged.
 - **Behaviour unchanged**: every entry keeps its handler, its check state, its enabling and its
@@ -215,6 +222,20 @@ Menu is added to the plan, fixing the groups and where a new entry goes (Q&A 10)
 
 Go given: code, unit tests and documentation, in a worktree on `feature/settings-menu-semantic-grouping`.
 
+### Iteration 5 — 2026-11-20 — 🧭 Implementation choices
+
+- **Icons** of the new submenus chosen: 🖼 Grid, 📁 File explorer (the base folder's entry moving to 🏠),
+  🔎 Analysis, 📡 Online services; Text (OCR), People and Image content share their first entry's icon.
+- **"(OCR)" dropped** from *Search file contents*: its submenu, *Text (OCR)*, says it.
+- **The old caption key** `MainSettingsFileContents` removed, replaced by `MainSettingsTextOcr`; `People` and
+  `Image content` keep their keys, now submenu names.
+- **No tooltip** on the new submenus: their entries keep theirs.
+- **Docs**: generic mentions with no entry name were given their submenu where the place was clear
+  (glossary rows, the README's Video size); the README's list of what the ⚙ menu holds names the Analysis
+  and Online services submenus too. The README and the glossary / shortcuts were updated by two subagents,
+  reviewed and committed apart.
+- No rule broken.
+
 ---
 
 ## Implementation Log
@@ -224,12 +245,12 @@ says so rather than staying blank.
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | | | |
-| Unit tests | | | None planned — nothing testable changes (§ Test Impact) |
-| README | | | |
-| GLOSSARY | | | |
-| RULES.md | | | New § Settings Menu, and the entries' mentions |
-| SHORTCUTS | | | |
+| Code | 5 | 2026-11-20 | `MainForm` menu assembly, `UiIcons`, both resource files |
+| Unit tests | 5 | 2026-11-20 | None — nothing testable changes (§ Test Impact) |
+| README | 5 | 2026-11-20 | `README.md` and `README.fr.md` |
+| GLOSSARY | 5 | 2026-11-20 | `GLOSSARY.md` and `GLOSSARY.fr.md` |
+| RULES.md | 5 | 2026-11-20 | New § Settings Menu, and the entries' mentions |
+| SHORTCUTS | 5 | 2026-11-20 | The Ctrl+F row, in both files |
 
 ---
 
