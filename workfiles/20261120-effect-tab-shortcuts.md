@@ -26,16 +26,15 @@ Components: `UI/EffectTabs.cs` (drawing the tabs, their tooltip), `UI/MainForm.c
 
 ## Keys
 
-- **Cell effect tabs: Alt + letter.** **Global tabs: a second modifier + letter** — a distinct modifier is needed:
+- **Cell effect tabs: Alt + letter.** **Global tabs: Alt + Shift + letter** — a distinct modifier is needed:
   with 20 tabs, a single set of letters cannot stay inside every label (in English, every letter of *Format* is
-  already taken by a cell effect). The modifier proposed is **Alt + Shift**:
+  already taken by a cell effect).
   - **Ctrl + Alt is ruled out**: on an AZERTY keyboard it is AltGr, which types characters (AltGr + E → €) in a
     text field.
   - Alt + Shift alone switches the input language when Windows is set so; Alt + Shift + a letter does not.
-  - *(Open question 1.)*
 - **The letter belongs to the label, in the UI language**: the labels are translated (*Crop* / *Recadrage*), so each
   language has its own letters, each one a letter of the label shown. A letter is unique within its toolbar, in
-  each language. Letters proposed *(open question 2)*:
+  each language. The letters:
 
   | Tab | English | Letter | French | Letter |
   |---|---|---|---|---|
@@ -51,7 +50,7 @@ Components: `UI/EffectTabs.cs` (drawing the tabs, their tooltip), `UI/MainForm.c
   | Colors | Colors | **O** | Couleurs | **C** |
   | Blur | Blur | **L** | Flou | **U** |
   | Volume | Volume | **V** | Volume | **V** |
-  | *Global, with the second modifier* | | | | |
+  | *Global, with Alt + Shift* | | | | |
   | Format | Format | **F** | Format | **F** |
   | Soundtrack | Soundtrack | **S** | Bande son | **B** |
   | Fade | Fade | **D** | Fondu | **D** |
@@ -75,11 +74,12 @@ Components: `UI/EffectTabs.cs` (drawing the tabs, their tooltip), `UI/MainForm.c
 - **Handled in `MainForm.ProcessCmdKey`**, before the `switch`: the key's letter, read in the UI language, looked up
   in the toolbar its modifiers name; found, the tab is selected through the same route as a click
   (`TabClicked`), and the key is taken — so Windows does not beep for a mnemonic it cannot find.
-- **A focused text field** *(open question 3)*: proposed — the shortcut works there too. Alt + letter types nothing
-  in a text field (the Alt + numpad codes are digits, not letters), unlike Ctrl + Z which edits its text.
+- **A focused text field keeps nothing**: the shortcut works there too. Alt + letter types nothing in a text field
+  (the Alt + numpad codes are digits, not letters), unlike Ctrl + Z which edits its text.
 - **The tab already selected**: pressing its shortcut again does nothing — a click on it does nothing either.
-- **The toolbar disabled** *(open question 4)* — the effects toolbar with no cell (nor layer) selected, either
-  toolbar while exporting: the mouse cannot select a tab then.
+- **The toolbar disabled — nothing, like the mouse**: the effects toolbar with no cell (nor layer) selected, either
+  toolbar while exporting — the shortcut selects no tab, as a click cannot. The key is still taken, so Windows does
+  not beep.
 - **Releasing Alt** after Alt + letter starts no menu mode: Windows starts it only for Alt pressed and released
   alone. Alt alone keeps its current behaviour.
 
@@ -87,17 +87,21 @@ Components: `UI/EffectTabs.cs` (drawing the tabs, their tooltip), `UI/MainForm.c
 
 ## Display
 
-How the user learns a tab's shortcut *(open question 5, raised by the user, see Iteration 1)*. Today the label is
-drawn with `TextFormatFlags.NoPrefix` (`EffectTabs.PaintTab`): no letter underlined; the tab's tooltip only says
-why a checkbox is disabled. Candidates:
+How the user learns a tab's shortcut (raised by the user, see Iteration 1). Today the label is drawn with
+`TextFormatFlags.NoPrefix` (`EffectTabs.PaintTab`): no letter underlined; the tab's tooltip only says why a checkbox
+is disabled. Two ways, together:
 
 - **The letter underlined while Alt is held** — Windows' own convention for menus and buttons (keyboard cues,
   `Control.ShowKeyboardCues`): hidden until Alt is pressed, always shown when Windows' *Underline access keys*
-  setting is on. For the Global tabs, the same underline, the tooltip naming the second modifier.
-- **KeyTips, as in Office**: a small badge holding the letter over each tab while Alt is held.
-- **A tooltip over the tab**: `Crop (Alt+C)` on hover, beside the disabled checkbox's reason.
+  setting is on. The **first occurrence** of the letter in the label, case- and accent-insensitive, is the one
+  underlined (*Rotation* → its **o**, *Détourage* → its **D**). The Global tabs are underlined the same way, Alt alone
+  showing them too.
+- **A tooltip over the tab**, its shortcut in it: `Crop (Alt+C)`, `Fade (Alt+Shift+D)` — on hover anywhere over
+  the tab, the checkbox included; over a disabled checkbox, its reason first, the shortcut after it on a line of its
+  own. The key names stay as they are in both languages (RULES.md § UI Language), the letter the UI language's
+(`Recadrage (Alt+R)`).
 
-Proposed: the underline while Alt is held **and** the tooltip on hover.
+Not kept: KeyTips badges, as in Office.
 
 ---
 
@@ -122,19 +126,21 @@ Proposed: the underline while Alt is held **and** the tooltip on hover.
 | Each letter is a letter of its tab's label in that language (case- and accent-insensitive: *Détourage* → D) | `tests/ImageGridFusion.Tests/UI/TabAccessKeysTests.cs` | Create |
 | Letters are unique within a toolbar, per language | `tests/ImageGridFusion.Tests/UI/TabAccessKeysTests.cs` | Create |
 | A key with its modifiers resolves to the right toolbar and tab; another modifier combination resolves to none | `tests/ImageGridFusion.Tests/UI/TabAccessKeysTests.cs` | Create |
-| The underlined character's index in a label (the one drawn underlined) | `tests/ImageGridFusion.Tests/UI/TabAccessKeysTests.cs` | Create — only if the underline is chosen |
+| The underlined character's index in a label: the first occurrence of the letter, case- and accent-insensitive (*Rotation* / O → 1, *Détourage* / D → 0) | `tests/ImageGridFusion.Tests/UI/TabAccessKeysTests.cs` | Create |
+| The tooltip's shortcut text: `Alt+C` for a cell effect, `Alt+Shift+D` for a Global tab | `tests/ImageGridFusion.Tests/UI/TabAccessKeysTests.cs` | Create |
 
 ---
 
 ## Open Questions
 
-- [ ] 1. The Global tabs' modifier: Alt + Shift + letter (proposed), or another?
-- [ ] 2. The letters of the table in § Keys — approved as they are, or changed for some tabs?
-- [ ] 3. With a text field focused, does the shortcut work (proposed), or does the field keep the keys?
-- [ ] 4. With the toolbar disabled (no cell selected, an export running), does the shortcut select the tab anyway —
-  the tab belongs to the toolbar, its options showing disabled — or do nothing, like the mouse?
-- [ ] 5. How the shortcut is shown: the letter underlined while Alt is held, KeyTips badges, a tooltip on hover, or
-  a combination (proposed: underline + tooltip)?
+- [x] ~~1. The Global tabs' modifier: Alt + Shift + letter (proposed), or another?~~ → Alt + Shift + letter
+- [x] ~~2. The letters of the table in § Keys — approved as they are, or changed for some tabs?~~ → Approved as they are
+- [x] ~~3. With a text field focused, does the shortcut work (proposed), or does the field keep the keys?~~ → It works
+  everywhere, text fields included
+- [x] ~~4. With the toolbar disabled (no cell selected, an export running), does the shortcut select the tab anyway,
+  or do nothing, like the mouse?~~ → Nothing, like the mouse
+- [x] ~~5. How the shortcut is shown: the letter underlined while Alt is held, KeyTips badges, a tooltip on hover, or
+  a combination?~~ → The letter underlined while Alt is held, and a tooltip on hover
 
 ---
 
@@ -153,6 +159,13 @@ translated — hence letters per language — and the label drawn without prefix
 
 The user asked, while the exploration ran, whether the shortcut would be shown on the tab or in a tooltip near it
 when Alt is pressed: logged as open question 5, with the candidates in § Display.
+
+### Iteration 2 — 2026-11-20
+
+The five open questions answered (Q&A 5–9), every one as proposed: Alt + Shift for the Global tabs, the letters of
+the table, the shortcut working in a text field too, nothing while the toolbar is disabled, the letter underlined
+while Alt is held plus a tooltip on hover. § Keys, § Behaviour and § Display updated; § Display now states which
+occurrence is underlined and how the tooltip combines with a disabled checkbox's reason; two test rows added.
 
 ---
 
@@ -182,11 +195,11 @@ Questions asked by the agent during design, with user responses.
 | 2 | What does a tab's shortcut do? | Selects only, like a click on the tab outside its checkbox | 2026-11-20 |
 | 3 | Do the Global toolbar's tabs get shortcuts too? | Yes, the same scheme, with a distinct modifier if the letters overlap | 2026-11-20 |
 | 4 | Exploration depth? | Straightforward — a single scout pass | 2026-11-20 |
-| 5 | Global tabs' modifier (open question 1) | | |
-| 6 | The letters (open question 2) | | |
-| 7 | A focused text field (open question 3) | | |
-| 8 | The toolbar disabled (open question 4) | | |
-| 9 | How the shortcut is shown (open question 5) | | |
+| 5 | Global tabs' modifier (open question 1) | Alt + Shift | 2026-11-20 |
+| 6 | The letters (open question 2) | As proposed | 2026-11-20 |
+| 7 | A focused text field (open question 3) | The shortcut works everywhere | 2026-11-20 |
+| 8 | The toolbar disabled (open question 4) | Nothing, like the mouse | 2026-11-20 |
+| 9 | How the shortcut is shown (open question 5) | Underlined while Alt is held + tooltip on hover | 2026-11-20 |
 
 ---
 
