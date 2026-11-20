@@ -581,6 +581,7 @@ internal sealed partial class MainForm : Form
         _startupFiles = args;
         this._savesWindowSize = savesWindowSize;
         this._history = new GridHistory(this.CaptureState, () => this._preview.InGesture);
+        this._history.Changing += (_, change) => this.PauseSequenceOnEdit(change);
         this._preview.ReleaseImage = this.ReleaseLeavingImage;
         this._colorDialog = new SharedColorDialog(message => this.ShowStatus(Texts.Format(Strings.MainCustomColorsNotSaved, message), error: true));
         this.WriteMaxZoom();
@@ -649,7 +650,7 @@ internal sealed partial class MainForm : Form
         this._transportRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         this._transportRow.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         this._transportRow.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        this._rangeControls.Controls.AddRange([this._rangeStartField, this._rangeDash, this._rangeEndField, this._rangeLoopReadout, this._rangeAuto, this._keepRange, this._fitToSoundtrack]);
+        this._rangeControls.Controls.AddRange([this._rangeStartField, this._rangeDash, this._rangeEndField, this._rangeLoopReadout, this._rangeAuto, this._keepRange, this._fitToSoundtrack, this._allSurfaces]);
         this._transportRow.Controls.Add(this._playButton, 0, 0);
         this._transportRow.Controls.Add(this._timeline, 1, 0);
         this._transportRow.Controls.Add(this._positionReadout, 2, 0);
@@ -841,8 +842,7 @@ internal sealed partial class MainForm : Form
         this._timeline.SeekStarted += (_, _) => this._preview.HoldPlayback();
         this._timeline.Seeking += (_, time) =>
         {
-            this.EnterSequence();
-            this._preview.SeekPlayback(time, scrub: true);
+            this.SeekTimeline(time, scrub: true);
             this.RefreshTransportPosition();
         };
         this._timeline.SeekEnded += (_, _) => this._preview.ReleasePlayback();
@@ -3161,10 +3161,9 @@ internal sealed partial class MainForm : Form
     /// <summary>A range handle dragged to <paramref name="time"/>: the range follows, the grid shown where the handle stands.</summary>
     private void MoveRangeHandle(TimelineHandle handle, TimeSpan time)
     {
-        this.EnterSequence();
         var range = handle == TimelineHandle.Start ? this.CurrentRange.WithStart(time) : this.CurrentRange.WithEnd(time);
         this.SetRange(range);
-        this._preview.SeekPlayback(handle == TimelineHandle.Start ? range.Start : range.End - TimeSpan.FromTicks(1), scrub: true);
+        this.SeekTimeline(handle == TimelineHandle.Start ? range.Start : range.End - TimeSpan.FromTicks(1), scrub: true);
         this.RefreshTransportPosition();
     }
 
@@ -3184,6 +3183,7 @@ internal sealed partial class MainForm : Form
         this._rangeAuto.Enabled = enabled && this._range is not null;
         this._keepRange.Enabled = !this.IsExporting;
         this._fitToSoundtrack.Enabled = enabled && this.ActiveSoundtrack is not null;
+        this.ShowAllSurfaces();
     }
 
     /// <summary>
@@ -3236,11 +3236,6 @@ internal sealed partial class MainForm : Form
     /// <remarks>Play with several surfaces plays the sequence (workfiles/20261106-surface-cascade.md § Activation and Preview).</remarks>
     private void TogglePlayback()
     {
-        if (this._preview.PlaybackPaused)
-        {
-            this.EnterSequence();
-        }
-
         this._preview.PlaybackPaused = !this._preview.PlaybackPaused;
     }
 

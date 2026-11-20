@@ -281,6 +281,13 @@ internal sealed class GridState(IReadOnlyList<CellState> cells, GridLayout? layo
     public GridState WithPeople(PeopleState people) => new(this.Cells, this.Layout, this.Format, this.Custom, this.Global, people, this.Deck);
 }
 
+/// <summary>The composed state seen changing: the state it was in, and the one it is in now.</summary>
+internal sealed record GridChange(GridState From, GridState To)
+{
+    /// <summary>Whether the grid changed — anything but the decisions on the people, which are the file explorer's.</summary>
+    public bool ChangesGrid => !this.To.WithPeople(this.From.People).Equals(this.From);
+}
+
 /// <summary>
 /// The undo history (see RULES.md § Undo History): a step is committed once the composed state has
 /// settled — unchanged for <see cref="SettleDelay"/>, no mouse button held, no gesture running — so a
@@ -320,6 +327,13 @@ internal sealed class GridHistory : IDisposable
         this._busy = busy;
         this._timer.Tick += (_, _) => this.OnTick();
     }
+
+    /// <summary>
+    /// Raised as soon as the composed state is seen changing — at most once a poll, a gesture raising it while it lasts —,
+    /// before any step is committed; never for a step put back, which the history sets itself
+    /// (workfiles/20261120-surface-cascade-full-preview.md § Editing While Checked).
+    /// </summary>
+    public event EventHandler<GridChange>? Changing;
 
     /// <summary>Whether <see cref="Start"/> was called: before, the keys do nothing.</summary>
     public bool Started => this._committed is not null;
@@ -550,7 +564,9 @@ internal sealed class GridHistory : IDisposable
         long now = Environment.TickCount64;
         if (!state.Equals(this._pending))
         {
+            var from = this._pending ?? this._committed;
             this._pending = state;
+            this.Changing?.Invoke(this, new GridChange(from, state));
             this._pendingSince = now;
             return;
         }
