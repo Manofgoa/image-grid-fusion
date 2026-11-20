@@ -28,6 +28,36 @@ words, in the [Glossary](GLOSSARY.md).
 In a text field, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>Z</kbd>,
 <kbd>Ctrl</kbd>+<kbd>Y</kbd>, <kbd>Delete</kbd> and <kbd>Escape</kbd> act on its text.
 
+## Effect Tabs
+
+| Shortcut | Does |
+|---|---|
+| <kbd>Alt</kbd>+<kbd>B</kbd> | Select the Background tab |
+| <kbd>Alt</kbd>+<kbd>C</kbd> | Select the Crop tab |
+| <kbd>Alt</kbd>+<kbd>T</kbd> | Select the Cutout tab |
+| <kbd>Alt</kbd>+<kbd>U</kbd> | Select the Upscale tab |
+| <kbd>Alt</kbd>+<kbd>Z</kbd> | Select the Zoom tab |
+| <kbd>Alt</kbd>+<kbd>A</kbd> | Select the Animations tab |
+| <kbd>Alt</kbd>+<kbd>R</kbd> | Select the Rotate tab |
+| <kbd>Alt</kbd>+<kbd>F</kbd> | Select the Flip tab |
+| <kbd>Alt</kbd>+<kbd>M</kbd> | Select the Frames tab |
+| <kbd>Alt</kbd>+<kbd>O</kbd> | Select the Colors tab |
+| <kbd>Alt</kbd>+<kbd>L</kbd> | Select the Blur tab |
+| <kbd>Alt</kbd>+<kbd>V</kbd> | Select the Volume tab |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | Select the Format tab |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> | Select the Soundtrack tab |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> | Select the Fade tab |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> | Select the Borders tab |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd> | Select the Seams tab |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> | Select the Grid background tab |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> | Select the Cascade tab |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> | Select the Layers tab |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> | Select the Surfaces tab |
+
+A shortcut selects its tab as a click outside its checkbox does: the effect is neither turned on nor off. It works
+in a text field too, and does nothing while its toolbar is disabled. Holding <kbd>Alt</kbd> underlines each tab's
+letter; the tab's tooltip names its shortcut.
+
 ## Selected Image
 
 | Shortcut | Does |
@@ -47,6 +77,8 @@ In a text field, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kb
 | <kbd>Ctrl</kbd>+<kbd>Wheel</kbd> | Finer zoom — 1 % a notch, 5 % above 200 % |
 | <kbd>Shift</kbd> held while dragging an image | Ignore the magnetic stops |
 | <kbd>Double-click</kbd> a separator | Put it back where the layout has it |
+| <kbd>Click</kbd> an icon of a cell's effects strip | Select the cell — or the layer, or the background image — and that effect's tab |
+| <kbd>Ctrl</kbd>+<kbd>Click</kbd> an icon of a cell's effects strip | The same, and turn that effect off — its settings kept, its icon struck through — or back on when struck through |
 
 ## Crop and Blur Bars
 
@@ -102,6 +134,10 @@ While the Format tab is selected: the canvas's edges and corners show green grip
 | <kbd>Ctrl</kbd>+<kbd>Wheel</kbd> over a slider | 5 % a notch, onto the multiples of 5 |
 | <kbd>Wheel</kbd> over the Zoom slider | The zoom steps of the wheel over a cell — <kbd>Ctrl</kbd> for the finer ones |
 | <kbd>←</kbd> <kbd>→</kbd>, <kbd>PageUp</kbd> <kbd>PageDown</kbd>, <kbd>Home</kbd> <kbd>End</kbd> on a slider | Move it by a small step, a large step, to an end |
+| <kbd>Click</kbd> a slider's name or value | Type its value, in the unit shown |
+| <kbd>F2</kbd> or <kbd>Enter</kbd> on a slider | Type its value, in the unit shown |
+| <kbd>Enter</kbd> in a slider's value field | Apply the number typed — brought within the bounds, an angle wrapped round — and close the field |
+| <kbd>Escape</kbd> in a slider's value field | Close the field, the value as it was |
 | <kbd>↑</kbd> <kbd>↓</kbd> in a time field (Frames, Soundtrack, the range's) | One frame more or less, carried from field to field |
 | <kbd>Ctrl</kbd>+<kbd>↑</kbd> <kbd>Ctrl</kbd>+<kbd>↓</kbd> in a time field (Frames, Soundtrack, the range's) | 5 frames |
 | <kbd>Wheel</kbd> over a time field (Frames, Soundtrack, the range's) | One frame a notch — 5 with <kbd>Ctrl</kbd> |

@@ -139,11 +139,11 @@ internal static class FolderListing
         };
         var folders = new List<string>();
         var files = new List<IndexEntry>();
-        var entries = new FileSystemEnumerable<(string Path, bool IsFolder, DateTime Created, long Size)>(
+        var entries = new FileSystemEnumerable<(string Path, bool IsFolder, DateTime Created, long Size, bool Cloud)>(
             Path.Combine(root, relative),
-            (ref FileSystemEntry entry) => (entry.ToFullPath(), entry.IsDirectory, entry.CreationTimeUtc.UtcDateTime, entry.Length),
+            (ref FileSystemEntry entry) => (entry.ToFullPath(), entry.IsDirectory, entry.CreationTimeUtc.UtcDateTime, entry.Length, CloudFiles.IsPlaceholder(entry.Attributes)),
             options);
-        foreach (var (path, isFolder, created, size) in entries)
+        foreach (var (path, isFolder, created, size, cloud) in entries)
         {
             if (isFolder)
             {
@@ -151,7 +151,7 @@ internal static class FolderListing
             }
             else
             {
-                files.Add(new IndexEntry(Path.Combine(relative, Path.GetFileName(path)), created, size: size));
+                files.Add(new IndexEntry(Path.Combine(relative, Path.GetFileName(path)), created, size: size, cloud: cloud));
             }
         }
 

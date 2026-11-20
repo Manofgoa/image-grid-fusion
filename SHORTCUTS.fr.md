@@ -29,6 +29,36 @@ L'application montre cette liste quand sa langue est le français (menu **⚙** 
 Dans un champ de texte, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>Z</kbd>,
 <kbd>Ctrl</kbd>+<kbd>Y</kbd>, <kbd>Delete</kbd> et <kbd>Escape</kbd> agissent sur son texte.
 
+## Onglets d'effets
+
+| Raccourci | Effet |
+|---|---|
+| <kbd>Alt</kbd>+<kbd>F</kbd> | Sélectionner l'onglet Fond |
+| <kbd>Alt</kbd>+<kbd>R</kbd> | Sélectionner l'onglet Recadrage |
+| <kbd>Alt</kbd>+<kbd>D</kbd> | Sélectionner l'onglet Détourage |
+| <kbd>Alt</kbd>+<kbd>G</kbd> | Sélectionner l'onglet Agrandissement |
+| <kbd>Alt</kbd>+<kbd>Z</kbd> | Sélectionner l'onglet Zoom |
+| <kbd>Alt</kbd>+<kbd>A</kbd> | Sélectionner l'onglet Animations |
+| <kbd>Alt</kbd>+<kbd>O</kbd> | Sélectionner l'onglet Rotation |
+| <kbd>Alt</kbd>+<kbd>M</kbd> | Sélectionner l'onglet Miroir |
+| <kbd>Alt</kbd>+<kbd>L</kbd> | Sélectionner l'onglet Lecture |
+| <kbd>Alt</kbd>+<kbd>C</kbd> | Sélectionner l'onglet Couleurs |
+| <kbd>Alt</kbd>+<kbd>U</kbd> | Sélectionner l'onglet Flou |
+| <kbd>Alt</kbd>+<kbd>V</kbd> | Sélectionner l'onglet Volume |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | Sélectionner l'onglet Format |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> | Sélectionner l'onglet Bande son |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> | Sélectionner l'onglet Fondu |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> | Sélectionner l'onglet Bordures |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> | Sélectionner l'onglet Raccords |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> | Sélectionner l'onglet Fond de grille |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> | Sélectionner l'onglet Cascade |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> | Sélectionner l'onglet Calques |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> | Sélectionner l'onglet Surfaces |
+
+Un raccourci sélectionne son onglet comme un clic hors de sa case à cocher : l'effet n'est ni allumé ni éteint. Il
+marche aussi dans un champ de texte, et ne fait rien tant que sa barre est désactivée. Tenir <kbd>Alt</kbd> souligne
+la lettre de chaque onglet ; l'infobulle de l'onglet donne son raccourci.
+
 ## Image sélectionnée
 
 | Raccourci | Effet |
@@ -48,6 +78,8 @@ Dans un champ de texte, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kb
 | <kbd>Ctrl</kbd>+<kbd>Molette</kbd> | Zoom plus fin — 1 % par cran, 5 % au-delà de 200 % |
 | <kbd>Shift</kbd> maintenu en glissant une image | Ignorer les arrêts magnétiques |
 | <kbd>Double-clic</kbd> sur un séparateur | Le remettre là où la disposition le place |
+| <kbd>Clic</kbd> sur une icône du bandeau d'effets d'une cellule | Sélectionner la cellule — ou le calque, ou l'image de fond — et l'onglet de cet effet |
+| <kbd>Ctrl</kbd>+<kbd>Clic</kbd> sur une icône du bandeau d'effets d'une cellule | La même chose, et désactiver cet effet — ses réglages gardés, son icône barrée — ou le réactiver quand elle est barrée |
 
 ## Barres du recadrage et du flou
 
@@ -103,6 +135,10 @@ Tant que l'onglet Format est sélectionné : les bords et les coins du canevas m
 | <kbd>Ctrl</kbd>+<kbd>Molette</kbd> sur un curseur | 5 % par cran, sur les multiples de 5 |
 | <kbd>Molette</kbd> sur le curseur Zoom | Les pas de zoom de la molette sur une cellule — <kbd>Ctrl</kbd> pour les plus fins |
 | <kbd>←</kbd> <kbd>→</kbd>, <kbd>PageUp</kbd> <kbd>PageDown</kbd>, <kbd>Home</kbd> <kbd>End</kbd> sur un curseur | Le déplacer d'un petit pas, d'un grand pas, jusqu'à un bout |
+| <kbd>Clic</kbd> sur le nom ou la valeur d'un curseur | Taper sa valeur, dans l'unité affichée |
+| <kbd>F2</kbd> ou <kbd>Enter</kbd> sur un curseur | Taper sa valeur, dans l'unité affichée |
+| <kbd>Enter</kbd> dans le champ de valeur d'un curseur | Appliquer le nombre saisi — ramené dans les bornes, un angle ramené sur le tour — et fermer le champ |
+| <kbd>Escape</kbd> dans le champ de valeur d'un curseur | Fermer le champ, la valeur telle qu'elle était |
 | <kbd>↑</kbd> <kbd>↓</kbd> dans un champ de temps (Lecture, Bande son, la plage) | Une image de plus ou de moins, reportée d'un champ à l'autre |
 | <kbd>Ctrl</kbd>+<kbd>↑</kbd> <kbd>Ctrl</kbd>+<kbd>↓</kbd> dans un champ de temps (Lecture, Bande son, la plage) | 5 images |
 | <kbd>Molette</kbd> sur un champ de temps (Lecture, Bande son, la plage) | Une image par cran — 5 avec <kbd>Ctrl</kbd> |

@@ -160,6 +160,16 @@ internal static class LookPreset
         return Saved(look).Select(effect => Texts.Format(Strings.UiDescLine, EffectName(effect), Values(look, effect))).ToList();
     }
 
+    /// <summary>
+    /// The line of <paramref name="effect"/> as <see cref="Describe"/> writes it, <c>Crop — 16:9</c>, whether it is on or
+    /// off: what an icon of the effects strip says (workfiles/20261120-active-effects-visible.md § Clicks and Tooltips).
+    /// </summary>
+    public static string Line(ImageLook look, ImageEffect effect) =>
+        Texts.Format(
+            Strings.UiDescLine,
+            EffectName(effect),
+            look.IsActive(effect) || effect == ImageEffect.Background ? Values(look, effect) : Strings.UiDescOff);
+
     private static string EffectName(ImageEffect effect) => effect switch
     {
         ImageEffect.Background => Strings.UiEffectNameBackground,

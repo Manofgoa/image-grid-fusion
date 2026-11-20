@@ -247,6 +247,14 @@ pages of its own (origin: `workfiles/20261029-image-upscale.md`):
   disabled.
 - The **selected tab** belongs to the toolbar, not to the cell: it **stays selected** when another
   cell is selected, or none. No tab is selected at startup.
+- **Every tab has an access key** (origin: `workfiles/20261120-effect-tab-shortcuts.md`), one definition,
+  `UI/TabAccessKeys`: a letter A to Z of its label **in each UI language**, unique within its toolbar, kept in the
+  resources beside the label (`MainEffectCropKey`) — never an `&` in the label. **Alt + the letter** selects a cell
+  effect's tab, **Alt + Shift + the letter** a Global tab (`MainForm.SelectTabByKey`, first in `ProcessCmdKey`): the
+  same route as a click outside the checkbox, activating nothing; a text field focused included; nothing while the
+  toolbar is disabled, the key still taken. The letter is **underlined** — its first occurrence, case- and
+  accent-insensitive — while Windows shows the keyboard cues, and the tab's **tooltip** names the shortcut, after a
+  disabled checkbox's reason. A new tab gets its letter there, in both resource files, and its row in `SHORTCUTS.md`.
 
 ### Options Toolbar
 
@@ -302,7 +310,31 @@ others keeping their `FlowLayoutPanel` until then:
   at one frame among many `LongWidth` (200) —, its icon at its left. Its caption is a `SliderCaption`: the text
   the code sets, `Name: value`, drawn split above the slider — the name at the left, the value at the right —
   or whole after it in the Grid; its `Caption` replaces the name, `""` drawing the value alone when the line's
-  caption names it already. `SliderCaption.ValueBounds` gives where the value is drawn.
+  caption names it already. `SliderCaption.ValueBounds` gives where the value is drawn — where the field typing
+  it lies (§ Typed Values).
+
+#### Typed Values
+
+Every option slider's value is typed too (origin: `workfiles/20261105-slider-exact-value.md`), one field,
+`UI/ValueField`:
+
+- **Every value label is a `SliderCaption`** — above its slider in a tab laid out as feature lines, inline elsewhere —
+  attached by `ValueField.Attach` with its **`SliderValue`**: from the slider's value to the number shown and back
+  (`Plain`, `Angle`, `Negated`, `Scaled`, `Zoom`), its bounds the slider's ends read through it. A new slider attaches
+  its caption with its `SliderValue`; a value its slider cannot hold exactly applies through `SliderValue.Exact` (the
+  zooms).
+- **Opened** by a click on the caption — its name as much as its value —, or F2 or Enter on the slider; a disabled
+  slider opens nothing. A text box floats over the value (`ValueBounds`), its number selected; its tooltip gives the
+  bounds in the unit shown (`ValueFieldTip`).
+- **The unit shown is typed**, read leniently (`ValueField.Parse`): `.` or `,` in both languages, the unit and spaces
+  ignored; a value out of the bounds is clamped, an angle wrapped round its turn (`ValueField.Bounded`); finer than
+  the slider's grain, it is brought onto it — the zooms aside, exact. Not a number, or the value shown: nothing applied.
+- **Applied through the slider's own route** — its value set, so `ChangeLook` turns the effect on as any option does
+  (§ above) — on Enter, the focus back on the slider, or on a click anywhere else, applied before that click acts (the
+  field's message filter); the field's options hidden, it applies and closes; disabled — an export —, it closes
+  applying nothing. Escape closes it as it was. One value applied, one undo step.
+- **↑ ↓ and the wheel do nothing in it**; while it is focused it keeps the editing keys (`ValueField.IsEditing`, the
+  whitelist in `MainForm.ProcessCmdKey`).
 
 ### Color Options
 
@@ -341,6 +373,34 @@ Cutout's mask, a text layer's four, a future one — takes its color two ways, a
 - **One route per option** (`MainForm.ColorRoute`: the color in use, preview, restore, take), given to
   the eyedropper (`ArmEyedropper`) and to the dialog (`PickColor`) alike: a new color option gets both,
   live, from it.
+
+### Effects Strip
+
+The effects a target carries, seen without selecting it (origin: `workfiles/20261120-active-effects-visible.md`),
+`UI/GridPreview.EffectsStrip.cs`:
+
+- **One definition**, `Composition/ActiveEffects.Of`, in the toolbar's order, each effect **on** or **off**
+  (`ActiveEffect`): **every effect on**, at its default settings too — as its tab's checkbox says —; and, **struck
+  through**, an effect off while its target's default has it on (a cell's Background turned off by the user, never by the
+  Grid background), or keeping settings that differ from the default's (its `TurnOn` read against the default's), so it
+  can be turned on again. The defaults: `ImageLook.None` for a cell, `Layer.DefaultLook` for a layer,
+  `BackgroundImage.DefaultLookFor` for the Grid background's image. A new effect is covered by itself; a new target
+  passes its own default look.
+- **Where**: a row of the effects' icons — their tabs', `UiIcons.Effect` — at the **top-left corner** of the hovered and the
+  selected cell, of the hovered and the selected layer while the Layers tab is selected (the upright rectangle around its
+  box, inside the canvas), and of the canvas for the background image while the Grid background tab is selected
+  (`GridPreview.BackgroundActive`), the top-left cell's strip going below it. One row: the icons that do not fit give way
+  to a `+N` chip; a cell keeps its × free.
+- **Not a helper indicator**: interaction feedback, like the × — the icons in their own colors on a dark translucent pill,
+  never fluorescent green; drawn by `GridPreview` only, never in `Compositor`, so never exported, copied nor read by the
+  eyedropper. Hidden during a drag, an export's lock and while the eyedropper is armed.
+- **Its icons take the mouse on their own area only**, before every other gesture: hovered, an icon's tooltip gives its
+  effect's line (`ActiveEffects.Describe`, `Crop — 16:9`), the chip's the lines it stands for; clicked, it selects its
+  target — the cell, the layer, the background's edit view — and that effect's tab (`EffectStripClicked`), turning
+  nothing on or off; with **Ctrl**, it also toggles the effect as the tab's checkbox does (`MainForm.StripClicked` →
+  `ToggleEffect`): off, its settings kept and its icon struck through, or back on from struck.
+- **A struck icon**: faded, a diagonal line across it, red over a dark halo (`PaintStruckIcon`); its tooltip reads the
+  settings it keeps, marked off (`Strings.UiEffectsStripOff`).
 
 ### On-Cell Handles
 
@@ -799,10 +859,9 @@ Applies to everything the user composes (origin: `workfiles/20261006-undo-redo.m
   an effect change does not. It selects the cell the step touches when it touches exactly one.
 - A restore **shows briefly the helper indicators of the values it changed** (§ On-Cell Helper
   Indicators), whatever tab is selected, with the zoom badge's timing (held 1 s, faded over 0.3 s):
-  the zoom badge, the blur bars, the crop's kept-part edges, the guides of the stops a moved image
-  rests on, the position readout of every image whose offset changed. The bars are drawn without
-  grips — not handles. A new indicator a step can change is added to `GridPreview.ShowRestored` /
-  `PaintRestored` — the position readout aside, which sees a restore by itself (§ Position Readout).
+  the zoom badge, the blur bars, the crop's kept-part edges and the position readout of every image
+  whose value changed, by § Shown on Change itself; the guides of the stops a moved image rests on, by
+  `GridPreview.ShowRestored` / `PaintRestored`. The bars are drawn without grips — not handles.
 - Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z are **locked while exporting** and during a gesture; a focused text
   field keeps them for its own text (the whitelist in `MainForm.ProcessCmdKey`).
 
@@ -1218,6 +1277,8 @@ How the content search reads the images and PDF pages (origin:
   code touches ONNX Runtime or SkiaSharp**: another `libSkiaSharp.dll` on the `PATH` would be loaded
   otherwise.
 - Without the engine the RapidOCR pass is skipped, its bar hidden; the others run.
+- **A cloud file is left out of every pass it has not read**, its queue and its bar's total alike (§ Cloud Files):
+  each pass's files come from `PassFiles.Of`, never from `IndexEntry` lists of their own.
 - The **face pass** runs in the same worker, right after the Windows pass — § People — then the **Vision**
   pass, before RapidOCR, and the **Caption** pass last — § Image Content Analysis.
 
@@ -1371,6 +1432,22 @@ What the indexed images **show**, analysed offline and searched under 💡 in Fr
   (`UI/IndexToolTip`): each icon a Segoe UI Emoji glyph in a colour of its own, as the tiles' light bulb —
   GDI draws no full-colour emoji. The explorer's tiles only; a new kind of indexed content adds its line
   there.
+- **The French search** (origin: `workfiles/20261117-french-explorer-search.md`): an app setting of the ⚙ menu, off by
+  default, opt-in like *Captions* (`AppSettings.FrenchSearch`) — a search under 💡 translated from French into English by
+  the **translation engine**, Opus-MT fr-en (CC-BY 4.0, `TranslationEngineFiles`), never shipped, installed from the
+  Component updates window into **`translation-engine\` next to the exe**, the window opened on its row when the setting is
+  turned on without it, the setting turned off again. It runs on the OCR engine's ONNX Runtime, loaded at the first search
+  needing it and released after 5 minutes unused (`QueryTranslator`). The query is the text typed, lowercased, its accents
+  kept, translated **as a whole**, off the UI thread once the typing pauses, kept for the session.
+  - **A second query** (`FileSearch.WithTranslation`): every word of the translation (`FileSearch.TranslatedWords`) found in
+    the file's content text — never its path, never the Tags, which hold the French words already (`ContentIndex.HitOf`'s
+    `translated`) — each under its best form, an English plural also without its final `s` (`FileSearch.FormsOf`); ranked
+    as the English query's content match would be, its levels scaled to the typed words' count, a file found both ways
+    keeping its better number. A translation equal to the query adds nothing.
+  - **Shown** after the count on the caption line — the search view's caption, the folder view's breadcrumb —
+    `3 results · vin → wine`; the excerpt, the arrow and the highlights on the English word.
+  - **The query only is translated**: the Caption slot stays English, nothing re-indexed. A new English-only slot is read
+    through the translation by itself; a new reader of a content word a translation found passes `translated` too.
 - Everything stays on this machine; out of the undo history.
 
 ## File Explorer Sections
@@ -1449,6 +1526,32 @@ Other folders shown in the folder view beside the base folder, each indexed apar
   source never recolors another. A new place drawing a source reads `SourceRoot.Colors`.
 - **The status line while a source is open** is in its color (`FileExplorerPanel.Show`), an error staying red: its own
   index's summary, then its own run's activity only — never the base folder's (`ShowSummary`).
+- **Its cloud files** are marked and left out as the base folder's (§ Cloud Files): one `FileIndex`, one `PassFiles`.
+
+## Cloud Files
+
+A sync client's placeholder — OneDrive, Dropbox, Google Drive in its folder mode, the Cloud Files API: shown on the
+disk, not downloaded, its content downloaded by whatever reads it — is never downloaded by the app of its own accord
+(origin: `workfiles/20261105-cloud-placeholders.md`), `Explorer/CloudFiles`:
+
+- **Told by its attributes alone** (`CloudFiles.IsPlaceholder`): recall on data access, recall on open, or offline —
+  read with the enumeration (`FileIndex.Scan`, `FolderListing.Read`) or by `File.GetAttributes`, never by opening it. A
+  provider marking none of them (Google Drive streamed on a drive of its own, likely) is a known limit: its files are read
+  as any other.
+- **Marked in the index** (`IndexEntry.Cloud`, the fourth column of `files.index` version 4, version 3 still read): set by
+  the scan only, so every scan reviews it — a file downloaded since is ordinary, a file freed since a cloud file again.
+- **The passes leave it out** until they have read it (`PassFiles.Of`): its slots stay *not done*, and the next scan
+  finding it downloaded hands it to them. A file **freed after its analysis** keeps it — freeing changes neither its size
+  nor its last write — counted as done. The bars count the files the passes read; the summary line counts the cloud files
+  (`PassFiles.CloudCount`).
+- **Nothing the explorer draws by itself reads one**: its tile's thumbnail and a folder's holding one are asked from
+  Windows' cache only (`ShellThumbnail.TryLoad`'s `cacheOnly`, `CloudFiles.HoldsPlaceholder`), its faces cut out of that
+  thumbnail (`FaceCrops.Load`'s `cloud`); its tile shows a ☁ (`ThumbnailCache.IsCloud`), its tooltip a line
+  (`TileIndex.Cloud`).
+- **A user's action reads it as any file**: a drag into a cell, a double-click, Copy PNG, *Find similar images* —
+  Windows downloads it meanwhile.
+- A new reader of a file's content running **without a user's action** checks `CloudFiles.IsPlaceholder` first, and
+  leaves a cloud file alone.
 
 ## Start-Up
 
@@ -1567,6 +1670,27 @@ the **Component updates window** (origin: `workfiles/20261102-component-update-v
   first, a **Yes** cancelling them, the installed versions untouched.
 - Out of the undo history.
 
+## Engine Memory
+
+What the ONNX engines hold, shown and released by hand (origin: `workfiles/20261120-engines-memory-unload.md`):
+
+- **Loaded on demand only**: an engine creates its sessions when a feature needs them — never at start-up — and
+  releases them after 5 minutes unused (the cutout, the upscale, the text model) or at the end of its pass. A new engine
+  does the same.
+- **One registry**, `Imaging/LoadedEngines`: every holder of an ONNX session registers its models when it creates it
+  (`LoadedEngines.Open`, its `EngineKind`) and disposes the handle with the session — a holder loading its models one by
+  one registers each. A new ONNX session holder registers there, or the readout does not see it.
+- **An estimate, marked ≈**: ONNX Runtime gives no memory per session; an engine's figure is its models' file sizes,
+  never its working memory, and ONNX Runtime's own DLL is not counted. The app's memory is the process's private bytes.
+- **The memory readout** (`UI/MainForm.Memory.cs`), just left of the output readout: refreshed every 2 s and on
+  `LoadedEngines.Changed`; a click opens the same entries as the ⚙ menu's **Memory** submenu, kept and refreshed as they
+  open, never created then (their icons are drawn as the menu opens).
+- **Unload engines** (`MainForm.UnloadEnginesAsync`) goes the component swap's way — `FileExplorerPanel.UnloadEngines`,
+  then the cutout's and the upscale's `ReleaseNowAsync` —, compacts the large object heap once, then starts the passes
+  again (`FileExplorerPanel.ReloadEnginesAsync`): a secondary source's run on its scope, once the stopped one has ended.
+  A new resident engine adds its release there and in `IComponentsHost.ReleaseAsync`. Locked while exporting; out of
+  the undo history.
+
 ## On-Cell Helper Indicators
 
 Apply to every **helper indicator** — a measure or geometry aid drawn over a cell: guides, handles,
@@ -1579,6 +1703,27 @@ value readouts (origin: `workfiles/20260925-zoom-range-and-percentage.md`).
 - A hovered or dragged handle may turn **white**, as its hover feedback.
 - Interaction feedback is not a helper indicator and keeps its own colours: selection outline,
   drop-target highlight, hover outline, dimmed cell being dragged.
+
+### Shown on Change
+
+A value indicator shows **whenever the value it shows changes**, whatever changed it (origin:
+`workfiles/20261120-helper-indicators-on-change.md`) — the zoom badge, the position readout (§ below), the
+blur bars and the crop's kept-part edges:
+
+- **One comparison at paint** (`GridPreview.UpdateIndicators`): every image's values in the pixels of the PNG
+  export (`Composition/IndicatorValues` — the zoom percentage **and the cell's size**, so a reshaped cell
+  shows its badge even with a free zoom; the offset; the blur's sharp rectangle; the kept part as drawn)
+  against the ones last painted. A new route changing them is covered by itself; a new value indicator adds
+  its value there and its `HelperIndicator`.
+- **Every cell concerned** at once, each indicator on its own clock (`GridPreview._indicators`): a
+  separator, the layout strip's Auto, an image arriving or deleted reshaping the others, the format, the
+  Borders' gap, an undo.
+- **Timing**: held at full opacity while `InGesture`, then 1 s, then faded over 0.3 s.
+- **Not shown**: an image new in its cell, a cell showing the crop edit view (but the zoom badge an Alt + wheel
+  gives there), the window resized — the values are read in export pixels; the bars while they show as handles,
+  and a bar indicator while its effect is off. Cells only: the layers keep their own.
+- The **zoom badge** is shown explicitly only when its value does not change — a bound of the wheel reached
+  (`GridPreview.ShowZoomBadge`).
 
 ### Guides Approach
 
@@ -1620,9 +1765,9 @@ The offset of an image from its cell's center, shown while it changes (origin:
 - While it shows, the cell's **✥ swap handle is hidden**, neither drawn nor grabbed
   (`GridPreview.HandleOf`): a press at the center keeps moving the image.
 - **One rule decides when it shows**: an image **staying in its cell** whose offset changes,
-  whatever changed it — a move, its look, the grid's geometry, the export canvas, a restore. It is
-  checked at each paint against the offsets last painted (`GridPreview.UpdateReadouts`), so a new
-  route that moves an image is covered by itself and needs no call of its own.
+  whatever changed it — a move, its look, the grid's geometry, the export canvas, a restore — the rule
+  of every value indicator (§ Shown on Change, `GridPreview.UpdateIndicators`), so a new route that
+  moves an image is covered by itself and needs no call of its own.
 - Not shown: an image new in its cell (arrived, replaced, shifted, swapped), a cell showing the crop
   edit view, the Animations motion playing (the zoom at time 0 is read), the window resized.
 - Each image's readout has the zoom badge's timing on its own clock, **held at full opacity while

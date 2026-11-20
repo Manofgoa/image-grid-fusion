@@ -35,6 +35,7 @@
   <data name="CompPurposeMobileSam" xml:space="preserve"><value>Picks the object under a click, for the Cutout's Pick mode</value></data>
   <data name="CompPurposeOcrModels" xml:space="preserve"><value>Reads the text in images and PDF pages for the content search (💡), in a pass of its own after Windows OCR</value></data>
   <data name="CompPurposeOnnxRuntime" xml:space="preserve"><value>Runs every engine's models: needed by all of them. Loaded once an engine has run: replaced at the next start</value></data>
+  <data name="CompPurposeOpusMt" xml:space="preserve"><value>Translates a search typed in French into English, so the search under 💡 finds the captions and the texts written in English (French search)</value></data>
   <data name="CompPurposeRealEsrgan" xml:space="preserve"><value>Enlarges a small image ×2 or ×4, for the Upscale effect's Quality model</value></data>
   <data name="CompPurposeRealEsrganCompact" xml:space="preserve"><value>Enlarges a small image ×2 or ×4 many times faster, a little less finely, for the Upscale effect's Fast model</value></data>
   <data name="CompPurposeSFace" xml:space="preserve"><value>Tells the faces apart, to group them into people in the People view</value></data>
@@ -180,6 +181,13 @@ The features needing them are offered them again.</value></data>
   <data name="CompZipNotZip" xml:space="preserve"><value>{0} did not send a zip</value></data>
   <data name="CompZipShortAnswer" xml:space="preserve"><value>{0} sent a short answer</value></data>
   <data name="CompZipUnsupportedCompression" xml:space="preserve"><value>{0}: unsupported compression {1}</value></data>
+  <data name="EngineCaptions" xml:space="preserve"><value>Captions</value></data>
+  <data name="EngineCutout" xml:space="preserve"><value>Cutout</value></data>
+  <data name="EngineFaces" xml:space="preserve"><value>Faces</value></data>
+  <data name="EngineRapidOcr" xml:space="preserve"><value>RapidOCR</value></data>
+  <data name="EngineUpscale" xml:space="preserve"><value>Upscale</value></data>
+  <data name="EngineVision" xml:space="preserve"><value>Vision</value></data>
+  <data name="EngineVisionSearch" xml:space="preserve"><value>Vision search</value></data>
   <data name="ExplorerAccClear" xml:space="preserve"><value>Clear</value></data>
   <data name="ExplorerAccCollapse" xml:space="preserve"><value>Collapse</value></data>
   <data name="ExplorerAccDetails" xml:space="preserve"><value>Details</value></data>
@@ -376,6 +384,9 @@ It shows inside it as a sub-group, every file of both listed there. Un-merge, on
   <data name="ExplorerSortOrderSmallest" xml:space="preserve"><value>the smallest files first</value></data>
   <data name="ExplorerSortSmallest" xml:space="preserve"><value>Size ↑</value></data>
   <data name="ExplorerSummaryIndexed" xml:space="preserve"><value>{0} · indexed {1}</value></data>
+  <data name="ExplorerSummaryIndexedCloud" xml:space="preserve"><value>{0} · {1:N0} in the cloud · indexed {2}</value></data>
+  <data name="ExplorerTipCloudWaiting" xml:space="preserve"><value>Not downloaded — analysis waiting</value></data>
+  <data name="ExplorerTipCloud" xml:space="preserve"><value>Not downloaded</value></data>
   <data name="ExplorerSummaryNotSaved" xml:space="preserve"><value>{0} · not saved: {1}</value></data>
   <data name="ExplorerTileCloseness" xml:space="preserve"><value>
 ≈ {0} close</value></data>
@@ -398,6 +409,9 @@ In the folder view, the folders come first, A→Z.</value></data>
   <data name="ExplorerTipThumbnails" xml:space="preserve"><value>Thumbnails: tiles, as many per row as fit</value></data>
   <data name="ExplorerTipTileSize" xml:space="preserve"><value>Tile size: {0} px</value></data>
   <data name="ExplorerTitleFiles" xml:space="preserve"><value>Files</value></data>
+  <data name="ExplorerTranslation" xml:space="preserve"><value>{0} · {1} → {2}</value></data>
+  <data name="ExplorerTranslationFailed" xml:space="preserve"><value>The translation engine could not translate the search: {0}</value></data>
+  <data name="ExplorerTranslationTip" xml:space="preserve"><value>The search also looked for its English translation, {0}, in the captions and the texts read</value></data>
   <data name="ExplorerUnnamed" xml:space="preserve"><value>Unnamed</value></data>
   <data name="ExplorerUnnamedFaceOne" xml:space="preserve"><value>1 unnamed face</value></data>
   <data name="ExplorerUnnamedFaces" xml:space="preserve"><value>{0} unnamed faces</value></data>
@@ -480,18 +494,31 @@ In the folder view, the folders come first, A→Z.</value></data>
   <data name="MainCutoutSoftenTip" xml:space="preserve"><value>Fades the edge over a few pixels</value></data>
   <data name="MainCutoutToleranceTip" xml:space="preserve"><value>How close to the edges' color a pixel must be to be removed — Plain mode</value></data>
   <data name="MainEffectAnimations" xml:space="preserve"><value>Animations</value></data>
+  <data name="MainEffectAnimationsKey" xml:space="preserve"><value>A</value></data>
   <data name="MainEffectBackground" xml:space="preserve"><value>Background</value></data>
+  <data name="MainEffectBackgroundKey" xml:space="preserve"><value>B</value></data>
   <data name="MainEffectBlur" xml:space="preserve"><value>Blur</value></data>
+  <data name="MainEffectBlurKey" xml:space="preserve"><value>L</value></data>
   <data name="MainEffectColors" xml:space="preserve"><value>Colors</value></data>
+  <data name="MainEffectColorsKey" xml:space="preserve"><value>O</value></data>
   <data name="MainEffectCrop" xml:space="preserve"><value>Crop</value></data>
+  <data name="MainEffectCropKey" xml:space="preserve"><value>C</value></data>
   <data name="MainEffectCutout" xml:space="preserve"><value>Cutout</value></data>
+  <data name="MainEffectCutoutKey" xml:space="preserve"><value>T</value></data>
   <data name="MainEffectFlip" xml:space="preserve"><value>Flip</value></data>
+  <data name="MainEffectFlipKey" xml:space="preserve"><value>F</value></data>
   <data name="MainEffectFrames" xml:space="preserve"><value>Frames</value></data>
+  <data name="MainEffectFramesKey" xml:space="preserve"><value>M</value></data>
   <data name="MainEffectResetTip" xml:space="preserve"><value>Brings this effect back to its defaults</value></data>
+  <data name="MainEffectShortcutTip" xml:space="preserve"><value>{0} ({1})</value></data>
   <data name="MainEffectRotate" xml:space="preserve"><value>Rotate</value></data>
+  <data name="MainEffectRotateKey" xml:space="preserve"><value>R</value></data>
   <data name="MainEffectUpscale" xml:space="preserve"><value>Upscale</value></data>
+  <data name="MainEffectUpscaleKey" xml:space="preserve"><value>U</value></data>
   <data name="MainEffectVolume" xml:space="preserve"><value>Volume</value></data>
+  <data name="MainEffectVolumeKey" xml:space="preserve"><value>V</value></data>
   <data name="MainEffectZoom" xml:space="preserve"><value>Zoom</value></data>
+  <data name="MainEffectZoomKey" xml:space="preserve"><value>Z</value></data>
   <data name="MainEffectsLabel" xml:space="preserve"><value>Effects →</value></data>
   <data name="MainExactPixels" xml:space="preserve"><value>Exact pixels</value></data>
   <data name="MainExplorerGroupDetectedSources" xml:space="preserve"><value>Detected sources</value></data>
@@ -531,17 +558,26 @@ The engines and your tags file (vision-tags.txt) stay.</value></data>
   <data name="MainGiphyRatingPg13" xml:space="preserve"><value>PG-13</value></data>
   <data name="MainGiphyRatingR" xml:space="preserve"><value>R — no filter</value></data>
   <data name="MainGlobalBorders" xml:space="preserve"><value>Borders</value></data>
+  <data name="MainGlobalBordersKey" xml:space="preserve"><value>B</value></data>
   <data name="MainGlobalCascade" xml:space="preserve"><value>Cascade</value></data>
+  <data name="MainGlobalCascadeKey" xml:space="preserve"><value>C</value></data>
   <data name="MainGlobalEffectResetTip" xml:space="preserve"><value>Brings this global setting back to its initial state</value></data>
   <data name="MainGlobalFade" xml:space="preserve"><value>Fade</value></data>
+  <data name="MainGlobalFadeKey" xml:space="preserve"><value>D</value></data>
   <data name="MainGlobalFormat" xml:space="preserve"><value>Format</value></data>
+  <data name="MainGlobalFormatKey" xml:space="preserve"><value>F</value></data>
   <data name="MainGlobalGridBackground" xml:space="preserve"><value>Grid background</value></data>
+  <data name="MainGlobalGridBackgroundKey" xml:space="preserve"><value>G</value></data>
   <data name="MainGlobalLabel" xml:space="preserve"><value>Global →</value></data>
   <data name="MainGlobalLayers" xml:space="preserve"><value>Layers</value></data>
+  <data name="MainGlobalLayersKey" xml:space="preserve"><value>L</value></data>
   <data name="MainGlobalResetTip" xml:space="preserve"><value>Brings the format back to Twitter and every global effect back to its initial state; the cells are left alone</value></data>
   <data name="MainGlobalSeams" xml:space="preserve"><value>Seams</value></data>
+  <data name="MainGlobalSeamsKey" xml:space="preserve"><value>E</value></data>
   <data name="MainGlobalSoundtrack" xml:space="preserve"><value>Soundtrack</value></data>
   <data name="MainGlobalSurfaces" xml:space="preserve"><value>Surfaces</value></data>
+  <data name="MainGlobalSoundtrackKey" xml:space="preserve"><value>S</value></data>
+  <data name="MainGlobalSurfacesKey" xml:space="preserve"><value>U</value></data>
   <data name="MainGroupTipAi" xml:space="preserve"><value>Images and videos an AI made: OIG1 (10), grok_video_…, ChatGPT Image …, High_Performance_…</value></data>
   <data name="MainGroupTipCamera" xml:space="preserve"><value>Files named by a camera or a phone: IMG_20220321_132643, PXL_…, DSC_0042</value></data>
   <data name="MainGroupTipDateStamps" xml:space="preserve"><value>A date and a time, digits only: 20230809_212344</value></data>
@@ -571,15 +607,15 @@ The engines and your tags file (vision-tags.txt) stay.</value></data>
   <data name="MainLabelDepth" xml:space="preserve"><value>Depth: {0} %</value></data>
   <data name="MainLabelDuration" xml:space="preserve"><value>Duration: {0:0.0} s</value></data>
   <data name="MainLabelEdges" xml:space="preserve"><value>Edges: {0} %</value></data>
-  <data name="MainLabelGaps" xml:space="preserve"><value>Gaps: {0:0.0} %</value></data>
-  <data name="MainLabelGrow" xml:space="preserve"><value>Grow: {0:+0.0;-0.0;0.0} %</value></data>
+  <data name="MainLabelGaps" xml:space="preserve"><value>Gaps: {0:0.00} %</value></data>
+  <data name="MainLabelGrow" xml:space="preserve"><value>Grow: {0:+0.00;-0.00;0.00} %</value></data>
   <data name="MainLabelHue" xml:space="preserve"><value>Hue: {0:+0;-0;0}°</value></data>
   <data name="MainLabelIntensity" xml:space="preserve"><value>Intensity: {0}%</value></data>
   <data name="MainLabelOpacity" xml:space="preserve"><value>Opacity: {0} %</value></data>
   <data name="MainLabelPause" xml:space="preserve"><value>Pause: {0:0.0} s</value></data>
   <data name="MainLabelPixels" xml:space="preserve"><value>Pixels: {0} %</value></data>
   <data name="MainLabelSignedPercent" xml:space="preserve"><value>{0}: {1:+0;-0;0} %</value></data>
-  <data name="MainLabelSoften" xml:space="preserve"><value>Soften: {0:0.0} %</value></data>
+  <data name="MainLabelSoften" xml:space="preserve"><value>Soften: {0:0.00} %</value></data>
   <data name="MainLabelSpeed" xml:space="preserve"><value>Speed: {0}</value></data>
   <data name="MainLabelThickness" xml:space="preserve"><value>Thickness: {0:0.0} %</value></data>
   <data name="MainLabelTolerance" xml:space="preserve"><value>Tolerance: {0} %</value></data>
@@ -631,6 +667,18 @@ Restart the app now?</value></data>
   <data name="MainLineTrimFrom" xml:space="preserve"><value>Trim from</value></data>
   <data name="MainLineTrimTo" xml:space="preserve"><value>Trim to</value></data>
   <data name="MainListAnd" xml:space="preserve"><value>{0} and {1}</value></data>
+  <data name="MainMemoryApp" xml:space="preserve"><value>App: {0}</value></data>
+  <data name="MainMemoryEngine" xml:space="preserve"><value>{0} ≈ {1}</value></data>
+  <data name="MainMemoryEngines" xml:space="preserve"><value>Engines loaded:</value></data>
+  <data name="MainMemoryNoEngine" xml:space="preserve"><value>No engine loaded</value></data>
+  <data name="MainMemoryReadout" xml:space="preserve"><value>{0} · engines ≈ {1}</value></data>
+  <data name="MainMemoryReadoutNoEngine" xml:space="preserve"><value>{0} · no engine</value></data>
+  <data name="MainMemoryTipApp" xml:space="preserve"><value>The app's memory: {0}</value></data>
+  <data name="MainMemoryTipClick" xml:space="preserve"><value>Click: the Memory menu, to unload the engines.</value></data>
+  <data name="MainMemoryTipNote" xml:space="preserve"><value>An engine's figure is its models' size, without the memory it works in; ONNX Runtime itself is not counted.</value></data>
+  <data name="MainMemoryUnload" xml:space="preserve"><value>Unload engines</value></data>
+  <data name="MainMemoryUnloadTip" xml:space="preserve"><value>Releases every engine loaded; the indexing passes running start again, loading their model again when they still have files to read</value></data>
+  <data name="MainMemoryUnloaded" xml:space="preserve"><value>Engines unloaded — ≈ {0} released.</value></data>
   <data name="MainMenuCopyCell" xml:space="preserve"><value>Copy cell</value></data>
   <data name="MainMenuCopyLastAt" xml:space="preserve"><value>Copy last {0} ({1:HH:mm})</value></data>
   <data name="MainMenuFindSimilar" xml:space="preserve"><value>Find similar images</value></data>
@@ -643,6 +691,7 @@ Restart the app now?</value></data>
   <data name="MainNeedCutoutEngine" xml:space="preserve"><value>The Cutout's Subject and Pick modes need the cutout engine to find what to keep.</value></data>
   <data name="MainNeedFaceEngine" xml:space="preserve"><value>The face analysis groups the faces of the base folder's images into people with the face engine. Turn it on again once the engine is installed.</value></data>
   <data name="MainNeedOcrEngine" xml:space="preserve"><value>The content search reads the stylised, curved or inverted text Windows OCR misses with RapidOCR, a second OCR engine. Without it, Windows OCR alone reads the images.</value></data>
+  <data name="MainNeedTranslationEngine" xml:space="preserve"><value>The French search translates the queries with the translation engine. Turn it on again once the engine is installed.</value></data>
   <data name="MainNeedUpscaleEngine" xml:space="preserve"><value>The Upscale effect's {0} model enlarges an image with the upscale engine. Click Upscale again once it is installed.</value></data>
   <data name="MainNeedVisionEngine" xml:space="preserve"><value>The visual analysis tags the base folder's images and finds them by what they show with the vision engine. Turn it on again once the engine is installed.</value></data>
   <data name="MainNotifyCopied" xml:space="preserve"><value>{0} copied</value></data>
@@ -731,11 +780,15 @@ Restart the app now?</value></data>
   <data name="MainSettingsForgetFacesTip" xml:space="preserve"><value>Deletes every face found and every person named, hidden or merged — files.faces and people.json — and turns the face analysis off</value></data>
   <data name="MainSettingsForgetVisual" xml:space="preserve"><value>Forget visual analysis…</value></data>
   <data name="MainSettingsForgetVisualTip" xml:space="preserve"><value>Deletes every embedding, tag and caption — files.vision and the tags and captions of files.content — and turns the visual analysis and the captions off</value></data>
+  <data name="MainSettingsFrenchSearch" xml:space="preserve"><value>French search</value></data>
+  <data name="MainSettingsFrenchSearchTip" xml:space="preserve"><value>Whether a search under 💡 is also translated from French into English on this computer, so a French word finds the captions and the texts read in English — vin finds a bottle of wine; off until turned on, remembered between sessions</value></data>
   <data name="MainSettingsGapBarsCenter" xml:space="preserve"><value>Image center</value></data>
   <data name="MainSettingsGapBarsEdges" xml:space="preserve"><value>Image edges</value></data>
   <data name="MainSettingsGapBarsFrom" xml:space="preserve"><value>Gap bars from</value></data>
   <data name="MainSettingsGapBarsFromTip" xml:space="preserve"><value>The point of the image every guide's bar runs from to the guide: the image's center, or its edge nearest the guide — the same for every guide; remembered between sessions</value></data>
   <data name="MainSettingsGiphy" xml:space="preserve"><value>GIPHY</value></data>
+  <data name="MainSettingsMemory" xml:space="preserve"><value>Memory</value></data>
+  <data name="MainSettingsMemoryTip" xml:space="preserve"><value>The memory the app takes, the engines loaded with their models' size, and the action unloading them</value></data>
   <data name="MainSettingsXAccount" xml:space="preserve"><value>X account</value></data>
   <data name="MainSettingsXSignIn" xml:space="preserve"><value>Sign in to X…</value></data>
   <data name="MainSettingsXSignInTip" xml:space="preserve"><value>Opens X's own sign-in page. The app keeps the session, never your password, and uses it only for the posts X shows to signed-in accounts</value></data>
@@ -760,6 +813,7 @@ Restart the app now?</value></data>
   <data name="MainSurfaceMoveEarlierTip" xml:space="preserve"><value>Plays the active surface one place earlier in the sequence</value></data>
   <data name="MainSurfaceMoveLater" xml:space="preserve"><value>Move later</value></data>
   <data name="MainSurfaceMoveLaterTip" xml:space="preserve"><value>Plays the active surface one place later in the sequence</value></data>
+  <data name="MainStatusNotSavedFrenchSearch" xml:space="preserve"><value>French search not remembered: {0}</value></data>
   <data name="MainXSignInTitle" xml:space="preserve"><value>Sign in to X</value></data>
   <data name="MainXSignOutTitle" xml:space="preserve"><value>X account</value></data>
   <data name="MainXSignOutConfirm" xml:space="preserve"><value>Sign out of X? The session the app keeps is deleted: the posts X shows to signed-in accounts only will not load any more.</value></data>
@@ -1169,7 +1223,10 @@ Its index — the files listed, the texts read, the faces and the visual analysi
   <data name="UiDescMotion" xml:space="preserve"><value>{0}, every {1} s</value></data>
   <data name="UiDescMotionZoom" xml:space="preserve"><value>Zoom</value></data>
   <data name="UiDescMuted" xml:space="preserve"><value>muted</value></data>
+  <data name="UiEffectsStripOff" xml:space="preserve"><value>{0} (off)</value></data>
+  <data name="UiEffectsStripMore" xml:space="preserve"><value>+{0}</value></data>
   <data name="UiDescNone" xml:space="preserve"><value>none</value></data>
+  <data name="UiDescOff" xml:space="preserve"><value>off</value></data>
   <data name="UiDescOffNoFill" xml:space="preserve"><value>off, no fill</value></data>
   <data name="UiDescRatio" xml:space="preserve"><value>ratio {0}</value></data>
   <data name="UiDescReachAuto" xml:space="preserve"><value>auto</value></data>
@@ -1322,4 +1379,5 @@ Its index — the files listed, the texts read, the faces and the visual analysi
   <data name="UiUpscaleTooLarge" xml:space="preserve"><value>Too large for ×{0}: the image would go past {1} px on its longer side</value></data>
   <data name="UiZoomContainTip" xml:space="preserve"><value>Keeps the whole image in its cell, whatever its size: bands on one side</value></data>
   <data name="UiZoomFillTip" xml:space="preserve"><value>Keeps the cell covered by the image, whatever its size: the overflow cropped</value></data>
+  <data name="ValueFieldTip" xml:space="preserve"><value>Click to type a value ({0} to {1})</value></data>
 </root>

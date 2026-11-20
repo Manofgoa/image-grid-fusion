@@ -176,24 +176,19 @@ internal sealed partial class GridPreview : Control
     // The wheel is scaling the crop's kept part: the free format's ratio is held until the burst ends.
     private bool _wheelHoldsRatio;
 
-    // The zoom percentage of the image last zoomed, over its cell: held a moment after each change, then faded out.
-    private readonly System.Windows.Forms.Timer _zoomBadgeTimer = new();
-
-    // What the last undo or redo changed on an image that a helper indicator shows — its blur bars, its
-    // crop's edges, the guides of the stops it now rests on, per axis — shown briefly, with the zoom
-    // badge's timing, since that moment (RULES.md § Undo History).
-    private (SourceImage Image, bool Blur, bool Crop, bool GuidesX, bool GuidesY, long Since)? _restored;
+    // The guides of the stops an image rests on after the last undo or redo, per axis it moved on, shown
+    // briefly, with the indicators' timing, since that moment (RULES.md § Undo History).
+    private (SourceImage Image, bool GuidesX, bool GuidesY, long Since)? _restored;
     private readonly System.Windows.Forms.Timer _restoredTimer = new();
-    private SourceImage? _zoomBadgeImage;
-    private long _zoomBadgeChanged;
-    private Rectangle _zoomBadgeBounds;
 
-    // Every image's offset from its cell's center in export pixels, as last painted, with the cell it was
-    // in; and the position readouts showing, per image, since its offset last changed — held a moment,
-    // then faded out, with the zoom badge's timing (RULES.md § Position Readout).
-    private Dictionary<SourceImage, (int Cell, Point Offset)> _offsets = [];
-    private readonly Dictionary<SourceImage, long> _readouts = [];
-    private readonly System.Windows.Forms.Timer _readoutTimer = new();
+    // Every image's indicator values in export pixels, as last painted, with the cell it was in; and the
+    // value indicators showing — zoom badge, position readout, blur bars, crop edges —, per image and
+    // indicator, since its value last changed: held a moment, then faded out (RULES.md § On-Cell Helper
+    // Indicators › Shown on Change).
+    private Dictionary<SourceImage, (int Cell, IndicatorValues Values)> _indicatorValues = [];
+    private readonly Dictionary<(SourceImage Image, HelperIndicator Kind), long> _indicators = [];
+    private readonly System.Windows.Forms.Timer _indicatorTimer = new();
+    private const HelperIndicator AllIndicators = HelperIndicator.Zoom | HelperIndicator.Position | HelperIndicator.Blur | HelperIndicator.Crop;
 
     // The progress line of every playing cell, along its bottom edge: its strip repainted about 60 times
     // a second while something plays, the strips of the last tick too, so a line that vanished is erased.
@@ -229,9 +224,8 @@ internal sealed partial class GridPreview : Control
         this._player.SurfaceReached += (_, index) => this.SurfaceReached?.Invoke(this, index);
         _wheelEnd.Tick += (_, _) => EndLive();
         this._pagesFit.Tick += (_, _) => this.OnPagesFitTick();
-        _zoomBadgeTimer.Tick += (_, _) => OnZoomBadgeTick();
         this._restoredTimer.Tick += (_, _) => this.OnRestoredTick();
-        this._readoutTimer.Tick += (_, _) => this.OnReadoutTick();
+        this._indicatorTimer.Tick += (_, _) => this.OnIndicatorTick();
         _progressTimer.Tick += (_, _) => OnProgressTick();
     }
 
@@ -975,35 +969,26 @@ internal sealed partial class GridPreview : Control
 
     /// <summary>
     /// Shows briefly what a restored step changed that a helper indicator shows, whatever tab is selected:
-    /// the zoom badge over an image whose zoom changed; for the first image with any, its blur bars, its
-    /// crop's edges, the guides of the stops it now rests on along an axis it moved on — a turn or a flip
-    /// moving the image along, not counted as a move (RULES.md § Undo History).
+    /// for the first image moved, the guides of the stops it now rests on along an axis it moved on — a turn
+    /// or a flip moving the image along, not counted as a move. The zoom badge, the position readout and the
+    /// bars a step changes show by themselves, as any change (<see cref="UpdateIndicators"/>, RULES.md § Undo History).
     /// </summary>
     private void ShowRestored(List<(SourceImage Image, ImageLook Before)> changed)
     {
         this.InvalidateRestored();
         this._restored = null;
         this._restoredTimer.Stop();
-        var cells = this.CellBounds();
         foreach (var (image, before) in changed)
         {
             var look = image.Look;
-            int index = this._images.IndexOf(image);
-            var cell = index >= 0 && index < cells.Length ? cells[index] : Rectangle.Empty;
-            if (ZoomOf(image, cell) != ZoomOf(image, cell, before))
-            {
-                this.ShowZoomBadge(image);
-            }
-
             var effects = look.ChangedEffects(before);
             bool turned = effects.Contains(ImageEffect.Rotate) || effects.Contains(ImageEffect.Flip);
-            bool blur = look.Blur is not null && look.Blur != before.Blur;
-            bool crop = look.Crop is not null && look.Crop != before.Crop && !turned;
             bool guidesX = !turned && look.Focus.X != before.Focus.X;
             bool guidesY = !turned && look.Focus.Y != before.Focus.Y;
-            if (this._restored is null && (blur || crop || guidesX || guidesY))
+            if (guidesX || guidesY)
             {
-                this._restored = (image, blur, crop, guidesX, guidesY, Environment.TickCount64);
+                this._restored = (image, guidesX, guidesY, Environment.TickCount64);
+                break;
             }
         }
 
@@ -1051,11 +1036,7 @@ internal sealed partial class GridPreview : Control
         }
     }
 
-    /// <summary>
-    /// The indicators a restored step shows, faded out after their hold: the blur bars and the crop's
-    /// edges without their grips — not handles —, unless the cell shows the same bars as handles, and the
-    /// guides of the stops the image rests on.
-    /// </summary>
+    /// <summary>The guides of the stops a restored step's image rests on, faded out after their hold.</summary>
     private void PaintRestored(Graphics g, Rectangle[] cells)
     {
         if (this._restored is not { } shown || this._dragging)
@@ -1072,22 +1053,46 @@ internal sealed partial class GridPreview : Control
         long elapsed = Environment.TickCount64 - shown.Since;
         double opacity = Math.Clamp(1 - (elapsed - ZoomBadgeHold) / (double)ZoomBadgeFade, 0, 1);
         var cell = cells[index];
-        var look = shown.Image.DrawnLook;
-        bool handles = this.ShownBars(index) is not null;
-        if (shown.Blur && look.Blur is { } blur && !(handles && this._barsEffect == ImageEffect.Blur))
+        var drawn = Rectangle.Round(DrawnBounds(cell, shown.Image));
+        this.PaintGuideLines(g, cell, this.RestingGuides(cell, drawn, shown.GuidesX, shown.GuidesY), opacity);
+    }
+
+    /// <summary>
+    /// The blur bars and the crop's edges showing on change, faded out after their hold, without their grips
+    /// — not handles —, unless the cell shows the same bars as handles; none during a swap.
+    /// </summary>
+    private void PaintBarIndicators(Graphics g, Rectangle[] cells)
+    {
+        if (this._dragging)
         {
-            this.PaintBars(g, cell, new Bars(blur.Area(cell), cell), opacity, grips: false);
+            return;
         }
 
-        var drawn = Rectangle.Round(FitCalculator.ComputeTurned(cell, look.Shown(shown.Image.Bitmap.Size), look.ZoomIn(cell, look.Shown(shown.Image.Bitmap.Size)), look.Focus, look.FineAngle).Bounds);
-        if (shown.Crop && look.Crop is not null && !(handles && this._barsEffect == ImageEffect.Crop))
+        foreach (var ((image, kind), _) in this._indicators)
         {
-            this.PaintBars(g, cell, new Bars(Rectangle.Intersect(drawn, cell), cell), opacity, grips: false);
-        }
+            int index = this._images.IndexOf(image);
+            if ((kind != HelperIndicator.Blur && kind != HelperIndicator.Crop) || index < 0 || index >= cells.Length)
+            {
+                continue;
+            }
 
-        if (shown.GuidesX || shown.GuidesY)
-        {
-            this.PaintGuideLines(g, cell, this.RestingGuides(cell, drawn, shown.GuidesX, shown.GuidesY), opacity);
+            var cell = cells[index];
+            var look = image.DrawnLook;
+            bool handles = this.ShownBars(index) is not null && this._barsEffect == (kind == HelperIndicator.Blur ? ImageEffect.Blur : ImageEffect.Crop);
+            double opacity = this.IndicatorOpacity(image, kind);
+            if (handles)
+            {
+                continue;
+            }
+
+            if (kind == HelperIndicator.Blur && look.Blur is { } blur)
+            {
+                this.PaintBars(g, cell, new Bars(blur.Area(cell), cell), opacity, grips: false);
+            }
+            else if (kind == HelperIndicator.Crop && look.Crop is not null)
+            {
+                this.PaintBars(g, cell, new Bars(Rectangle.Intersect(Rectangle.Round(DrawnBounds(cell, image)), cell), cell), opacity, grips: false);
+            }
         }
     }
 
@@ -1137,9 +1142,8 @@ internal sealed partial class GridPreview : Control
         {
             _wheelEnd.Dispose();
             this._pagesFit.Dispose();
-            _zoomBadgeTimer.Dispose();
             this._restoredTimer.Dispose();
-            this._readoutTimer.Dispose();
+            this._indicatorTimer.Dispose();
             _progressTimer.Dispose();
             _toolTip.Dispose();
             _player.Dispose();
@@ -1172,7 +1176,7 @@ internal sealed partial class GridPreview : Control
 
         using var highlight = new SolidBrush(Color.FromArgb(90, SystemColors.Highlight));
         PaintDropZone(g, DropZoneBounds(canvas));
-        this.UpdateReadouts();
+        this.UpdateIndicators();
         // An empty grid shows its empty state — unless layers lie on it, drawn on its canvas (workfiles/20261029-layers.md, Iteration 12),
         // or the Grid background's image (workfiles/20261104-grid-background-image.md § Drawing).
         if (_images.Count == 0 && this.ShownLayers is null && this.ShownBackgroundImage is null)
@@ -1252,6 +1256,7 @@ internal sealed partial class GridPreview : Control
             PaintBars(g, cells[_selected], bars);
         }
 
+        this.PaintBarIndicators(g, cells);
         this.PaintRestored(g, cells);
 
         if (_panning && !_dragging && _pressed >= 0 && _pressed < cells.Length)
@@ -1279,9 +1284,10 @@ internal sealed partial class GridPreview : Control
             }
         }
 
-        PaintZoomBadge(g);
+        this.PaintZoomBadges(g, cells);
         this.PaintLayerGuides(g, canvas);
         this.PaintLayerSelection(g, canvas);
+        this.PaintEffectsStrips(g);
         this.PaintCanvasEdges(g, canvas);
 
         if (_dragging && _ghost is not null)
@@ -1319,6 +1325,12 @@ internal sealed partial class GridPreview : Control
 
         // The selection is kept: a full grid replaces the selected cell with the first added image.
         if (_locked)
+        {
+            return;
+        }
+
+        // An icon of an effects strip, over everything else on its own area (workfiles/20261120-active-effects-visible.md).
+        if (this.StripMouseDown(e))
         {
             return;
         }
@@ -1444,6 +1456,12 @@ internal sealed partial class GridPreview : Control
         if (this._eyedropper is not null)
         {
             this.HoverEyedropper(e.Location);
+            return;
+        }
+
+        // Over an icon of an effects strip, no button held: its tooltip and its hand, nothing under it hovered.
+        if (e.Button == MouseButtons.None && this.UpdateStripHover(e.Location))
+        {
             return;
         }
 
@@ -1692,6 +1710,7 @@ internal sealed partial class GridPreview : Control
     protected override void OnMouseLeave(EventArgs e)
     {
         base.OnMouseLeave(e);
+        this.UpdateStripHover(null);
         if (this._eyedropper is not null)
         {
             this.HoverEyedropper(null);
@@ -2541,7 +2560,7 @@ internal sealed partial class GridPreview : Control
     /// position readout shows, so a press at the center keeps moving the image.
     /// </summary>
     private Rectangle HandleOf(int index) =>
-        index < this._images.Count && this._readouts.ContainsKey(this._images[index]) ? Rectangle.Empty : this.HandleBounds(this.CellBounds()[index]);
+        index < this._images.Count && this.Shows(this._images[index], HelperIndicator.Position) ? Rectangle.Empty : this.HandleBounds(this.CellBounds()[index]);
 
     /// <summary>
     /// The drag handle that swaps the image, centered in the cell. It shrinks, still centered, while
@@ -2768,7 +2787,6 @@ internal sealed partial class GridPreview : Control
         var size = zoomed.Shown(image.Bitmap.Size);
         BeginLive(_selected);
         SetLook(_selected, zoomed.WithFocus(FitCalculator.FocusKeeping(cell, size, look.ZoomIn(cell, size), zoomed.Zoom, look.Focus, look.FineAngle, FitCalculator.ImageCenter)));
-        ShowZoomBadge(image);
         _wheelEnd.Start();
     }
     /// <summary>
@@ -2800,7 +2818,6 @@ internal sealed partial class GridPreview : Control
         }
 
         this.SetLook(this._selected, fitted.WithFocus(focus));
-        this.ShowZoomBadge(image);
     }
 
     /// <summary>
@@ -2860,55 +2877,10 @@ internal sealed partial class GridPreview : Control
     }
 
     /// <summary>
-    /// Shows the zoom percentage of an image over its cell — at full opacity for <see cref="ZoomBadgeHold"/>
-    /// after each change, then fading out; a bound reached shows too, the zoom staying on it.
+    /// Shows the zoom badge of an image whose zoom did not change — a bound of the wheel reached, the zoom
+    /// staying on it —, as its change would (<see cref="UpdateIndicators"/>).
     /// </summary>
-    private void ShowZoomBadge(SourceImage image)
-    {
-        InvalidateZoomBadge();
-        this.InvalidateReadoutOf(image);
-        _zoomBadgeImage = image;
-        _zoomBadgeChanged = Environment.TickCount64;
-        _zoomBadgeTimer.Stop();
-        _zoomBadgeTimer.Interval = ZoomBadgeHold;
-        _zoomBadgeTimer.Start();
-        InvalidateZoomBadge();
-    }
-
-    /// <summary>Waits out the hold in one tick, then repaints the badge along its fade, and drops it once transparent.</summary>
-    private void OnZoomBadgeTick()
-    {
-        long elapsed = Environment.TickCount64 - _zoomBadgeChanged;
-        if (elapsed >= ZoomBadgeHold + ZoomBadgeFade)
-        {
-            _zoomBadgeTimer.Stop();
-            InvalidateZoomBadge();
-            this.InvalidateReadoutOf(_zoomBadgeImage);
-            _zoomBadgeImage = null;
-            return;
-        }
-
-        _zoomBadgeTimer.Interval = elapsed < ZoomBadgeHold ? (int)(ZoomBadgeHold - elapsed) : ZoomBadgeTick;
-        if (elapsed >= ZoomBadgeHold)
-        {
-            InvalidateZoomBadge();
-        }
-    }
-
-    /// <summary>Repaints where the badge was last painted, and where it is now — its text may have changed width.</summary>
-    private void InvalidateZoomBadge()
-    {
-        if (!_zoomBadgeBounds.IsEmpty)
-        {
-            Invalidate(_zoomBadgeBounds);
-        }
-
-        using var path = ZoomBadgePath(out _);
-        if (path is not null)
-        {
-            Invalidate(ZoomBadgeBounds(path));
-        }
-    }
+    private void ShowZoomBadge(SourceImage image) => this.ShowIndicator(image, HelperIndicator.Zoom);
 
     /// <summary>
     /// Repaints the progress line of every playing cell — its strip only, and the strips of the last
@@ -2970,69 +2942,58 @@ internal sealed partial class GridPreview : Control
         return new Rectangle(cell.Left, bottom - halo, cell.Width, halo);
     }
 
-    /// <summary>
-    /// The text of the zoom badge, right-aligned just below the × of the cell showing its image;
-    /// <c>null</c> when there is none, or its image is no longer shown.
-    /// </summary>
-    private GraphicsPath? ZoomBadgePath(out Rectangle cell)
+    /// <summary>The text of the zoom badge of <paramref name="image"/>, right-aligned just below the × of its <paramref name="cell"/>.</summary>
+    private GraphicsPath ZoomBadgePath(SourceImage image, Rectangle cell)
     {
-        cell = Rectangle.Empty;
-        var cells = CellBounds();
-        int index = _zoomBadgeImage is null ? -1 : _images.IndexOf(_zoomBadgeImage);
-        if (index < 0 || index >= cells.Length)
-        {
-            return null;
-        }
-
-        cell = cells[index];
-        var close = CloseBounds(cell);
-        var origin = new PointF(close.Right, close.Bottom + LogicalToDeviceUnits(ButtonGap));
+        var close = this.CloseBounds(cell);
+        var origin = new PointF(close.Right, close.Bottom + this.LogicalToDeviceUnits(ButtonGap));
         using var format = new StringFormat { Alignment = StringAlignment.Far };
         var path = new GraphicsPath();
-        path.AddString($"{ZoomOf(_zoomBadgeImage!, cell) * 100:0} %", Font.FontFamily, (int)FontStyle.Bold, LogicalToDeviceUnits(ZoomBadgeTextSize), origin, format);
+        path.AddString($"{ZoomOf(image, cell) * 100:0} %", this.Font.FontFamily, (int)FontStyle.Bold, this.LogicalToDeviceUnits(ZoomBadgeTextSize), origin, format);
         return path;
     }
 
-    private Rectangle ZoomBadgeBounds(GraphicsPath path)
+    /// <summary>The zoom badges, helper indicators: green over the black halo, each over its cell, faded out after its hold; none during a swap.</summary>
+    private void PaintZoomBadges(Graphics g, Rectangle[] cells)
     {
-        int halo = LogicalToDeviceUnits(4);
-        return Rectangle.Inflate(Rectangle.Ceiling(path.GetBounds()), halo, halo);
-    }
-
-    /// <summary>The zoom badge, a helper indicator: green over the black halo, faded out after its hold.</summary>
-    private void PaintZoomBadge(Graphics g)
-    {
-        using var path = ZoomBadgePath(out var cell);
-        if (path is null)
+        if (this._dragging)
         {
-            _zoomBadgeBounds = Rectangle.Empty;
             return;
         }
 
-        _zoomBadgeBounds = ZoomBadgeBounds(path);
-        long elapsed = Environment.TickCount64 - _zoomBadgeChanged;
-        double opacity = Math.Clamp(1 - (elapsed - ZoomBadgeHold) / (double)ZoomBadgeFade, 0, 1);
-        var state = g.Save();
-        g.SetClip(cell, CombineMode.Intersect);
-        using (var outline = new Pen(Color.FromArgb((int)(HelperHalo.A * opacity), HelperHalo), LogicalToDeviceUnits(4)) { LineJoin = LineJoin.Round })
+        foreach (var ((image, kind), _) in this._indicators)
         {
-            g.DrawPath(outline, path);
-        }
+            int index = this._images.IndexOf(image);
+            if (kind != HelperIndicator.Zoom || index < 0 || index >= cells.Length)
+            {
+                continue;
+            }
 
-        using (var fill = new SolidBrush(Color.FromArgb((int)(255 * opacity), HelperColor)))
-        {
-            g.FillPath(fill, path);
-        }
+            var cell = cells[index];
+            double opacity = this.IndicatorOpacity(image, kind);
+            using var path = this.ZoomBadgePath(image, cell);
+            var state = g.Save();
+            g.SetClip(cell, CombineMode.Intersect);
+            using (var outline = new Pen(Color.FromArgb((int)(HelperHalo.A * opacity), HelperHalo), this.LogicalToDeviceUnits(4)) { LineJoin = LineJoin.Round })
+            {
+                g.DrawPath(outline, path);
+            }
 
-        g.Restore(state);
+            using (var fill = new SolidBrush(Color.FromArgb((int)(255 * opacity), HelperColor)))
+            {
+                g.FillPath(fill, path);
+            }
+
+            g.Restore(state);
+        }
     }
 
     /// <summary>
-    /// Every image's offset from its cell's center in the PNG export of the grid as it stands — its canvas
-    /// and cells as <see cref="Compositor.Render(IReadOnlyList{Frame}, GridLayout, double, GridBorders?, SeamFade?, int)"/>
-    /// gives them —, x to the right, y downward; <c>null</c> without a layout holding the images.
+    /// Every image's indicator values in the PNG export of the grid as it stands — its canvas and cells as
+    /// <see cref="Compositor.Render(IReadOnlyList{Frame}, GridLayout, double, GridBorders?, SeamFade?, int)"/>
+    /// gives them —; <c>null</c> without a layout holding the images.
     /// </summary>
-    private Point[]? ExportOffsets()
+    private IndicatorValues[]? ExportValues()
     {
         if (this._layout is not { } layout || layout.Count != this._images.Count)
         {
@@ -3041,16 +3002,7 @@ internal sealed partial class GridPreview : Control
 
         var canvas = CanvasSizer.Compute(this._images.Select(i => i.Sizing).ToList(), layout, this.CanvasRatio, this._borders, exact: this.ExactSize);
         var cells = Compositor.Cells(layout, canvas, this._borders);
-        return this._images.Select((image, i) => CenterOffset(cells[i], image)).ToArray();
-    }
-
-    /// <summary>Where the center of the box <paramref name="image"/> is drawn in lies from the center of <paramref name="cell"/>, rounded.</summary>
-    private static Point CenterOffset(Rectangle cell, SourceImage image)
-    {
-        var bounds = DrawnBounds(cell, image);
-        return new Point(
-            (int)Math.Round(bounds.X + bounds.Width / 2 - (cell.X + cell.Width / 2.0)),
-            (int)Math.Round(bounds.Y + bounds.Height / 2 - (cell.Y + cell.Height / 2.0)));
+        return this._images.Select((image, i) => IndicatorValues.Of(cells[i], image.Look, image.DrawnLook, image.DrawnLook.Shown(image.Bitmap.Size))).ToArray();
     }
 
     /// <summary>The box <paramref name="image"/> is drawn in within <paramref name="cell"/>: the turned image's with a fine angle.</summary>
@@ -3062,27 +3014,38 @@ internal sealed partial class GridPreview : Control
     }
 
     /// <summary>
-    /// Compares every image's export offset with the one last painted, and shows the readout of each one
-    /// whose offset changed while it stayed in its cell, whatever changed it. An image new in its cell, or
-    /// in a cell showing the crop edit view, takes its offset as the new starting value and shows none.
+    /// Compares every image's indicator values in export pixels with the ones last painted, and shows each
+    /// indicator whose value changed while its image stayed in its cell, whatever changed it — every cell
+    /// concerned at once (RULES.md § On-Cell Helper Indicators › Shown on Change). An image new in its cell
+    /// takes its values as the new starting ones and shows none; a cell showing the crop edit view shows
+    /// none but the zoom badge its Alt + wheel gives (<see cref="ShowZoomBadge"/>).
     /// </summary>
-    private void UpdateReadouts()
+    private void UpdateIndicators()
     {
-        var offsets = this.ExportOffsets();
-        var seen = new Dictionary<SourceImage, (int Cell, Point Offset)>();
-        var cells = offsets is null ? Array.Empty<Rectangle>() : this.CellBounds();
+        var values = this.ExportValues();
+        var seen = new Dictionary<SourceImage, (int Cell, IndicatorValues Values)>();
+        var cells = values is null ? Array.Empty<Rectangle>() : this.CellBounds();
         bool shown = false;
-        for (int i = 0; offsets is not null && i < this._images.Count; i++)
+        long now = Environment.TickCount64;
+        for (int i = 0; values is not null && i < this._images.Count; i++)
         {
             var image = this._images[i];
-            bool stayed = this._offsets.TryGetValue(image, out var last) && last.Cell == i;
-            if (!stayed || this.EditsCrop(i))
+            bool stayed = this._indicatorValues.TryGetValue(image, out var last) && last.Cell == i;
+            if (!stayed)
             {
-                this._readouts.Remove(image);
+                this.HideIndicators(image, AllIndicators);
             }
-            else if (last.Offset != offsets[i])
+            else if (this.EditsCrop(i))
             {
-                this._readouts[image] = Environment.TickCount64;
+                this.HideIndicators(image, HelperIndicator.Position | HelperIndicator.Blur | HelperIndicator.Crop);
+            }
+            else if (values[i].ChangedFrom(last.Values) is var changed and not HelperIndicator.None)
+            {
+                foreach (var kind in Enum.GetValues<HelperIndicator>().Where(k => k != HelperIndicator.None && changed.HasFlag(k)))
+                {
+                    this._indicators[(image, kind)] = now;
+                }
+
                 shown = true;
                 if (i < cells.Length)
                 {
@@ -3090,43 +3053,69 @@ internal sealed partial class GridPreview : Control
                 }
             }
 
-            seen[image] = (i, offsets[i]);
+            seen[image] = (i, values[i]);
         }
 
-        this._offsets = seen;
-        foreach (var gone in this._readouts.Keys.Where(image => !seen.ContainsKey(image)).ToList())
+        this._indicatorValues = seen;
+        foreach (var gone in this._indicators.Keys.Where(key => !seen.ContainsKey(key.Image)).ToList())
         {
-            this._readouts.Remove(gone);
+            this._indicators.Remove(gone);
         }
 
         if (shown)
         {
-            this.ScheduleReadouts();
+            this.ScheduleIndicators();
         }
     }
 
+    /// <summary>Shows <paramref name="kind"/> over the cell of <paramref name="image"/> from now on, its hold starting again.</summary>
+    private void ShowIndicator(SourceImage image, HelperIndicator kind)
+    {
+        this._indicators[(image, kind)] = Environment.TickCount64;
+        this.InvalidateCellOf(image);
+        this.ScheduleIndicators();
+    }
+
+    /// <summary>Drops the indicators of <paramref name="image"/> among <paramref name="kinds"/>.</summary>
+    private void HideIndicators(SourceImage image, HelperIndicator kinds)
+    {
+        foreach (var key in this._indicators.Keys.Where(key => key.Image == image && kinds.HasFlag(key.Kind)).ToList())
+        {
+            this._indicators.Remove(key);
+        }
+    }
+
+    /// <summary>Whether <paramref name="kind"/> shows over the cell of <paramref name="image"/>.</summary>
+    private bool Shows(SourceImage image, HelperIndicator kind) => this._indicators.ContainsKey((image, kind));
+
+    /// <summary>The opacity of an indicator showing: full during its hold, then fading out.</summary>
+    private double IndicatorOpacity(SourceImage image, HelperIndicator kind) =>
+        this._indicators.TryGetValue((image, kind), out long since)
+            ? Math.Clamp(1 - (Environment.TickCount64 - since - ZoomBadgeHold) / (double)ZoomBadgeFade, 0, 1)
+            : 0;
+
     /// <summary>
-    /// Keeps the readouts at full opacity while a gesture runs, so their hold starts when it ends; repaints
+    /// Keeps the indicators at full opacity while a gesture runs, so their hold starts when it ends; repaints
     /// them along their fade, and drops them once transparent.
     /// </summary>
-    private void OnReadoutTick()
+    private void OnIndicatorTick()
     {
         long now = Environment.TickCount64;
         bool held = this.InGesture;
         var cells = this.CellBounds();
-        foreach (var (image, since) in this._readouts.ToList())
+        foreach (var (key, since) in this._indicators.ToList())
         {
-            int index = this._images.IndexOf(image);
+            int index = this._images.IndexOf(key.Image);
             long elapsed = now - since;
             if (held && index >= 0)
             {
-                this._readouts[image] = now;
+                this._indicators[key] = now;
                 continue;
             }
 
             if (elapsed >= ZoomBadgeHold + ZoomBadgeFade || index < 0)
             {
-                this._readouts.Remove(image);
+                this._indicators.Remove(key);
             }
 
             if (elapsed >= ZoomBadgeHold && index >= 0 && index < cells.Length)
@@ -3135,32 +3124,32 @@ internal sealed partial class GridPreview : Control
             }
         }
 
-        this.ScheduleReadouts();
+        this.ScheduleIndicators();
     }
 
     /// <summary>
-    /// Ticks again when the first hold ends, often while a readout fades or a gesture holds them; stops
+    /// Ticks again when the first hold ends, often while an indicator fades or a gesture holds them; stops
     /// once none shows.
     /// </summary>
-    private void ScheduleReadouts()
+    private void ScheduleIndicators()
     {
-        if (this._readouts.Count == 0)
+        if (this._indicators.Count == 0)
         {
-            this._readoutTimer.Stop();
+            this._indicatorTimer.Stop();
             return;
         }
 
         long now = Environment.TickCount64;
-        long wait = this.InGesture ? ZoomBadgeTick : this._readouts.Values.Min(since => ZoomBadgeHold - (now - since));
-        this._readoutTimer.Interval = (int)Math.Clamp(wait, ZoomBadgeTick, ZoomBadgeHold);
-        this._readoutTimer.Start();
+        long wait = this.InGesture ? ZoomBadgeTick : this._indicators.Values.Min(since => ZoomBadgeHold - (now - since));
+        this._indicatorTimer.Interval = (int)Math.Clamp(wait, ZoomBadgeTick, ZoomBadgeHold);
+        this._indicatorTimer.Start();
     }
 
-    /// <summary>Repaints the cell of <paramref name="image"/> when its readout shows: its text follows the zoom badge coming or going.</summary>
-    private void InvalidateReadoutOf(SourceImage? image)
+    /// <summary>Repaints the cell of <paramref name="image"/>, its indicators with it.</summary>
+    private void InvalidateCellOf(SourceImage image)
     {
         var cells = this.CellBounds();
-        int index = image is not null && this._readouts.ContainsKey(image) ? this._images.IndexOf(image) : -1;
+        int index = this._images.IndexOf(image);
         if (index >= 0 && index < cells.Length)
         {
             this.Invalidate(cells[index]);
@@ -3170,19 +3159,17 @@ internal sealed partial class GridPreview : Control
     /// <summary>The position readouts, helper indicators, over their cells — none during a swap — faded out after their hold.</summary>
     private void PaintReadouts(Graphics g, Rectangle[] cells)
     {
-        if (this._readouts.Count == 0 || this._dragging)
+        if (this._dragging)
         {
             return;
         }
 
-        long now = Environment.TickCount64;
-        foreach (var (image, since) in this._readouts)
+        foreach (var ((image, kind), _) in this._indicators)
         {
             int index = this._images.IndexOf(image);
-            if (index >= 0 && index < cells.Length && this._offsets.TryGetValue(image, out var seen))
+            if (kind == HelperIndicator.Position && index >= 0 && index < cells.Length && this._indicatorValues.TryGetValue(image, out var seen))
             {
-                double opacity = Math.Clamp(1 - (now - since - ZoomBadgeHold) / (double)ZoomBadgeFade, 0, 1);
-                this.PaintReadout(g, cells[index], image, seen.Offset, opacity);
+                this.PaintReadout(g, cells[index], image, seen.Values.Offset, this.IndicatorOpacity(image, kind));
             }
         }
     }
@@ -3243,13 +3230,10 @@ internal sealed partial class GridPreview : Control
 
         var close = CloseBounds(cell);
         float top = close.Bottom + this.LogicalToDeviceUnits(ButtonGap);
-        if (this._zoomBadgeImage == image)
+        if (this.Shows(image, HelperIndicator.Zoom))
         {
-            using var badge = this.ZoomBadgePath(out _);
-            if (badge is not null)
-            {
-                top = badge.GetBounds().Bottom + this.LogicalToDeviceUnits(ButtonGap);
-            }
+            using var badge = this.ZoomBadgePath(image, cell);
+            top = badge.GetBounds().Bottom + this.LogicalToDeviceUnits(ButtonGap);
         }
 
         using var format = new StringFormat { Alignment = StringAlignment.Far };

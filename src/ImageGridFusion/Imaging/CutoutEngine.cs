@@ -32,12 +32,17 @@ internal sealed class CutoutEngine : IDisposable
     private InferenceSession? _single;
     private InferenceSession? _multi;
 
+    // The models open, registered with the memory readout (LoadedEngines).
+    private readonly List<IDisposable> _loaded = [];
+
     public void Dispose()
     {
         this._subject?.Dispose();
         this._encoder?.Dispose();
         this._single?.Dispose();
         this._multi?.Dispose();
+        this._loaded.ForEach(handle => handle.Dispose());
+        this._loaded.Clear();
     }
 
     /// <summary>
@@ -46,7 +51,7 @@ internal sealed class CutoutEngine : IDisposable
     /// </summary>
     public CutoutMask Subject(Bitmap image)
     {
-        this._subject ??= Load(CutoutEngineFiles.SubjectModel);
+        this._subject ??= this.Load(CutoutEngineFiles.SubjectModel);
         var input = new DenseTensor<float>([1, 3, SubjectSide, SubjectSide]);
         var span = input.Buffer.Span;
         int plane = SubjectSide * SubjectSide;
@@ -77,7 +82,7 @@ internal sealed class CutoutEngine : IDisposable
     /// <summary>MobileSAM's reading of <paramref name="image"/>, showing <paramref name="page"/>: its longer side at 1024, its colors as they are.</summary>
     public PickEmbedding Embed(Bitmap image, int page)
     {
-        this._encoder ??= Load(CutoutEngineFiles.PickEncoder);
+        this._encoder ??= this.Load(CutoutEngineFiles.PickEncoder);
         double scale = (double)PickSide / Math.Max(image.Width, image.Height);
         var read = new Size(Math.Max(1, (int)Math.Round(image.Width * scale)), Math.Max(1, (int)Math.Round(image.Height * scale)));
         var input = new DenseTensor<float>([read.Height, read.Width, 3]);
@@ -103,7 +108,7 @@ internal sealed class CutoutEngine : IDisposable
     public CutoutMask Pick(PickEmbedding embedding, IReadOnlyList<CutoutPoint> points, CutoutReach reach = CutoutReach.Auto, double scale = 1)
     {
         bool single = points.Count > 1 && reach == CutoutReach.Auto;
-        var decoder = single ? (this._single ??= Load(CutoutEngineFiles.PickSingle)) : (this._multi ??= Load(CutoutEngineFiles.PickMulti));
+        var decoder = single ? (this._single ??= this.Load(CutoutEngineFiles.PickSingle)) : (this._multi ??= this.Load(CutoutEngineFiles.PickMulti));
         var read = embedding.Read;
         var size = new Size(Math.Max(1, (int)Math.Round(read.Width * scale)), Math.Max(1, (int)Math.Round(read.Height * scale)));
 
@@ -174,7 +179,7 @@ internal sealed class CutoutEngine : IDisposable
         return new CutoutMask(masks.Dimensions[3], masks.Dimensions[2], alpha);
     }
 
-    private static InferenceSession Load(string model)
+    private InferenceSession Load(string model)
     {
         OcrEngineFiles.ResolveNativeLibraries();
 
@@ -186,7 +191,10 @@ internal sealed class CutoutEngine : IDisposable
             EnableCpuMemArena = false,
             EnableMemoryPattern = false,
         };
-        return new InferenceSession(CutoutEngineFiles.PathOf(model), options);
+        string path = CutoutEngineFiles.PathOf(model);
+        var session = new InferenceSession(path, options);
+        this._loaded.Add(LoadedEngines.Open(EngineKind.Cutout, path));
+        return session;
     }
 
     private static byte Opacity(float logit) => (byte)Math.Round(255 / (1 + Math.Exp(-logit)));

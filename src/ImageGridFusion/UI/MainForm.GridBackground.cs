@@ -15,7 +15,7 @@ internal sealed partial class MainForm
     private readonly ColorSplitButton _gridBackgroundColor = new();
     private readonly PictureBox _gridBackgroundOpacityIcon = OpacityIcon();
     private readonly StepSlider _gridBackgroundOpacity = OptionSlider(0, 100, 10);
-    private readonly Label _gridBackgroundOpacityLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _gridBackgroundOpacityLabel = new();
     private FillControls? _gridFill;
 
     // The cell Background's gradient options, beside its color.
@@ -355,6 +355,10 @@ internal sealed partial class MainForm
             this.SecondOpacity.Width = 110;
             this.AngleControls = [this.Angle, this.AngleLabel];
             this.SecondControls = [this.SecondCaption, this.Second, this.SecondButton, this.SecondOpacityIcon, this.SecondOpacity, this.SecondOpacityLabel];
+
+            // Their values typed in the unit shown, the angle wrapping round (workfiles/20261105-slider-exact-value.md).
+            ValueField.Attach(this.AngleLabel, this.Angle, SliderValue.Angle);
+            ValueField.Attach(this.SecondOpacityLabel, this.SecondOpacity, SliderValue.Plain);
             this.SecondLine = OptionLine();
             this.SecondLine.Controls.AddRange(this.SecondControls);
             this.Kind.Picked += (_, kind) => this.Changed?.Invoke(style => style.WithKind(kind));

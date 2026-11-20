@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace ImageGridFusion.Explorer;
 
@@ -15,6 +16,9 @@ internal static class FileSearch
 {
     /// <summary>The query listing every file of the index.</summary>
     public const string Everything = "*";
+
+    // A word of a translation: letters and digits, an apostrophe inside it kept (cat's).
+    private static readonly Regex TranslatedWord = new(@"[\p{L}\p{N}]+(?:'[\p{L}\p{N}]+)*",RegexOptions.CultureInvariant);
 
     /// <summary>
     /// The shortest query word looked for in a content text with its spaces removed — letters the OCR
@@ -137,6 +141,97 @@ internal static class FileSearch
         }
 
         return matches.Select(m => new SearchMatch(m.Entry, m.Rank.ContentWord ?? m.Rank.AlsoContentWord, m.Rank.Tier(words.Length))).ToArray();
+    }
+
+    /// <summary>
+    /// The words of a query's translation, folded, each taken from the punctuation around it — an apostrophe inside a
+    /// word kept; null when there are none, or they are the typed words themselves (an English query, a name): the
+    /// translation adds nothing then. See workfiles/20261117-french-explorer-search.md § Query Translation.
+    /// </summary>
+    public static string[]? TranslatedWords(string translation, string[] typed)
+    {
+        string[] words = [.. TranslatedWord.Matches(Fold(translation)).Select(match => match.Value)];
+        return words.Length == 0 || words.SequenceEqual(typed) ? null : words;
+    }
+
+    /// <summary>
+    /// The forms a word of the translation is looked for under: itself, and without its final <c>s</c> — <c>wines</c>,
+    /// <c>wine</c> — but after another <c>s</c> (<c>glass</c>) or in a word of two letters.
+    /// </summary>
+    public static string[] FormsOf(string word) =>
+        word.Length > 2 && word[^1] == 's' && word[^2] != 's' ? [word, word[..^1]] : [word];
+
+    /// <summary>
+    /// The files a search found, <paramref name="found"/> for its <paramref name="typedWords"/> typed words, with those
+    /// its translation finds — a second query (workfiles/20261117-french-explorer-search.md § Query Translation): every
+    /// one of <paramref name="translated"/> found in the file's content text, under the best of its forms
+    /// (<see cref="FormsOf"/>), never in its path. A file found so is ranked as a content match of the English query
+    /// would be, its levels scaled to the typed words' count, so its number is comparable with the typed matches'; one
+    /// found both ways keeps its better number. The tiers then in order, each in <paramref name="order"/>.
+    /// </summary>
+    /// <param name="contentOf">How a file's content text holds a word of the translation, the tags not read.</param>
+    public static IReadOnlyList<SearchMatch> WithTranslation(IReadOnlyList<SearchMatch> found, int typedWords, IReadOnlyList<IndexEntry> entries, string[] translated, Func<IndexEntry, string, ContentHit?> contentOf, FileOrder order)
+    {
+        if (translated.Length == 0 || typedWords == 0)
+        {
+            return found;
+        }
+
+        var best = new Dictionary<IndexEntry, SearchMatch>(ReferenceEqualityComparer.Instance);
+        foreach (var match in found)
+        {
+            best[match.Entry] = match;
+        }
+
+        bool changed = false;
+        foreach (var entry in entries)
+        {
+            if (TranslatedMatch(entry, translated, contentOf, typedWords) is { } match && (!best.TryGetValue(entry, out var typed) || match.Tier < typed.Tier))
+            {
+                best[entry] = match;
+                changed = true;
+            }
+        }
+
+        return changed
+            ? [.. best.Values.OrderBy(match => match.Tier).ThenBy(match => match.Entry, Comparer<IndexEntry>.Create((a, b) => FileOrders.Compare(order, a, b)))]
+            : found;
+    }
+
+    /// <summary>
+    /// How a file's content text holds every word of a translation, each under its best form: the least reliable grade
+    /// of theirs, numbered for <paramref name="typedWords"/> words — the words found whole and at a word's start scaled
+    /// to that count; the first form found its content word. Null when a word is missing.
+    /// </summary>
+    private static SearchMatch? TranslatedMatch(IndexEntry entry, string[] words, Func<IndexEntry, string, ContentHit?> contentOf, int typedWords)
+    {
+        var grade = ContentGrade.Sure;
+        int whole = 0;
+        int start = 0;
+        string? first = null;
+        foreach (string word in words)
+        {
+            (string Form, ContentHit Hit)? best = null;
+            foreach (string form in FormsOf(word))
+            {
+                if (contentOf(entry, form) is { } hit && (best is not { } known || hit.Grade < known.Hit.Grade || (hit.Grade == known.Hit.Grade && hit.Level < known.Hit.Level)))
+                {
+                    best = (form, hit);
+                }
+            }
+
+            if (best is not { } found)
+            {
+                return null;
+            }
+
+            first ??= found.Form;
+            grade = (ContentGrade)Math.Max((int)grade, (int)found.Hit.Grade);
+            whole += found.Hit.Level == WordLevel.Whole ? 1 : 0;
+            start += found.Hit.Level == WordLevel.Start ? 1 : 0;
+        }
+
+        return new SearchMatch(entry, first, Numbered(ContentBase(typedWords, grade), typedWords, whole * typedWords / words.Length, start * typedWords / words.Length));
     }
 
     /// <summary>
@@ -445,18 +540,20 @@ internal static class FileSearch
     }
 }
 
-/// <summary>A file of the index: its path relative to the base folder, its creation time, its size, and the folded form the search matches.</summary>
+/// <summary>A file of the index: its path relative to the base folder, its creation time, its size, whether it is in the cloud, and the folded form the search matches.</summary>
 internal sealed class IndexEntry
 {
     private static readonly char[] Separators = ['\\', '/'];
 
     /// <param name="size">The file's size in bytes; <paramref name="stamp"/>'s when not given.</param>
-    public IndexEntry(string relativePath, DateTime created, FileStamp? stamp = null, long? size = null)
+    /// <param name="cloud">Whether the file was a cloud placeholder when the scan found it (<see cref="Cloud"/>).</param>
+    public IndexEntry(string relativePath, DateTime created, FileStamp? stamp = null, long? size = null, bool cloud = false)
     {
         RelativePath = relativePath;
         Created = created;
         this.Stamp = stamp;
         this.Size = size ?? stamp?.Size;
+        this.Cloud = cloud;
         Folded = FileSearch.Fold(relativePath);
         NameStart = Folded.LastIndexOfAny(Separators) + 1;
     }
@@ -477,6 +574,13 @@ internal sealed class IndexEntry
     /// the sizes were (<c>index 2</c>), until the scan replaces it. See workfiles/20261009-search-results-sort.md.
     /// </summary>
     public long? Size { get; }
+
+    /// <summary>
+    /// Whether the file was a cloud placeholder — shown on the disk, not downloaded (<see cref="CloudFiles"/>) —
+    /// when the scan found it: the passes leave it out until they have read it. Reviewed by every scan. See
+    /// workfiles/20261105-cloud-placeholders.md § Index.
+    /// </summary>
+    public bool Cloud { get; }
 
     /// <summary>The relative path, folded once for every search.</summary>
     public string Folded { get; }

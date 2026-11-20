@@ -35,6 +35,7 @@
   <data name="CompPurposeMobileSam" xml:space="preserve"><value>Sélectionne l'objet sous un clic, pour le mode Sélection du Détourage</value></data>
   <data name="CompPurposeOcrModels" xml:space="preserve"><value>Lit le texte des images et des pages PDF pour la recherche dans le contenu (💡), dans une passe à part après l'OCR de Windows</value></data>
   <data name="CompPurposeOnnxRuntime" xml:space="preserve"><value>Exécute les modèles de chaque moteur : nécessaire à tous. Chargé dès qu'un moteur a tourné : remplacé au prochain démarrage</value></data>
+  <data name="CompPurposeOpusMt" xml:space="preserve"><value>Traduit en anglais une recherche tapée en français, pour que la recherche sous 💡 trouve les descriptions et les textes écrits en anglais (Recherche en français)</value></data>
   <data name="CompPurposeRealEsrgan" xml:space="preserve"><value>Agrandit une petite image ×2 ou ×4, pour le modèle Qualité de l'effet Agrandissement</value></data>
   <data name="CompPurposeRealEsrganCompact" xml:space="preserve"><value>Agrandit une petite image ×2 ou ×4 bien plus vite, un peu moins finement, pour le modèle Rapide de l'effet Agrandissement</value></data>
   <data name="CompPurposeSFace" xml:space="preserve"><value>Distingue les visages, pour les regrouper en personnes dans la vue Personnes</value></data>
@@ -180,6 +181,13 @@ Les fonctionnalités qui en ont besoin les proposeront à nouveau.</value></data
   <data name="CompZipNotZip" xml:space="preserve"><value>{0} n'a pas envoyé de zip</value></data>
   <data name="CompZipShortAnswer" xml:space="preserve"><value>{0} a envoyé une réponse trop courte</value></data>
   <data name="CompZipUnsupportedCompression" xml:space="preserve"><value>{0} : compression non prise en charge {1}</value></data>
+  <data name="EngineCaptions" xml:space="preserve"><value>Descriptions</value></data>
+  <data name="EngineCutout" xml:space="preserve"><value>Détourage</value></data>
+  <data name="EngineFaces" xml:space="preserve"><value>Visages</value></data>
+  <data name="EngineRapidOcr" xml:space="preserve"><value>RapidOCR</value></data>
+  <data name="EngineUpscale" xml:space="preserve"><value>Agrandissement</value></data>
+  <data name="EngineVision" xml:space="preserve"><value>Vision</value></data>
+  <data name="EngineVisionSearch" xml:space="preserve"><value>Recherche visuelle</value></data>
   <data name="ExplorerAccClear" xml:space="preserve"><value>Effacer</value></data>
   <data name="ExplorerAccCollapse" xml:space="preserve"><value>Réduire</value></data>
   <data name="ExplorerAccDetails" xml:space="preserve"><value>Détails</value></data>
@@ -376,6 +384,9 @@ Il s'affiche à l'intérieur comme un sous-groupe, tous les fichiers des deux y 
   <data name="ExplorerSortOrderSmallest" xml:space="preserve"><value>les plus petits fichiers d'abord</value></data>
   <data name="ExplorerSortSmallest" xml:space="preserve"><value>Taille ↑</value></data>
   <data name="ExplorerSummaryIndexed" xml:space="preserve"><value>{0} · indexé {1}</value></data>
+  <data name="ExplorerSummaryIndexedCloud" xml:space="preserve"><value>{0} · {1:N0} dans le cloud · indexé {2}</value></data>
+  <data name="ExplorerTipCloudWaiting" xml:space="preserve"><value>Pas téléchargé — analyse en attente</value></data>
+  <data name="ExplorerTipCloud" xml:space="preserve"><value>Pas téléchargé</value></data>
   <data name="ExplorerSummaryNotSaved" xml:space="preserve"><value>{0} · non enregistré : {1}</value></data>
   <data name="ExplorerTileCloseness" xml:space="preserve"><value>
 ≈ {0} de proximité</value></data>
@@ -398,6 +409,9 @@ Dans la vue Dossiers, les dossiers viennent en premier, de A à Z.</value></data
   <data name="ExplorerTipThumbnails" xml:space="preserve"><value>Miniatures : des tuiles, autant par ligne que la largeur en permet</value></data>
   <data name="ExplorerTipTileSize" xml:space="preserve"><value>Taille des tuiles : {0} px</value></data>
   <data name="ExplorerTitleFiles" xml:space="preserve"><value>Fichiers</value></data>
+  <data name="ExplorerTranslation" xml:space="preserve"><value>{0} · {1} → {2}</value></data>
+  <data name="ExplorerTranslationFailed" xml:space="preserve"><value>Le moteur de traduction n'a pas pu traduire la recherche : {0}</value></data>
+  <data name="ExplorerTranslationTip" xml:space="preserve"><value>La recherche a aussi cherché sa traduction anglaise, {0}, dans les descriptions et les textes lus</value></data>
   <data name="ExplorerUnnamed" xml:space="preserve"><value>Sans nom</value></data>
   <data name="ExplorerUnnamedFaceOne" xml:space="preserve"><value>1 visage sans nom</value></data>
   <data name="ExplorerUnnamedFaces" xml:space="preserve"><value>{0} visages sans nom</value></data>
@@ -480,18 +494,31 @@ Dans la vue Dossiers, les dossiers viennent en premier, de A à Z.</value></data
   <data name="MainCutoutSoftenTip" xml:space="preserve"><value>Adoucit le bord sur quelques pixels</value></data>
   <data name="MainCutoutToleranceTip" xml:space="preserve"><value>À quel point un pixel doit être proche de la couleur des bords pour être retiré — mode Uni</value></data>
   <data name="MainEffectAnimations" xml:space="preserve"><value>Animations</value></data>
+  <data name="MainEffectAnimationsKey" xml:space="preserve"><value>A</value></data>
   <data name="MainEffectBackground" xml:space="preserve"><value>Fond</value></data>
+  <data name="MainEffectBackgroundKey" xml:space="preserve"><value>F</value></data>
   <data name="MainEffectBlur" xml:space="preserve"><value>Flou</value></data>
+  <data name="MainEffectBlurKey" xml:space="preserve"><value>U</value></data>
   <data name="MainEffectColors" xml:space="preserve"><value>Couleurs</value></data>
+  <data name="MainEffectColorsKey" xml:space="preserve"><value>C</value></data>
   <data name="MainEffectCrop" xml:space="preserve"><value>Recadrage</value></data>
+  <data name="MainEffectCropKey" xml:space="preserve"><value>R</value></data>
   <data name="MainEffectCutout" xml:space="preserve"><value>Détourage</value></data>
+  <data name="MainEffectCutoutKey" xml:space="preserve"><value>D</value></data>
   <data name="MainEffectFlip" xml:space="preserve"><value>Miroir</value></data>
+  <data name="MainEffectFlipKey" xml:space="preserve"><value>M</value></data>
   <data name="MainEffectFrames" xml:space="preserve"><value>Lecture</value></data>
+  <data name="MainEffectFramesKey" xml:space="preserve"><value>L</value></data>
   <data name="MainEffectResetTip" xml:space="preserve"><value>Ramène cet effet à ses valeurs par défaut</value></data>
+  <data name="MainEffectShortcutTip" xml:space="preserve"><value>{0} ({1})</value></data>
   <data name="MainEffectRotate" xml:space="preserve"><value>Rotation</value></data>
+  <data name="MainEffectRotateKey" xml:space="preserve"><value>O</value></data>
   <data name="MainEffectUpscale" xml:space="preserve"><value>Agrandissement</value></data>
+  <data name="MainEffectUpscaleKey" xml:space="preserve"><value>G</value></data>
   <data name="MainEffectVolume" xml:space="preserve"><value>Volume</value></data>
+  <data name="MainEffectVolumeKey" xml:space="preserve"><value>V</value></data>
   <data name="MainEffectZoom" xml:space="preserve"><value>Zoom</value></data>
+  <data name="MainEffectZoomKey" xml:space="preserve"><value>Z</value></data>
   <data name="MainEffectsLabel" xml:space="preserve"><value>Effets →</value></data>
   <data name="MainExactPixels" xml:space="preserve"><value>Pixels exacts</value></data>
   <data name="MainExplorerGroupDetectedSources" xml:space="preserve"><value>Sources détectées</value></data>
@@ -531,17 +558,26 @@ Les moteurs et votre fichier d'étiquettes (vision-tags.txt) restent.</value></d
   <data name="MainGiphyRatingPg13" xml:space="preserve"><value>PG-13</value></data>
   <data name="MainGiphyRatingR" xml:space="preserve"><value>R — sans filtre</value></data>
   <data name="MainGlobalBorders" xml:space="preserve"><value>Bordures</value></data>
+  <data name="MainGlobalBordersKey" xml:space="preserve"><value>O</value></data>
   <data name="MainGlobalCascade" xml:space="preserve"><value>Cascade</value></data>
+  <data name="MainGlobalCascadeKey" xml:space="preserve"><value>C</value></data>
   <data name="MainGlobalEffectResetTip" xml:space="preserve"><value>Ramène ce réglage global à son état initial</value></data>
   <data name="MainGlobalFade" xml:space="preserve"><value>Fondu</value></data>
+  <data name="MainGlobalFadeKey" xml:space="preserve"><value>D</value></data>
   <data name="MainGlobalFormat" xml:space="preserve"><value>Format</value></data>
+  <data name="MainGlobalFormatKey" xml:space="preserve"><value>F</value></data>
   <data name="MainGlobalGridBackground" xml:space="preserve"><value>Fond de grille</value></data>
+  <data name="MainGlobalGridBackgroundKey" xml:space="preserve"><value>G</value></data>
   <data name="MainGlobalLabel" xml:space="preserve"><value>Global →</value></data>
   <data name="MainGlobalLayers" xml:space="preserve"><value>Calques</value></data>
+  <data name="MainGlobalLayersKey" xml:space="preserve"><value>L</value></data>
   <data name="MainGlobalResetTip" xml:space="preserve"><value>Ramène le format à Twitter et chaque effet global à son état initial ; les cellules ne sont pas touchées</value></data>
   <data name="MainGlobalSeams" xml:space="preserve"><value>Raccords</value></data>
+  <data name="MainGlobalSeamsKey" xml:space="preserve"><value>R</value></data>
   <data name="MainGlobalSoundtrack" xml:space="preserve"><value>Bande son</value></data>
   <data name="MainGlobalSurfaces" xml:space="preserve"><value>Surfaces</value></data>
+  <data name="MainGlobalSoundtrackKey" xml:space="preserve"><value>B</value></data>
+  <data name="MainGlobalSurfacesKey" xml:space="preserve"><value>S</value></data>
   <data name="MainGroupTipAi" xml:space="preserve"><value>Images et vidéos créées par une IA : OIG1 (10), grok_video_…, ChatGPT Image …, High_Performance_…</value></data>
   <data name="MainGroupTipCamera" xml:space="preserve"><value>Fichiers nommés par un appareil photo ou un téléphone : IMG_20220321_132643, PXL_…, DSC_0042</value></data>
   <data name="MainGroupTipDateStamps" xml:space="preserve"><value>Une date et une heure, en chiffres seulement : 20230809_212344</value></data>
@@ -571,15 +607,15 @@ Les moteurs et votre fichier d'étiquettes (vision-tags.txt) restent.</value></d
   <data name="MainLabelDepth" xml:space="preserve"><value>Profondeur : {0} %</value></data>
   <data name="MainLabelDuration" xml:space="preserve"><value>Durée : {0:0.0} s</value></data>
   <data name="MainLabelEdges" xml:space="preserve"><value>Bords : {0} %</value></data>
-  <data name="MainLabelGaps" xml:space="preserve"><value>Interstices : {0:0.0} %</value></data>
-  <data name="MainLabelGrow" xml:space="preserve"><value>Étendre : {0:+0.0;-0.0;0.0} %</value></data>
+  <data name="MainLabelGaps" xml:space="preserve"><value>Interstices : {0:0.00} %</value></data>
+  <data name="MainLabelGrow" xml:space="preserve"><value>Étendre : {0:+0.00;-0.00;0.00} %</value></data>
   <data name="MainLabelHue" xml:space="preserve"><value>Teinte : {0:+0;-0;0}°</value></data>
   <data name="MainLabelIntensity" xml:space="preserve"><value>Intensité : {0}%</value></data>
   <data name="MainLabelOpacity" xml:space="preserve"><value>Opacité : {0} %</value></data>
   <data name="MainLabelPause" xml:space="preserve"><value>Pause : {0:0.0} s</value></data>
   <data name="MainLabelPixels" xml:space="preserve"><value>Pixels : {0} %</value></data>
   <data name="MainLabelSignedPercent" xml:space="preserve"><value>{0} : {1:+0;-0;0} %</value></data>
-  <data name="MainLabelSoften" xml:space="preserve"><value>Adoucir : {0:0.0} %</value></data>
+  <data name="MainLabelSoften" xml:space="preserve"><value>Adoucir : {0:0.00} %</value></data>
   <data name="MainLabelSpeed" xml:space="preserve"><value>Vitesse : {0}</value></data>
   <data name="MainLabelThickness" xml:space="preserve"><value>Épaisseur : {0:0.0} %</value></data>
   <data name="MainLabelTolerance" xml:space="preserve"><value>Tolérance : {0} %</value></data>
@@ -631,6 +667,18 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainLineTrimFrom" xml:space="preserve"><value>Début de découpe</value></data>
   <data name="MainLineTrimTo" xml:space="preserve"><value>Fin de découpe</value></data>
   <data name="MainListAnd" xml:space="preserve"><value>{0} et {1}</value></data>
+  <data name="MainMemoryApp" xml:space="preserve"><value>Appli : {0}</value></data>
+  <data name="MainMemoryEngine" xml:space="preserve"><value>{0} ≈ {1}</value></data>
+  <data name="MainMemoryEngines" xml:space="preserve"><value>Moteurs chargés :</value></data>
+  <data name="MainMemoryNoEngine" xml:space="preserve"><value>Aucun moteur chargé</value></data>
+  <data name="MainMemoryReadout" xml:space="preserve"><value>{0} · moteurs ≈ {1}</value></data>
+  <data name="MainMemoryReadoutNoEngine" xml:space="preserve"><value>{0} · aucun moteur</value></data>
+  <data name="MainMemoryTipApp" xml:space="preserve"><value>Mémoire de l'application : {0}</value></data>
+  <data name="MainMemoryTipClick" xml:space="preserve"><value>Clic : le menu Mémoire, pour décharger les moteurs.</value></data>
+  <data name="MainMemoryTipNote" xml:space="preserve"><value>Le chiffre d'un moteur est la taille de ses modèles, sans la mémoire où il travaille ; ONNX Runtime lui-même n'est pas compté.</value></data>
+  <data name="MainMemoryUnload" xml:space="preserve"><value>Décharger les moteurs</value></data>
+  <data name="MainMemoryUnloadTip" xml:space="preserve"><value>Libère tous les moteurs chargés ; les passes d'indexation en cours repartent, et rechargent leur modèle s'il leur reste des fichiers à lire</value></data>
+  <data name="MainMemoryUnloaded" xml:space="preserve"><value>Moteurs déchargés — ≈ {0} libérés.</value></data>
   <data name="MainMenuCopyCell" xml:space="preserve"><value>Copier la cellule</value></data>
   <data name="MainMenuCopyLastAt" xml:space="preserve"><value>Copier le dernier {0} ({1:HH:mm})</value></data>
   <data name="MainMenuFindSimilar" xml:space="preserve"><value>Trouver des images similaires</value></data>
@@ -643,6 +691,7 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainNeedCutoutEngine" xml:space="preserve"><value>Les modes Sujet et Sélection du Détourage ont besoin du moteur de détourage pour trouver ce qu'il faut garder.</value></data>
   <data name="MainNeedFaceEngine" xml:space="preserve"><value>L'analyse des visages regroupe en personnes les visages des images du dossier de base grâce au moteur de visages. Réactivez-la une fois le moteur installé.</value></data>
   <data name="MainNeedOcrEngine" xml:space="preserve"><value>La recherche de contenu lit avec RapidOCR, un second moteur OCR, le texte stylisé, courbe ou inversé que l'OCR de Windows manque. Sans lui, l'OCR de Windows lit seul les images.</value></data>
+  <data name="MainNeedTranslationEngine" xml:space="preserve"><value>La recherche en français traduit les requêtes avec le moteur de traduction. Réactivez-la une fois le moteur installé.</value></data>
   <data name="MainNeedUpscaleEngine" xml:space="preserve"><value>Le modèle {0} de l'effet Agrandissement agrandit une image avec le moteur d'agrandissement. Cliquez de nouveau sur Agrandir une fois celui-ci installé.</value></data>
   <data name="MainNeedVisionEngine" xml:space="preserve"><value>L'analyse visuelle étiquette les images du dossier de base et les retrouve par ce qu'elles montrent grâce au moteur de vision. Réactivez-la une fois le moteur installé.</value></data>
   <data name="MainNotifyCopied" xml:space="preserve"><value>{0} copié</value></data>
@@ -731,11 +780,15 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainSettingsForgetFacesTip" xml:space="preserve"><value>Supprime chaque visage trouvé et chaque personne nommée, masquée ou fusionnée — files.faces et people.json — et désactive l'analyse des visages</value></data>
   <data name="MainSettingsForgetVisual" xml:space="preserve"><value>Oublier l'analyse visuelle…</value></data>
   <data name="MainSettingsForgetVisualTip" xml:space="preserve"><value>Supprime chaque plongement, étiquette et description — files.vision et les étiquettes et descriptions de files.content — et désactive l'analyse visuelle et les descriptions</value></data>
+  <data name="MainSettingsFrenchSearch" xml:space="preserve"><value>Recherche en français</value></data>
+  <data name="MainSettingsFrenchSearchTip" xml:space="preserve"><value>Indique si une recherche sous 💡 est aussi traduite du français vers l'anglais sur cet ordinateur, pour qu'un mot français trouve les descriptions et les textes lus en anglais — vin trouve a bottle of wine ; désactivée tant qu'on ne l'active pas, mémorisée d'une session à l'autre</value></data>
   <data name="MainSettingsGapBarsCenter" xml:space="preserve"><value>Centre de l'image</value></data>
   <data name="MainSettingsGapBarsEdges" xml:space="preserve"><value>Bords de l'image</value></data>
   <data name="MainSettingsGapBarsFrom" xml:space="preserve"><value>Barres d'écart depuis</value></data>
   <data name="MainSettingsGapBarsFromTip" xml:space="preserve"><value>Le point de l'image d'où part la barre de chaque guide vers le guide : le centre de l'image, ou son bord le plus proche du guide — le même pour tous les guides ; mémorisé d'une session à l'autre</value></data>
   <data name="MainSettingsGiphy" xml:space="preserve"><value>GIPHY</value></data>
+  <data name="MainSettingsMemory" xml:space="preserve"><value>Mémoire</value></data>
+  <data name="MainSettingsMemoryTip" xml:space="preserve"><value>La mémoire que prend l'application, les moteurs chargés avec la taille de leurs modèles, et l'action qui les décharge</value></data>
   <data name="MainSettingsXAccount" xml:space="preserve"><value>Compte X</value></data>
   <data name="MainSettingsXSignIn" xml:space="preserve"><value>Se connecter à X…</value></data>
   <data name="MainSettingsXSignInTip" xml:space="preserve"><value>Ouvre la page de connexion de X elle-même. L'app garde la session, jamais votre mot de passe, et ne s'en sert que pour les publications que X ne montre qu'aux comptes connectés</value></data>
@@ -760,6 +813,7 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainSurfaceMoveEarlierTip" xml:space="preserve"><value>Joue la surface active une place plus tôt dans la séquence</value></data>
   <data name="MainSurfaceMoveLater" xml:space="preserve"><value>Reculer</value></data>
   <data name="MainSurfaceMoveLaterTip" xml:space="preserve"><value>Joue la surface active une place plus tard dans la séquence</value></data>
+  <data name="MainStatusNotSavedFrenchSearch" xml:space="preserve"><value>Recherche en français non mémorisée : {0}</value></data>
   <data name="MainXSignInTitle" xml:space="preserve"><value>Se connecter à X</value></data>
   <data name="MainXSignOutTitle" xml:space="preserve"><value>Compte X</value></data>
   <data name="MainXSignOutConfirm" xml:space="preserve"><value>Se déconnecter de X ? La session que garde l'app est supprimée : les publications que X ne montre qu'aux comptes connectés ne se chargeront plus.</value></data>
@@ -1169,7 +1223,10 @@ Son index — les fichiers listés, les textes lus, les visages et l'analyse vis
   <data name="UiDescMotion" xml:space="preserve"><value>{0}, toutes les {1} s</value></data>
   <data name="UiDescMotionZoom" xml:space="preserve"><value>Zoom</value></data>
   <data name="UiDescMuted" xml:space="preserve"><value>muet</value></data>
+  <data name="UiEffectsStripOff" xml:space="preserve"><value>{0} (désactivé)</value></data>
+  <data name="UiEffectsStripMore" xml:space="preserve"><value>+{0}</value></data>
   <data name="UiDescNone" xml:space="preserve"><value>aucun</value></data>
+  <data name="UiDescOff" xml:space="preserve"><value>désactivé</value></data>
   <data name="UiDescOffNoFill" xml:space="preserve"><value>désactivé, sans remplissage</value></data>
   <data name="UiDescRatio" xml:space="preserve"><value>ratio {0}</value></data>
   <data name="UiDescReachAuto" xml:space="preserve"><value>auto</value></data>
@@ -1322,4 +1379,5 @@ Son index — les fichiers listés, les textes lus, les visages et l'analyse vis
   <data name="UiUpscaleTooLarge" xml:space="preserve"><value>Trop grande pour ×{0} : l'image dépasserait {1} px sur son plus grand côté</value></data>
   <data name="UiZoomContainTip" xml:space="preserve"><value>Garde toute l'image dans sa cellule, quelle que soit sa taille : des bandes d'un côté</value></data>
   <data name="UiZoomFillTip" xml:space="preserve"><value>Garde la cellule couverte par l'image, quelle que soit sa taille : le surplus est rogné</value></data>
+  <data name="ValueFieldTip" xml:space="preserve"><value>Cliquer pour taper une valeur ({0} à {1})</value></data>
 </root>

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows.Forms.VisualStyles;
+using ImageGridFusion.Resources;
 
 namespace ImageGridFusion.UI;
 
@@ -9,7 +10,8 @@ namespace ImageGridFusion.UI;
 /// <see cref="Standing"/>, stand up from the options row below them — the global effects. The
 /// selected tab, whose options the row shows, is drawn joined to it. A checkbox that cannot be used is
 /// disabled, its tooltip saying why; its tab can still be selected. A setting's tab — always in force,
-/// like the output format — has no checkbox at all.
+/// like the output format — has no checkbox at all. A tab's access key, when given, is underlined in its label while
+/// Windows shows the keyboard cues (Alt held), and named in its tooltip (workfiles/20261120-effect-tab-shortcuts.md).
 /// </summary>
 internal sealed class EffectTabs<TEffect> : Control
     where TEffect : struct, Enum
@@ -23,6 +25,7 @@ internal sealed class EffectTabs<TEffect> : Control
     private readonly TEffect[] _effects = Enum.GetValues<TEffect>();
     private readonly Func<TEffect, string> _title;
     private readonly Func<TEffect, bool> _hasCheck;
+    private readonly Func<TEffect, (char Key, string Shortcut)>? _access;
     private readonly Dictionary<TEffect, Image> _icons = [];
     private readonly Dictionary<TEffect, bool> _checked = [];
     private readonly Dictionary<TEffect, string?> _unavailable = [];
@@ -34,10 +37,12 @@ internal sealed class EffectTabs<TEffect> : Control
     /// <param name="title">The text of each effect's tab.</param>
     /// <param name="standing">The tabs stand on the options row below them, instead of hanging from the one above.</param>
     /// <param name="hasCheck">Whether a tab holds an activation checkbox; every one when not given.</param>
-    public EffectTabs(Func<TEffect, string> title, bool standing = false, Func<TEffect, bool>? hasCheck = null)
+    /// <param name="access">A tab's access key — a letter of its label — and its shortcut as the tooltip names it; none when not given.</param>
+    public EffectTabs(Func<TEffect, string> title, bool standing = false, Func<TEffect, bool>? hasCheck = null, Func<TEffect, (char Key, string Shortcut)>? access = null)
     {
         _title = title;
         _hasCheck = hasCheck ?? (_ => true);
+        this._access = access;
         Standing = standing;
         SetStyle(
             ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
@@ -174,13 +179,32 @@ internal sealed class EffectTabs<TEffect> : Control
             }
         }
 
+        // The access key underlined while Windows shows the keyboard cues — Alt pressed, or its "Underline access keys" setting on.
+        var title = _title(tab.Effect);
+        var prefix = TextFormatFlags.NoPrefix;
+        if (this._access is not null && this.ShowKeyboardCues
+            && TabAccessKeys.UnderlineIndex(title, this._access(tab.Effect).Key) is var underlined and >= 0)
+        {
+            title = TabAccessKeys.WithPrefix(title, underlined);
+            prefix = TextFormatFlags.Default;
+        }
+
         TextRenderer.DrawText(
             g,
-            _title(tab.Effect),
+            title,
             Font,
             tab.Text,
             Enabled ? SystemColors.ControlText : SystemColors.GrayText,
-            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | prefix);
+    }
+
+    protected override void OnChangeUICues(UICuesEventArgs e)
+    {
+        base.OnChangeUICues(e);
+        if (e.ChangeKeyboard)
+        {
+            this.Invalidate();
+        }
     }
 
     protected override void OnMouseClick(MouseEventArgs e)
@@ -205,7 +229,18 @@ internal sealed class EffectTabs<TEffect> : Control
     {
         base.OnMouseMove(e);
         var hit = HitTest(e.Location);
-        Hover(hit?.Tab.Effect, hit is { OnCheck: true } ? _unavailable.GetValueOrDefault(hit.Value.Tab.Effect) : null);
+        Hover(hit?.Tab.Effect, hit is { } over ? this.TipOf(over.Tab.Effect, over.OnCheck) : null);
+    }
+
+    /// <summary>
+    /// The tooltip over a tab: over a checkbox that cannot be used, why; then the tab's shortcut, <c>Crop (Alt+C)</c>,
+    /// on a line of its own.
+    /// </summary>
+    private string? TipOf(TEffect effect, bool onCheck)
+    {
+        var reason = onCheck ? _unavailable.GetValueOrDefault(effect) : null;
+        var shortcut = this._access is null ? null : Texts.Format(Strings.MainEffectShortcutTip, _title(effect), this._access(effect).Shortcut);
+        return reason is null ? shortcut : shortcut is null ? reason : reason + Environment.NewLine + shortcut;
     }
 
     protected override void OnMouseLeave(EventArgs e)

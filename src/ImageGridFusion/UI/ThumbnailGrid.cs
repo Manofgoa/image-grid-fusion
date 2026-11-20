@@ -105,6 +105,7 @@ internal sealed class ThumbnailGrid : ScrollableControl
 
     // The light bulb of a tile found by its content: amber, the glyph drawn in one color.
     private static readonly Color BulbColor = Color.FromArgb(214, 150, 0);
+    private static readonly Color CloudColor = Color.FromArgb(0, 99, 177);
 
     // The curved arrow's handles, as a share of the way they cover: leaving the bulb, arriving on the word.
     private const float CurveHandle = 0.6f;
@@ -1320,6 +1321,33 @@ internal sealed class ThumbnailGrid : ScrollableControl
         {
             this.PaintFetched(g, tile, fetched);
         }
+
+        // A cloud placeholder, not downloaded: a ☁ in a medallion at the bottom right, the heart's size
+        // (workfiles/20261105-cloud-placeholders.md § Tiles and Tooltip).
+        if (row.IsFile && row.Online is null && this._thumbnails.IsCloud(row.ThumbnailKey))
+        {
+            this.PaintCloudBadge(g, tile);
+        }
+    }
+
+    /// <summary>The cloud placeholder's badge: ☁ in a white medallion at the bottom right of its picture.</summary>
+    private void PaintCloudBadge(Graphics g, Rectangle tile)
+    {
+        int size = this.Details ? this._detailsMedallion : this.LogicalToDeviceUnits(Medallion);
+        int inset = this.LogicalToDeviceUnits(MedallionInset);
+        var badge = new Rectangle(tile.Right - inset - size, tile.Bottom - inset - size, size, size);
+        var smoothing = g.SmoothingMode;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.FillEllipse(Brushes.White, badge);
+        g.DrawEllipse(SystemPens.ControlDark, badge);
+        g.SmoothingMode = smoothing;
+        TextRenderer.DrawText(
+            g,
+            CloudFiles.Glyph,
+            this.BulbFont,
+            badge,
+            CloudColor,
+            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
     }
 
     /// <summary>
@@ -2205,6 +2233,12 @@ internal sealed class ThumbnailGrid : ScrollableControl
         /// True when the path is known — <paramref name="image"/> then being its thumbnail, or null
         /// when it has none; false when it is being asked for.
         /// </summary>
+        /// <summary>
+        /// Whether the path's thumbnail was loaded for a cloud placeholder (<see cref="CloudFiles"/>), as the file
+        /// stood then: its tile's ☁ badge. False while it is not loaded.
+        /// </summary>
+        public bool IsCloud(string path) => _entries.TryGetValue(path, out var node) && node.Value.Cloud;
+
         public bool TryGet(string path, out Bitmap? image)
         {
             if (_entries.TryGetValue(path, out var node))
@@ -2293,17 +2327,27 @@ internal sealed class ThumbnailGrid : ScrollableControl
                 }
 
                 Bitmap? image = null;
+                bool cloud = false;
                 try
                 {
                     // A face cut out of its file, read from the full image; a folder at its own size, the
-                    // only one Windows always gives with its transparency.
+                    // only one Windows always gives with its transparency. A cloud placeholder — or a folder
+                    // holding one — from Windows' cache only, never downloaded for its thumbnail
+                    // (workfiles/20261105-cloud-placeholders.md § Tiles and Tooltip).
                     if (FaceCrops.TryParse(path, out string file, out var face))
                     {
-                        image = FaceCrops.Load(file, face, box);
+                        cloud = CloudFiles.IsPlaceholder(file);
+                        image = FaceCrops.Load(file, face, box, cloud);
+                    }
+                    else if (Directory.Exists(path))
+                    {
+                        using var thumbnail = ShellThumbnail.TryLoadFolder(path, CloudFiles.HoldsPlaceholder(path));
+                        image = thumbnail is null ? null : Fit(thumbnail, box);
                     }
                     else
                     {
-                        using var thumbnail = Directory.Exists(path) ? ShellThumbnail.TryLoadFolder(path) : ShellThumbnail.TryLoad(path, side);
+                        cloud = CloudFiles.IsPlaceholder(path);
+                        using var thumbnail = ShellThumbnail.TryLoad(path, side, cloud);
                         image = thumbnail is null ? null : Fit(thumbnail, box);
                     }
                 }
@@ -2325,7 +2369,7 @@ internal sealed class ThumbnailGrid : ScrollableControl
 
                 try
                 {
-                    _owner.BeginInvoke(() => Store(path, image));
+                    _owner.BeginInvoke(() => Store(path, image, cloud));
                 }
                 catch (InvalidOperationException)
                 {
@@ -2334,7 +2378,7 @@ internal sealed class ThumbnailGrid : ScrollableControl
             }
         }
 
-        private void Store(string path, Bitmap? image)
+        private void Store(string path, Bitmap? image, bool cloud)
         {
             if (_disposed)
             {
@@ -2348,7 +2392,7 @@ internal sealed class ThumbnailGrid : ScrollableControl
                 existing.Value.Image?.Dispose();
             }
 
-            _entries[path] = _order.AddLast(new Entry(path, image));
+            _entries[path] = _order.AddLast(new Entry(path, image, cloud));
             while (_order.Count > _capacity)
             {
                 var oldest = _order.First!.Value;
@@ -2379,6 +2423,6 @@ internal sealed class ThumbnailGrid : ScrollableControl
             return fitted;
         }
 
-        private sealed record Entry(string Path, Bitmap? Image);
+        private sealed record Entry(string Path, Bitmap? Image, bool Cloud = false);
     }
 }

@@ -503,7 +503,11 @@ internal sealed partial class FileExplorerPanel : Panel
                 _ = this.FindSimilarAsync(row.FullPath);
             }
         };
-        this._textEncoderIdle.Tick += (_, _) => this.ReleaseTextEncoder();
+        this._textEncoderIdle.Tick += (_, _) =>
+        {
+            this.ReleaseTextEncoder();
+            this._translator.Release();
+        };
         this._grid.IndexedContent = this.IndexedContentOf;
         this._toolTip.SetToolTip(this._similarClear, Strings.ExplorerTipBackToSearch);
         _search.KeyDown += OnSearchKeyDown;
@@ -965,6 +969,50 @@ internal sealed partial class FileExplorerPanel : Panel
     {
         this.StopExtraction();
         this.ReleaseTextEncoder(force: true);
+        this._translator.Release(force: true);
+    }
+
+    /// <summary>
+    /// Unload engines (workfiles/20261120-engines-memory-unload.md § Unload Engines): <see cref="SuspendEngines"/>, the
+    /// secondary source's run going on noted — its source and its scope — so <see cref="ReloadEnginesAsync"/> starts it again.
+    /// </summary>
+    public void UnloadEngines()
+    {
+        this._unloadedRun = this._sourceRun is { } source && this._sourceRunTask is { } run ? (source, this._sourceRunScope, run) : null;
+        this.SuspendEngines();
+    }
+
+    /// <summary>
+    /// After <see cref="UnloadEngines"/>: the base folder's passes started again (<see cref="EnginesChanged"/>), and the
+    /// secondary source's run it stopped started again on the same source and scope — once the stopped one has ended, so
+    /// two workers never read one index.
+    /// </summary>
+    public async Task ReloadEnginesAsync()
+    {
+        var stopped = this._unloadedRun;
+        this._unloadedRun = null;
+        if (stopped is { } waiting)
+        {
+            try
+            {
+                await waiting.Run;
+            }
+            catch (Exception ex) when (ex is OperationCanceledException or IOException or UnauthorizedAccessException)
+            {
+                // Stopped as asked; what it could not save stays to do.
+            }
+        }
+
+        if (this.IsDisposed)
+        {
+            return;
+        }
+
+        this.EnginesChanged();
+        if (stopped is { } again && this._sources.Contains(again.Source))
+        {
+            this.StartSourceRun(again.Source, again.Scope);
+        }
     }
 
     /// <summary>
@@ -1546,6 +1594,7 @@ internal sealed partial class FileExplorerPanel : Panel
             this.StopSources();
             this._textEncoderIdle.Dispose();
             this.ReleaseTextEncoder(force: true);
+            this._translator.Dispose();
             _transient.Dispose();
             _toolTip.Dispose();
             _menu.Dispose();
@@ -2169,7 +2218,11 @@ internal sealed partial class FileExplorerPanel : Panel
         int unsaved = 0;
         long saved = Environment.TickCount64;
         long refreshed = saved;
-        var imageRead = ReadImages(index, scope);
+        // Each pass's files under the scope: a cloud placeholder only once that pass has read it (workfiles/20261105-cloud-placeholders.md).
+        var scoped = index.Entries.Where(e => InScope(e, scope)).ToArray();
+        var facesRead = PassFiles.Of(scoped, imagesOnly: true, faces.IsCurrent);
+        var visionRead = PassFiles.Of(scoped, imagesOnly: true, vision.IsCurrent);
+        var captionRead = PassFiles.Of(scoped, imagesOnly: true, e => contents.IsCurrent(e, ContentPass.Caption));
         bool facesRun = passes.Faces && FaceEngineFiles.IsAvailable;
         bool visionRun = passes.Vision && VisionEngineFiles.IsAvailable;
         bool captionsRun = passes.Captions && CaptionEngineFiles.IsAvailable;
@@ -2181,28 +2234,28 @@ internal sealed partial class FileExplorerPanel : Panel
                 {
                     case ContentPass.Faces when passes.Faces:
                     {
-                        int done = imageRead.Count(faces.IsCurrent);
-                        progress.Report(new ExtractionProgress(pass, 0, 0, done, imageRead.Length, null, ContentKind.None, false, Finished: !facesRun || done == imageRead.Length));
+                        int done = facesRead.Count(faces.IsCurrent);
+                        progress.Report(new ExtractionProgress(pass, 0, 0, done, facesRead.Length, null, ContentKind.None, false, Finished: !facesRun || done == facesRead.Length));
                         break;
                     }
 
                     case ContentPass.Vision when passes.Vision:
                     {
-                        int done = imageRead.Count(vision.IsCurrent);
-                        progress.Report(new ExtractionProgress(pass, 0, 0, done, imageRead.Length, null, ContentKind.None, false, Finished: !visionRun || done == imageRead.Length));
+                        int done = visionRead.Count(vision.IsCurrent);
+                        progress.Report(new ExtractionProgress(pass, 0, 0, done, visionRead.Length, null, ContentKind.None, false, Finished: !visionRun || done == visionRead.Length));
                         break;
                     }
 
                     case ContentPass.Caption when passes.Captions:
                     {
-                        int done = imageRead.Count(e => contents.IsCurrent(e, pass));
-                        progress.Report(new ExtractionProgress(pass, 0, 0, done, imageRead.Length, null, ContentKind.None, false, Finished: !captionsRun || done == imageRead.Length));
+                        int done = captionRead.Count(e => contents.IsCurrent(e, pass));
+                        progress.Report(new ExtractionProgress(pass, 0, 0, done, captionRead.Length, null, ContentKind.None, false, Finished: !captionsRun || done == captionRead.Length));
                         break;
                     }
 
                     case ContentPass.Windows or ContentPass.Rapid or ContentPass.Inverted or ContentPass.Ring when passes.Ocr:
                     {
-                        var read = Read(index, pass, scope);
+                        var read = Read(index, contents, pass, scope);
                         int done = read.Count(e => contents.IsCurrent(e, pass));
                         bool runs = done < read.Length && (pass != ContentPass.Rapid || OcrEngineFiles.IsAvailable);
                         progress.Report(new ExtractionProgress(pass, 0, 0, done, read.Length, null, ContentKind.None, false, Finished: !runs));
@@ -2217,7 +2270,7 @@ internal sealed partial class FileExplorerPanel : Panel
                 switch (pass)
                 {
                     case ContentPass.Faces when facesRun:
-                        facesChanged |= this.ExtractFaces(index, faces, files, imageRead, progress, cancellation);
+                        facesChanged |= this.ExtractFaces(index, faces, files, facesRead, progress, cancellation);
                         break;
                     case ContentPass.Vision when visionRun:
                         RunVision();
@@ -2255,21 +2308,21 @@ internal sealed partial class FileExplorerPanel : Panel
         // waiting for a working one.
         void RunVision()
         {
-            var queue = imageRead.Where(e => !vision.IsCurrent(e)).ToArray();
-            int before = imageRead.Length - queue.Length;
+            var queue = visionRead.Where(e => !vision.IsCurrent(e)).ToArray();
+            int before = visionRead.Length - queue.Length;
             VisionTags tags;
             try
             {
                 tags = VisionTags.Load();
                 if (!tags.Embedded)
                 {
-                    progress.Report(new ExtractionProgress(ContentPass.Vision, 0, queue.Length, before, imageRead.Length, null, ContentKind.None, false, false));
+                    progress.Report(new ExtractionProgress(ContentPass.Vision, 0, queue.Length, before, visionRead.Length, null, ContentKind.None, false, false));
                     tags.Embed(this.EmbedText, cancellation);
                 }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                progress.Report(new ExtractionProgress(ContentPass.Vision, 0, queue.Length, before, imageRead.Length, null, ContentKind.None, false, Finished: true, Texts.Format(Strings.ExplorerVisionEngineFailed, ex.Message)));
+                progress.Report(new ExtractionProgress(ContentPass.Vision, 0, queue.Length, before, visionRead.Length, null, ContentKind.None, false, Finished: true, Texts.Format(Strings.ExplorerVisionEngineFailed, ex.Message)));
                 return;
             }
 
@@ -2284,13 +2337,13 @@ internal sealed partial class FileExplorerPanel : Panel
                 vision.TagsKey = tags.Key;
                 changed = true;
                 visionChanged = true;
-                progress.Report(new ExtractionProgress(ContentPass.Vision, 0, queue.Length, before, imageRead.Length, null, ContentKind.None, true, false));
+                progress.Report(new ExtractionProgress(ContentPass.Vision, 0, queue.Length, before, visionRead.Length, null, ContentKind.None, true, false));
             }
             else
             {
                 // Tags lost while the embeddings stayed — the content texts rebuilt, an older files.content:
                 // computed again from the embeddings, no image read.
-                foreach (var entry in imageRead.Where(e => vision.IsCurrent(e) && !contents.IsCurrent(e, ContentPass.Vision)))
+                foreach (var entry in visionRead.Where(e => vision.IsCurrent(e) && !contents.IsCurrent(e, ContentPass.Vision)))
                 {
                     contents.Set(entry.RelativePath, entry.Stamp!.Value, ContentPass.Vision, [new ContentResult(vision.EmbeddingOf(entry.RelativePath) is { } embedding ? tags.TagsOf(embedding) : "", null)]);
                     changed = true;
@@ -2299,7 +2352,7 @@ internal sealed partial class FileExplorerPanel : Panel
 
             if (queue.Length == 0)
             {
-                progress.Report(new ExtractionProgress(ContentPass.Vision, 0, 0, before, imageRead.Length, null, ContentKind.None, false, Finished: true));
+                progress.Report(new ExtractionProgress(ContentPass.Vision, 0, 0, before, visionRead.Length, null, ContentKind.None, false, Finished: true));
                 return;
             }
 
@@ -2310,7 +2363,7 @@ internal sealed partial class FileExplorerPanel : Panel
             }
             catch (Exception ex)
             {
-                progress.Report(new ExtractionProgress(ContentPass.Vision, 0, queue.Length, before, imageRead.Length, null, ContentKind.None, false, Finished: true, Texts.Format(Strings.ExplorerVisionEngineFailed, ex.Message)));
+                progress.Report(new ExtractionProgress(ContentPass.Vision, 0, queue.Length, before, visionRead.Length, null, ContentKind.None, false, Finished: true, Texts.Format(Strings.ExplorerVisionEngineFailed, ex.Message)));
                 return;
             }
 
@@ -2321,13 +2374,13 @@ internal sealed partial class FileExplorerPanel : Panel
                     cancellation.ThrowIfCancellationRequested();
                     if (this.ExtractionPaused())
                     {
-                        progress.Report(new ExtractionProgress(ContentPass.Vision, done, queue.Length, before + done, imageRead.Length, null, ContentKind.None, false, false));
+                        progress.Report(new ExtractionProgress(ContentPass.Vision, done, queue.Length, before + done, visionRead.Length, null, ContentKind.None, false, false));
                         this.WaitWhilePaused(cancellation);
                     }
 
                     var entry = queue[done];
                     string path = index.FullPath(entry);
-                    progress.Report(new ExtractionProgress(ContentPass.Vision, done, queue.Length, before + done, imageRead.Length, path, ContentKind.Image, false, false));
+                    progress.Report(new ExtractionProgress(ContentPass.Vision, done, queue.Length, before + done, visionRead.Length, path, ContentKind.Image, false, false));
                     float[] embedding;
                     try
                     {
@@ -2357,23 +2410,23 @@ internal sealed partial class FileExplorerPanel : Panel
                     if (now - refreshed >= ContentRefreshInterval)
                     {
                         refreshed = now;
-                        progress.Report(new ExtractionProgress(ContentPass.Vision, done, queue.Length, before + done, imageRead.Length, null, ContentKind.None, true, false));
+                        progress.Report(new ExtractionProgress(ContentPass.Vision, done, queue.Length, before + done, visionRead.Length, null, ContentKind.None, true, false));
                     }
                 }
             }
 
-            progress.Report(new ExtractionProgress(ContentPass.Vision, queue.Length, queue.Length, imageRead.Length, imageRead.Length, null, ContentKind.None, false, Finished: true));
+            progress.Report(new ExtractionProgress(ContentPass.Vision, queue.Length, queue.Length, visionRead.Length, visionRead.Length, null, ContentKind.None, false, Finished: true));
         }
 
         // The Caption pass, the last one: every image not described yet described by Florence-2, a few
         // seconds each. A failure of the engine to load is said, the pass waiting for a working one.
         void RunCaptions()
         {
-            var queue = imageRead.Where(e => !contents.IsCurrent(e, ContentPass.Caption)).ToArray();
-            int before = imageRead.Length - queue.Length;
+            var queue = captionRead.Where(e => !contents.IsCurrent(e, ContentPass.Caption)).ToArray();
+            int before = captionRead.Length - queue.Length;
             if (queue.Length == 0)
             {
-                progress.Report(new ExtractionProgress(ContentPass.Caption, 0, 0, before, imageRead.Length, null, ContentKind.None, false, Finished: true));
+                progress.Report(new ExtractionProgress(ContentPass.Caption, 0, 0, before, captionRead.Length, null, ContentKind.None, false, Finished: true));
                 return;
             }
 
@@ -2384,7 +2437,7 @@ internal sealed partial class FileExplorerPanel : Panel
             }
             catch (Exception ex)
             {
-                progress.Report(new ExtractionProgress(ContentPass.Caption, 0, queue.Length, before, imageRead.Length, null, ContentKind.None, false, Finished: true, Texts.Format(Strings.ExplorerCaptionEngineFailed, ex.Message)));
+                progress.Report(new ExtractionProgress(ContentPass.Caption, 0, queue.Length, before, captionRead.Length, null, ContentKind.None, false, Finished: true, Texts.Format(Strings.ExplorerCaptionEngineFailed, ex.Message)));
                 return;
             }
 
@@ -2395,13 +2448,13 @@ internal sealed partial class FileExplorerPanel : Panel
                     cancellation.ThrowIfCancellationRequested();
                     if (this.ExtractionPaused())
                     {
-                        progress.Report(new ExtractionProgress(ContentPass.Caption, done, queue.Length, before + done, imageRead.Length, null, ContentKind.None, false, false));
+                        progress.Report(new ExtractionProgress(ContentPass.Caption, done, queue.Length, before + done, captionRead.Length, null, ContentKind.None, false, false));
                         this.WaitWhilePaused(cancellation);
                     }
 
                     var entry = queue[done];
                     string path = index.FullPath(entry);
-                    progress.Report(new ExtractionProgress(ContentPass.Caption, done, queue.Length, before + done, imageRead.Length, path, ContentKind.Image, false, false));
+                    progress.Report(new ExtractionProgress(ContentPass.Caption, done, queue.Length, before + done, captionRead.Length, path, ContentKind.Image, false, false));
                     string caption;
                     try
                     {
@@ -2428,17 +2481,17 @@ internal sealed partial class FileExplorerPanel : Panel
                     if (now - refreshed >= ContentRefreshInterval)
                     {
                         refreshed = now;
-                        progress.Report(new ExtractionProgress(ContentPass.Caption, done, queue.Length, before + done, imageRead.Length, null, ContentKind.None, true, false));
+                        progress.Report(new ExtractionProgress(ContentPass.Caption, done, queue.Length, before + done, captionRead.Length, null, ContentKind.None, true, false));
                     }
                 }
             }
 
-            progress.Report(new ExtractionProgress(ContentPass.Caption, queue.Length, queue.Length, imageRead.Length, imageRead.Length, null, ContentKind.None, false, Finished: true));
+            progress.Report(new ExtractionProgress(ContentPass.Caption, queue.Length, queue.Length, captionRead.Length, captionRead.Length, null, ContentKind.None, false, Finished: true));
         }
 
         void RunPass(ContentPass pass)
         {
-            var read = Read(index, pass, scope);
+            var read = Read(index, contents, pass, scope);
             var queue = read.Where(e => (pass == ContentPass.Windows || contents.IsCurrent(e, ContentPass.Windows)) && !contents.IsCurrent(e, pass)).ToArray();
             int before = read.Length - queue.Length;
             if (queue.Length == 0)
@@ -2582,14 +2635,12 @@ internal sealed partial class FileExplorerPanel : Panel
         }
     }
 
-    /// <summary>The scanned files under <paramref name="scope"/> the face and Vision passes read: the images and PDFs.</summary>
-    private static IndexEntry[] ReadImages(FileIndex index, string scope) =>
-        index.Entries.Where(e => e.Stamp is not null && InScope(e, scope) && ContentExtractor.KindOf(e.RelativePath) is ContentKind.Image or ContentKind.Pdf).ToArray();
-
-    /// <summary>The scanned files under <paramref name="scope"/> a pass reads: every one for the Windows pass, the images and PDFs for the later ones.</summary>
-    private static IndexEntry[] Read(FileIndex index, ContentPass pass, string scope) =>
-        index.Entries.Where(e => e.Stamp is not null && InScope(e, scope)
-            && (pass == ContentPass.Windows || ContentExtractor.KindOf(e.RelativePath) is ContentKind.Image or ContentKind.Pdf)).ToArray();
+    /// <summary>
+    /// The scanned files under <paramref name="scope"/> an OCR pass reads: every one for the Windows pass, the images and
+    /// PDFs for the later ones, a cloud placeholder only once the pass has read it (<see cref="PassFiles"/>).
+    /// </summary>
+    private static IndexEntry[] Read(FileIndex index, ContentIndex contents, ContentPass pass, string scope) =>
+        PassFiles.Of(index.Entries.Where(e => InScope(e, scope)), imagesOnly: pass != ContentPass.Windows, e => contents.IsCurrent(e, pass));
 
     /// <summary>A file the passes read: any for <c>""</c>, else one under that folder or its subfolders.</summary>
     private static bool InScope(IndexEntry entry, string scope) => scope.Length == 0 || FolderTree.IsUnder(entry.RelativePath, scope);
@@ -2720,11 +2771,18 @@ internal sealed partial class FileExplorerPanel : Panel
         }
     }
 
+    /// <summary>
+    /// The index's summary: its files, how many of them are cloud placeholders when any — left out of the passes'
+    /// bars until downloaded (workfiles/20261105-cloud-placeholders.md § Passes) — and when it was scanned.
+    /// </summary>
     private static string Summary(FileIndex index)
     {
         var culture = System.Globalization.CultureInfo.CurrentUICulture;
         string when = index.ScannedAt.Date == DateTime.Today ? index.ScannedAt.ToString("t", culture) : index.ScannedAt.ToString("g", culture);
-        return Texts.Format(Strings.ExplorerSummaryIndexed, Files(index.Count), when);
+        int cloud = PassFiles.CloudCount(index.Entries);
+        return cloud > 0
+            ? Texts.Format(Strings.ExplorerSummaryIndexedCloud, Files(index.Count), cloud, when)
+            : Texts.Format(Strings.ExplorerSummaryIndexed, Files(index.Count), when);
     }
 
     private static string Files(int count) => ThumbnailGrid.FileCount(count);
@@ -2809,7 +2867,7 @@ internal sealed partial class FileExplorerPanel : Panel
         int version = ++_listVersion;
         bool everything = FileSearch.IsEverything(_search.Text);
         string[] words = FileSearch.Words(_search.Text);
-        this._grid.HighlightWords = words;
+        this._grid.HighlightWords = [.. words, .. this.TranslatedForms(words)];
         this._diskSizes.Clear();
 
         // 🔄 acts on the open secondary source or on the base folder, as the view stands.
@@ -2887,12 +2945,12 @@ internal sealed partial class FileExplorerPanel : Panel
 
             _caption.Text = everything
                 ? Texts.Format(Strings.ExplorerAllFiles, found.Count)
-                : rows.Count switch
+                : this.WithTranslationShown(rows.Count switch
                 {
                     0 => Strings.ExplorerNoResult,
                     1 => Strings.ExplorerResultOne,
                     _ => Texts.Format(Strings.ExplorerResults, rows.Count),
-                };
+                }, words);
         }
 
         ShowRows(rows, keepPlace, null);
@@ -3054,12 +3112,12 @@ internal sealed partial class FileExplorerPanel : Panel
         int total = rows.Count;
         string trailing = everything
             ? Texts.Format(Strings.ExplorerAllCounts, Folders(foundFolders.Count), Files(foundFiles.Count))
-            : total switch
+            : this.WithTranslationShown(total switch
             {
                 0 => Strings.ExplorerNoResult,
                 1 => Strings.ExplorerResultOne,
                 _ => Texts.Format(Strings.ExplorerResults, total),
-            };
+            }, words);
         return (rows, trailing);
     }
 
@@ -3222,19 +3280,24 @@ internal sealed partial class FileExplorerPanel : Panel
 
         var contents = this._byContent.Checked ? texts : null;
         var found = FileSearch.Search(entries, words, contents is null ? null : (e, word) => contents.HitOf(e.RelativePath, word), this._byName.Checked, this._fileOrder);
+        if (contents is not null && this.TranslatedWords(words) is { } english)
+        {
+            found = FileSearch.WithTranslation(found, words.Length, entries, english, (e, word) => contents.HitOf(e.RelativePath, word, translated: true), this._fileOrder);
+        }
+
         return this._byContent.Checked ? this.WithSimilar(found, entries, words, embeddings) : found;
     }
 
     /// <summary>The words around the one the search found in a tile's content text, 4 on each side.</summary>
     private string? ExcerptOf(ExplorerRow row) =>
         row.ContentWord is { } word && this.Locate(row.FullPath) is { } at && this.ContentsAt(at.Source) is { } contents
-            ? contents.ExcerptOf(at.Relative, word, 4)
+            ? contents.ExcerptOf(at.Relative, word, 4, this.IsTranslatedWord(word))
             : null;
 
     /// <summary>Where the OCR recognised the word the search found in a tile's content, for the bulb's arrow.</summary>
     private RectangleF? SpotOf(ExplorerRow row) =>
         row.ContentWord is { } word && this.Locate(row.FullPath) is { } at && this.ContentsAt(at.Source) is { } contents
-            ? contents.SpotOf(at.Relative, word)
+            ? contents.SpotOf(at.Relative, word, this.IsTranslatedWord(word))
             : null;
 
     /// <summary>
@@ -3252,7 +3315,7 @@ internal sealed partial class FileExplorerPanel : Panel
         }
 
         return row.ContentWord is { } word && this.Locate(row.FullPath) is { } located && this.ContentsAt(located.Source) is { } contents
-            ? contents.WordsAround(located.Relative, word)
+            ? contents.WordsAround(located.Relative, word, this.IsTranslatedWord(word))
             : null;
     }
 

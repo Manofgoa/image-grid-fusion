@@ -1,3 +1,4 @@
+using ImageGridFusion.Imaging;
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 
@@ -45,6 +46,9 @@ internal sealed class FaceAnalyzer : IDisposable
     private readonly InferenceSession _detector;
     private readonly InferenceSession _recognizer;
 
+    // The models open, registered with the memory readout (LoadedEngines).
+    private readonly IDisposable _loaded;
+
     /// <summary>
     /// Loads the models — ONNX Runtime's native DLL resolved from the OCR engine's folder first, before
     /// anything touches it. Throws when they do not load.
@@ -69,12 +73,15 @@ internal sealed class FaceAnalyzer : IDisposable
             this._detector.Dispose();
             throw;
         }
+
+        this._loaded = LoadedEngines.Open(EngineKind.Faces, detection, recognition);
     }
 
     public void Dispose()
     {
         this._detector.Dispose();
         this._recognizer.Dispose();
+        this._loaded.Dispose();
     }
 
     /// <summary>The faces in <paramref name="pixels"/> — BGRA premultiplied, row after row — the best first.</summary>

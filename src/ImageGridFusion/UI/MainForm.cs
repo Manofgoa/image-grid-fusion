@@ -61,6 +61,8 @@ internal sealed partial class MainForm : Form
     // How far an image found by its similarity must stand out (workfiles/20261029-similar-images-accuracy.md): a submenu of exclusive levels.
     private readonly ToolStripMenuItem _similarImages = new(Strings.MainSettingsSimilarImages);
     private readonly ToolStripMenuItem _captions = new(Strings.MainSettingsCaptions);
+    // The searches translated from French (workfiles/20261117-french-explorer-search.md).
+    private readonly ToolStripMenuItem _frenchSearch = new(Strings.MainSettingsFrenchSearch);
     private readonly ToolStripMenuItem _forgetVisual = new(Strings.MainSettingsForgetVisual);
     // A cell's context menu, shown while the visual analysis can run: the images like its own.
     private readonly ContextMenuStrip _cellMenu = new();
@@ -237,7 +239,11 @@ internal sealed partial class MainForm : Form
     };
     // The row's title, in bold and pointing at the tabs, so it does not read as one of them.
     private readonly Label _effectsLabel = new() { Text = Strings.MainEffectsLabel, AutoSize = true, Anchor = AnchorStyles.Left };
-    private readonly EffectTabs<ImageEffect> _effectTabs = new(EffectTitle) { Anchor = AnchorStyles.Left | AnchorStyles.Top, Margin = Padding.Empty };
+    private readonly EffectTabs<ImageEffect> _effectTabs = new(EffectTitle, access: effect => (TabAccessKeys.KeyOf(effect), TabAccessKeys.Shortcut(TabAccessKeys.KeyOf(effect), global: false)))
+    {
+        Anchor = AnchorStyles.Left | AnchorStyles.Top,
+        Margin = Padding.Empty,
+    };
 
     // Hangs from the options row like the tabs, and as tall as them.
     private readonly Button _resetButton = new()
@@ -269,7 +275,7 @@ internal sealed partial class MainForm : Form
 
     // A log scale, in hundredths of a doubling: 50 % → 100 % and each doubling take the same length.
     private readonly StepSlider _zoom = OptionSlider((int)Math.Round(Math.Log2(ImageLook.MinZoom) * 100), (int)Math.Round(Math.Log2(ImageLook.MaxZoom) * 100), 10);
-    private readonly Label _zoomLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _zoomLabel = new();
 
     // The zoom's fit modes, exclusive: at most one pressed, from the look of the selected image.
     private readonly ZoomFitStrip _zoomFit = new() { Anchor = AnchorStyles.Left };
@@ -277,10 +283,10 @@ internal sealed partial class MainForm : Form
 
     // Minus the duration of one back-and-forth, in seconds: the right end is the fastest.
     private readonly StepSlider _motionCycle = OptionSlider(-(int)MotionEffect.MaxCycle.TotalSeconds, -(int)MotionEffect.MinCycle.TotalSeconds, 5, controlStep: 1);
-    private readonly Label _motionCycleLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _motionCycleLabel = new();
     private readonly QuarterTurnStrip _quarterTurns = new() { Anchor = AnchorStyles.Left };
     private readonly StepSlider _angle = AngleSlider();
-    private readonly Label _angleLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _angleLabel = new();
     // Free first, then the listed ratios, each drawing its kept part; then 100 %, an action, never pressed.
     private readonly CropStrip _crop = new() { Anchor = AnchorStyles.Left };
     private readonly FlipStrip _flip = new() { Anchor = AnchorStyles.Left };
@@ -304,13 +310,13 @@ internal sealed partial class MainForm : Form
     private readonly StepSlider _trimTo = OptionSlider(0, 1, 10);
     private readonly FrameField _trimToField = new();
     private readonly TrackBar _saturation = ColorsSlider(100, 10);
-    private readonly Label _saturationLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _saturationLabel = new();
     private readonly TrackBar _hue = ColorsSlider(ColorsEffect.MaxHue, 15);
-    private readonly Label _hueLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _hueLabel = new();
     private readonly TrackBar _brightness = ColorsSlider(100, 10);
-    private readonly Label _brightnessLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _brightnessLabel = new();
     private readonly TrackBar _contrast = ColorsSlider(100, 10);
-    private readonly Label _contrastLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _contrastLabel = new();
 
     private readonly BlurKindStrip _blurKind = new() { Anchor = AnchorStyles.Left };
     private readonly UpscaleStrip _upscaleStrip = new() { Anchor = AnchorStyles.Left };
@@ -333,30 +339,30 @@ internal sealed partial class MainForm : Form
     private (SourceImage Image, UpscaleEffect Applied, UpscaleEffect Chosen)? _upscaleChoice;
     private readonly PictureBox _blurIntensityIcon = new() { SizeMode = PictureBoxSizeMode.CenterImage, Anchor = AnchorStyles.Left };
     private readonly TrackBar _blurIntensity = OptionSlider(0, 100, 10);
-    private readonly Label _blurIntensityLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _blurIntensityLabel = new();
     private readonly CutoutModeStrip _cutoutMode = new() { Anchor = AnchorStyles.Left };
     private readonly TrackBar _cutoutGrow = CutoutSlider(-100, 100);
-    private readonly Label _cutoutGrowLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _cutoutGrowLabel = new();
     private readonly TrackBar _cutoutSoften = CutoutSlider(0, 100);
-    private readonly Label _cutoutSoftenLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _cutoutSoftenLabel = new();
     private readonly CheckBox _cutoutInvert = new() { Text = Strings.MainInvert, AutoSize = true, Anchor = AnchorStyles.Left };
 
     // The enclosed content kept: the plain background's tolerance, the gaps closed, the holes filled (workfiles/20261029-cutout-enclosed-content.md).
     private readonly TrackBar _cutoutTolerance = CutoutSlider(0, 100);
-    private readonly Label _cutoutToleranceLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _cutoutToleranceLabel = new();
     private readonly TrackBar _cutoutGaps = CutoutSlider(0, 100);
-    private readonly Label _cutoutGapsLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _cutoutGapsLabel = new();
     private readonly CheckBox _cutoutFillHoles = new() { Text = Strings.MainFillHoles, AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly CutoutReachStrip _cutoutReach = new() { Anchor = AnchorStyles.Left };
     private readonly CutoutBackgroundStrip _cutoutBackground = new() { Anchor = AnchorStyles.Left };
 
     // Each treatment's own slider, its treatment's name in its label (workfiles/20261029-cutout.md § The Background Kept).
-    private readonly Dictionary<CutoutBackground, (TrackBar Slider, Label Label)> _cutoutAmounts = new()
+    private readonly Dictionary<CutoutBackground, (TrackBar Slider, SliderCaption Label)> _cutoutAmounts = new()
     {
-        [CutoutBackground.Opacity] = (CutoutSlider(0, 100), new Label { AutoSize = true, Anchor = AnchorStyles.Left }),
-        [CutoutBackground.Color] = (CutoutSlider(0, 100), new Label { AutoSize = true, Anchor = AnchorStyles.Left }),
-        [CutoutBackground.Blur] = (CutoutSlider(0, 100), new Label { AutoSize = true, Anchor = AnchorStyles.Left }),
-        [CutoutBackground.Pixelate] = (CutoutSlider(0, 100), new Label { AutoSize = true, Anchor = AnchorStyles.Left }),
+        [CutoutBackground.Opacity] = (CutoutSlider(0, 100), new SliderCaption()),
+        [CutoutBackground.Color] = (CutoutSlider(0, 100), new SliderCaption()),
+        [CutoutBackground.Blur] = (CutoutSlider(0, 100), new SliderCaption()),
+        [CutoutBackground.Pixelate] = (CutoutSlider(0, 100), new SliderCaption()),
     };
     private readonly ColorSplitButton _cutoutColor = new();
     private readonly PictureBox _cutoutColorOpacityIcon = OpacityIcon();
@@ -368,7 +374,7 @@ internal sealed partial class MainForm : Form
 
     // The emoji fonts' download or update while it runs (workfiles/20261102-emoji-fonts.md § Shipped Fonts).
     private readonly TrackBar _volume = OptionSlider(0, (int)(VolumeEffect.MaxLevel * 100), 10);
-    private readonly Label _volumeLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _volumeLabel = new();
     private readonly CheckBox _mute = new() { Text = Strings.MainMute, AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly Label _backgroundFirstCaption = new() { Text = Strings.MainLineColor, AutoSize = true, Anchor = AnchorStyles.Left, UseMnemonic = false };
     private readonly PictureBox _backgroundOpacityIcon = OpacityIcon();
@@ -410,7 +416,11 @@ internal sealed partial class MainForm : Form
     private readonly Label _globalLabel = new() { Text = Strings.MainGlobalLabel, AutoSize = true, Anchor = AnchorStyles.Left };
 
     // The Format is a setting, always in force: its tab has no checkbox.
-    private readonly EffectTabs<GlobalEffect> _globalTabs = new(GlobalEffectTitle, standing: true, hasCheck: effect => effect != GlobalEffect.Format)
+    private readonly EffectTabs<GlobalEffect> _globalTabs = new(
+        GlobalEffectTitle,
+        standing: true,
+        hasCheck: effect => effect != GlobalEffect.Format,
+        access: effect => (TabAccessKeys.KeyOf(effect), TabAccessKeys.Shortcut(TabAccessKeys.KeyOf(effect), global: true)))
     {
         Anchor = AnchorStyles.Left | AnchorStyles.Bottom,
         Margin = Padding.Empty,
@@ -473,7 +483,7 @@ internal sealed partial class MainForm : Form
     private readonly Button _soundtrackBrowse = new() { Text = Strings.MainBrowse, AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly Label _soundtrackFile = new() { AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly TrackBar _soundtrackVolume = OptionSlider(0, (int)(Soundtrack.MaxLevel * 100), 10);
-    private readonly Label _soundtrackVolumeLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _soundtrackVolumeLabel = new();
 
     // The soundtrack's part — its From and To in the file, in frames of the export's rate, as the Frames trim's — and
     // whether it loops (workfiles/20261106-video-range.md § Soundtrack Trim).
@@ -494,7 +504,7 @@ internal sealed partial class MainForm : Form
 
     // The fade's options: its duration in tenths of a second, and its curve, drawn on two exclusive buttons.
     private readonly TrackBar _fadeDuration = OptionSlider((int)Math.Round(SoundFade.MinDuration.TotalSeconds * 10), (int)Math.Round(SoundFade.MaxDuration.TotalSeconds * 10), 5, controlStep: 1);
-    private readonly Label _fadeDurationLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _fadeDurationLabel = new();
     private readonly RadioButton _fadeSquared = CurveButton();
     private readonly RadioButton _fadeLinear = CurveButton();
 
@@ -511,9 +521,9 @@ internal sealed partial class MainForm : Form
     private Color? _bordersSwatchColor;
     // In thousandths of the grid's shorter side: Control + wheel steps by 0.5 %.
     private readonly TrackBar _bordersThickness = OptionSlider((int)Math.Round(GridBorders.MinThickness * 1000), (int)Math.Round(GridBorders.MaxThickness * 1000), 5, controlStep: 5);
-    private readonly Label _bordersThicknessLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _bordersThicknessLabel = new();
     private readonly TrackBar _bordersOpacity = OptionSlider((int)Math.Round(GridBorders.MinOpacity * 100), 100, 10);
-    private readonly Label _bordersOpacityLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _bordersOpacityLabel = new();
     private readonly CheckBox _bordersInnerLines = new() { Text = Strings.MainBordersInnerLines, AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly CheckBox _bordersOuterFrame = new() { Text = Strings.MainBordersOuterFrame, AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly CheckBox _bordersRounded = new() { Text = Strings.MainBordersTwitterCorners, AutoSize = true, Anchor = AnchorStyles.Left };
@@ -539,13 +549,13 @@ internal sealed partial class MainForm : Form
 
     // The seams' option: how far the fade reaches from a seam, in percent of the smallest cell's shorter side.
     private readonly TrackBar _seamsDepth = OptionSlider((int)Math.Round(SeamFade.MinDepth * 100), (int)Math.Round(SeamFade.MaxDepth * 100), 5);
-    private readonly Label _seamsDepthLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _seamsDepthLabel = new();
 
     // The seams' settings, kept while they are off; back to their initial state, off, with their Resets and Clear all.
     private SeamFade _seams = SeamFade.Initial;
     private bool _seamsOn;
     private readonly TrackBar _cascadePause = OptionSlider(0, (int)Math.Round(VideoCascade.MaxPause.TotalSeconds * 10), 5, controlStep: 1);
-    private readonly Label _cascadePauseLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _cascadePauseLabel = new();
     private VideoCascade _cascade = VideoCascade.Initial;
     private bool _cascadeOn;
 
@@ -587,6 +597,7 @@ internal sealed partial class MainForm : Form
         _outputButtons.Controls.Add(_copyLastButton);
         _outputButtons.Controls.Add(_saveButton);
         this.SetUpOutputReadout();
+        this.SetUpMemory();
 
         // Clear button on the left, then the status line, output buttons on the right.
         _bottom = new TableLayoutPanel
@@ -712,6 +723,7 @@ internal sealed partial class MainForm : Form
         this._cutoutSoftenLabel.MinimumSize = new Size(TextRenderer.MeasureText(SoftenText(100), this._cutoutSoftenLabel.Font).Width, 0);
         this._cutoutToleranceLabel.MinimumSize = new Size(TextRenderer.MeasureText(ToleranceText(100), this._cutoutToleranceLabel.Font).Width, 0);
         this._cutoutGapsLabel.MinimumSize = new Size(TextRenderer.MeasureText(GapsText(100), this._cutoutGapsLabel.Font).Width, 0);
+        this.AttachValueFields();
         _options[ImageEffect.Blur].Controls.AddRange([this._blurKind, _blurIntensityIcon, _blurIntensity, _blurIntensityLabel]);
         _options[ImageEffect.Volume].Controls.AddRange([_mute, _volume, _volumeLabel]);
         _globalTabsRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -770,6 +782,7 @@ internal sealed partial class MainForm : Form
         this._explorer.VisualAnalysis = AppSettings.VisualAnalysis;
         this._explorer.SimilarImagesLevel = AppSettings.SimilarImages;
         this._explorer.Captions = AppSettings.Captions;
+        this._explorer.FrenchSearch = AppSettings.FrenchSearch;
         this._explorer.GiphyViewsShown = AppSettings.GiphyViewsShown;
         // Every start opens on the favorites, whatever view was left: the open folder alone is remembered.
         this._explorer.Mode = ExplorerMode.Favorites;
@@ -883,7 +896,7 @@ internal sealed partial class MainForm : Form
         this._transportTimer.Tick += (_, _) => this.RefreshTransportPosition();
         this._transportTimer.Start();
         this._toolTip.SetToolTip(this._clearButton, Strings.MainClearAllTip);
-        _settingsMenu.Items.AddRange([this._language, _startWithWindows, _twitterCornersDefault, this._videoSize, this._guideApproach, this._gapBarsFrom, _explorerFolder, this._secondarySources, _explorerPages, this._explorerGroups, this._giphyMenu, this._xAccountMenu, new ToolStripSeparator(), this._contentCaption, this._explorerContentSearch, this._rebuildContent, this._ocrResultStyle, new ToolStripSeparator(), this._facesCaption, this._faceAnalysis, this._faceGrouping, this._forgetFaces, new ToolStripSeparator(), this._visualCaption, this._visualAnalysis, this._similarImages, this._captions, this._forgetVisual, new ToolStripSeparator(), this._componentUpdates, this._keyboardShortcuts, this._openAppFolder]);
+        _settingsMenu.Items.AddRange([this._language, _startWithWindows, _twitterCornersDefault, this._videoSize, this._guideApproach, this._gapBarsFrom, _explorerFolder, this._secondarySources, _explorerPages, this._explorerGroups, this._giphyMenu, this._xAccountMenu, new ToolStripSeparator(), this._contentCaption, this._explorerContentSearch, this._rebuildContent, this._ocrResultStyle, new ToolStripSeparator(), this._facesCaption, this._faceAnalysis, this._faceGrouping, this._forgetFaces, new ToolStripSeparator(), this._visualCaption, this._visualAnalysis, this._similarImages, this._captions, this._frenchSearch, this._forgetVisual, new ToolStripSeparator(), this._memoryMenu, new ToolStripSeparator(), this._componentUpdates, this._keyboardShortcuts, this._openAppFolder]);
         // An icon per action and toggle, never on a caption nor a submenu's values (RULES.md § Icons).
         UiIcons.Set(this._language, UiIcons.Language);
         UiIcons.Set(this._startWithWindows, UiIcons.StartWithWindows);
@@ -906,6 +919,7 @@ internal sealed partial class MainForm : Form
         UiIcons.Set(this._visualAnalysis, UiIcons.Tags);
         UiIcons.Set(this._similarImages, UiIcons.Strictness);
         UiIcons.Set(this._captions, UiIcons.Caption);
+        UiIcons.Set(this._frenchSearch, UiIcons.Translate);
         UiIcons.Set(this._forgetVisual, UiIcons.Forget);
         UiIcons.Set(this._componentUpdates, UiIcons.ComponentUpdates);
         UiIcons.Set(this._keyboardShortcuts, UiIcons.Keyboard);
@@ -1022,6 +1036,8 @@ internal sealed partial class MainForm : Form
         this._similarImages.ToolTipText = Strings.MainSettingsSimilarImagesTip;
         this._captions.ToolTipText = Strings.MainSettingsCaptionsTip;
         this._captions.Click += (_, _) => this.ToggleCaptions();
+        this._frenchSearch.ToolTipText = Strings.MainSettingsFrenchSearchTip;
+        this._frenchSearch.Click += (_, _) => this.ToggleFrenchSearch();
         this._forgetVisual.ToolTipText = Strings.MainSettingsForgetVisualTip;
         this._forgetVisual.Click += (_, _) => this.ForgetVisualAnalysis();
         this._ocrResultStyle.ToolTipText = Strings.MainSettingsOcrResultStyleTip;
@@ -1120,6 +1136,7 @@ internal sealed partial class MainForm : Form
         _resetButton.SizeChanged += (_, _) => FitEffectRows();
         _tabsRow.Paint += (_, e) => PaintOptionsEdge(e.Graphics, _tabsRow, standing: false);
         _effectTabs.TabClicked += (_, effect) => SelectEffect(effect);
+        this._preview.EffectStripClicked += (_, click) => this.StripClicked(click);
         _effectTabs.CheckClicked += (_, effect) => ToggleEffect(effect);
         _toolTip.SetToolTip(_effectResetButton, Strings.MainEffectResetTip);
         _toolTip.SetToolTip(_resetButton, Strings.MainResetTip);
@@ -1501,6 +1518,7 @@ internal sealed partial class MainForm : Form
             this._upscales.Dispose();
             this._transportTimer.Dispose();
             this._outputTimer.Dispose();
+            this.DisposeMemory();
             _settingsMenu.Dispose();
             this._cellMenu.Dispose();
             _copyMenu.Dispose();
@@ -1555,22 +1573,8 @@ internal sealed partial class MainForm : Form
             this._bordersOpacityIcon.Image, this._cutoutColorOpacityIcon.Image];
         foreach (var effect in Enum.GetValues<ImageEffect>())
         {
-            _effectTabs.SetIcon(effect, effect switch
-            {
-                // Emoji first; Crop's drawing kept, no emoji saying it (RULES.md § Icons).
-                ImageEffect.Background => UiIcons.Background.Copy(size),
-                ImageEffect.Crop => EffectIcons.Crop(size),
-                ImageEffect.Cutout => UiIcons.Cutout.Copy(size),
-                ImageEffect.Upscale => UiIcons.Upscale.Copy(size),
-                ImageEffect.Zoom => UiIcons.Zoom.Copy(size),
-                ImageEffect.Animations => UiIcons.Animations.Copy(size),
-                ImageEffect.Rotate => UiIcons.Rotate.Copy(size),
-                ImageEffect.Flip => UiIcons.Flip.Copy(size),
-                ImageEffect.Frames => UiIcons.Frames.Copy(size),
-                ImageEffect.Colors => UiIcons.Colors.Copy(size),
-                ImageEffect.Volume => UiIcons.Volume.Copy(size),
-                _ => UiIcons.Blur.Copy(size),
-            });
+            // Emoji first; Crop's drawing kept, no emoji saying it (RULES.md § Icons) — the effects strip's icons too.
+            _effectTabs.SetIcon(effect, UiIcons.Effect(effect).Copy(size));
         }
 
         // Its icon with a gap after it: a button lays its image and its text side by side, touching.
@@ -1607,7 +1611,7 @@ internal sealed partial class MainForm : Form
         {
             (this._presetButton, UiIcons.Preset), (this._clearButton, UiIcons.ClearAll), (this._settingsButton, UiIcons.Settings),
             (this._copyLastButton, UiIcons.LastVideo), (this._soundtrackBrowse, UiIcons.OpenFolder),
-            (this._fitToSoundtrack, UiIcons.FitToSoundtrack), (this._rangeAuto, UiIcons.RangeAuto),
+            (this._fitToSoundtrack, UiIcons.FitToSoundtrack), (this._rangeAuto, UiIcons.RangeAuto), (this._memoryReadout, UiIcons.Memory),
         })
         {
             UiIcons.SetImage(button, icon, size);
@@ -1927,8 +1931,14 @@ internal sealed partial class MainForm : Form
             return true;
         }
 
+        // A tab's access key selects it wherever the focus is, a text field included: Alt + a letter types nothing there.
+        if (this.SelectTabByKey(keyData))
+        {
+            return true;
+        }
+
         // Typed in the file explorer's search box, or in a Frames field, these keys edit its text, not the grid.
-        if ((_explorer.IsEditingText || this.IsEditingFrameField || this._layerText.Focused || this.IsEditingCustomField) && keyData is (Keys.Control | Keys.V) or (Keys.Control | Keys.C) or Keys.Delete or Keys.Escape
+        if ((_explorer.IsEditingText || this.IsEditingFrameField || this._layerText.Focused || this.IsEditingCustomField || ValueField.IsEditing) && keyData is (Keys.Control | Keys.V) or (Keys.Control | Keys.C) or Keys.Delete or Keys.Escape
             or (Keys.Control | Keys.Z) or (Keys.Control | Keys.Y) or (Keys.Control | Keys.Shift | Keys.Z))
         {
             return base.ProcessCmdKey(ref msg, keyData);
@@ -4142,6 +4152,7 @@ internal sealed partial class MainForm : Form
         }
 
         this._captions.Checked = this._explorer.Captions;
+        this._frenchSearch.Checked = this._explorer.FrenchSearch;
         this._ocrArrowCurved.Checked = this._explorer.ArrowStyle.Curved;
         foreach (ToolStripMenuItem item in this._ocrArrowThickness.DropDownItems)
         {
@@ -4324,6 +4335,20 @@ internal sealed partial class MainForm : Form
         UpdateEffects();
     }
 
+    /// <summary>
+    /// A click on an icon of the effects strip selects its effect's tab; with Ctrl, it also toggles it as its checkbox does —
+    /// an effect on turned off, its settings kept, a struck one turned back on with them
+    /// (workfiles/20261120-active-effects-visible.md, Iterations 6 and 7).
+    /// </summary>
+    private void StripClicked(GridPreview.EffectStripClick click)
+    {
+        this.SelectEffect(click.Effect);
+        if (click.Toggle && this._preview.SelectedImage is not null)
+        {
+            this.ToggleEffect(click.Effect);
+        }
+    }
+
     /// <summary>A click on a tab's checkbox turns its effect on or off, keeping its settings, and selects the tab.</summary>
     private void ToggleEffect(ImageEffect effect)
     {
@@ -4456,6 +4481,65 @@ internal sealed partial class MainForm : Form
             _preview.SetSelectedLook(look.TurnOn(ImageEffect.Zoom));
             _preview.ZoomSelected(zoom);
         }
+    }
+
+    /// <summary>
+    /// Every option slider's caption opens the field typing its value, in the unit it shows (RULES.md § Options
+    /// Toolbar › Typed Values, workfiles/20261105-slider-exact-value.md). The fills' Angle and second Opacity attach
+    /// in <see cref="FillControls"/>; the Frames' starting point and trim have fields of their own.
+    /// </summary>
+    private void AttachValueFields()
+    {
+        ValueField.Attach(this._zoomLabel, this._zoom, SliderValue.Zoom(this.ApplyTypedZoom));
+        ValueField.Attach(this._motionCycleLabel, this._motionCycle, SliderValue.Negated);
+        ValueField.Attach(this._angleLabel, this._angle, SliderValue.Angle);
+        ValueField.Attach(this._speedLabel, this._speed, SliderValue.Scaled(FramesEffect.SpeedStep));
+        ValueField.Attach(this._saturationLabel, this._saturation, SliderValue.Plain);
+        ValueField.Attach(this._hueLabel, this._hue, SliderValue.Angle);
+        ValueField.Attach(this._brightnessLabel, this._brightness, SliderValue.Plain);
+        ValueField.Attach(this._contrastLabel, this._contrast, SliderValue.Plain);
+        ValueField.Attach(this._blurIntensityLabel, this._blurIntensity, SliderValue.Plain);
+        ValueField.Attach(this._cutoutGrowLabel, this._cutoutGrow, SliderValue.Scaled(CutoutEffect.MaxEdge));
+        ValueField.Attach(this._cutoutSoftenLabel, this._cutoutSoften, SliderValue.Scaled(CutoutEffect.MaxEdge));
+        ValueField.Attach(this._cutoutToleranceLabel, this._cutoutTolerance, SliderValue.Plain);
+        ValueField.Attach(this._cutoutGapsLabel, this._cutoutGaps, SliderValue.Scaled(CutoutEffect.MaxGap));
+        foreach (var (slider, label) in this._cutoutAmounts.Values)
+        {
+            ValueField.Attach(label, slider, SliderValue.Plain);
+        }
+
+        ValueField.Attach(this._volumeLabel, this._volume, SliderValue.Plain);
+        ValueField.Attach(this._backgroundOpacityLabel, this._backgroundOpacity, SliderValue.Plain);
+        ValueField.Attach(this._backgroundEdgeOpacityLabel, this._backgroundEdgeOpacity, SliderValue.Plain);
+        ValueField.Attach(this._backgroundBlendLabel, this._backgroundBlend, SliderValue.Plain);
+        ValueField.Attach(this._soundtrackVolumeLabel, this._soundtrackVolume, SliderValue.Plain);
+        ValueField.Attach(this._fadeDurationLabel, this._fadeDuration, SliderValue.Scaled(0.1));
+        ValueField.Attach(this._bordersThicknessLabel, this._bordersThickness, SliderValue.Scaled(0.1));
+        ValueField.Attach(this._bordersOpacityLabel, this._bordersOpacity, SliderValue.Plain);
+        ValueField.Attach(this._seamsDepthLabel, this._seamsDepth, SliderValue.Plain);
+        ValueField.Attach(this._cascadePauseLabel, this._cascadePause, SliderValue.Scaled(0.1));
+        ValueField.Attach(this._gridBackgroundOpacityLabel, this._gridBackgroundOpacity, SliderValue.Plain);
+        ValueField.Attach(this._backgroundImageOpacityLabel, this._backgroundImageOpacity, SliderValue.Plain);
+        ValueField.Attach(this._backgroundImageZoomLabel, this._backgroundImageZoom, SliderValue.Zoom(this.ApplyTypedBackgroundImageZoom));
+        ValueField.Attach(this._layerColorOpacityLabel, this._layerColorOpacity, SliderValue.Plain);
+        ValueField.Attach(this._layerOutlineOpacityLabel, this._layerOutlineOpacity, SliderValue.Plain);
+        ValueField.Attach(this._layerOutlineWidthLabel, this._layerOutlineWidth, SliderValue.Plain);
+        ValueField.Attach(this._layerBackgroundOpacityLabel, this._layerBackgroundOpacity, SliderValue.Plain);
+        ValueField.Attach(this._layerShadowOpacityLabel, this._layerShadowOpacity, SliderValue.Plain);
+        ValueField.Attach(this._layerShadowSizeLabel, this._layerShadowSize, SliderValue.Plain);
+    }
+
+    /// <summary>
+    /// A zoom typed in the Zoom effect's field, applied exactly as the slider's wheel does — the log scale of the
+    /// slider too coarse for it — the thumb rounded to it.
+    /// </summary>
+    private void ApplyTypedZoom(double zoom)
+    {
+        zoom = Math.Clamp(zoom, ImageLook.MinZoom, ImageLook.MaxZoom);
+        this._syncingEffects = true;
+        this._zoom.Value = Math.Clamp((int)Math.Round(Math.Log2(zoom) * 100), this._zoom.Minimum, this._zoom.Maximum);
+        this._syncingEffects = false;
+        this.ApplyZoom(zoom);
     }
 
     /// <summary>
@@ -5351,6 +5435,36 @@ internal sealed partial class MainForm : Form
         }
     }
 
+    /// <summary>
+    /// Alt + a letter selects the cell effect's tab whose access key it is, Alt + Shift + a letter the Global tab's, as a
+    /// click on the tab does (workfiles/20261120-effect-tab-shortcuts.md). A toolbar disabled — no cell selected, an export
+    /// running — selects nothing, like the mouse; the key is taken all the same, so Windows does not beep.
+    /// </summary>
+    private bool SelectTabByKey(Keys keyData)
+    {
+        if (TabAccessKeys.CellEffectFor(keyData) is { } effect)
+        {
+            if (this._effectTabs.Enabled)
+            {
+                this.SelectEffect(effect);
+            }
+
+            return true;
+        }
+
+        if (TabAccessKeys.GlobalEffectFor(keyData) is { } global)
+        {
+            if (this._globalTabs.Enabled)
+            {
+                this.SelectGlobalEffect(global);
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
     /// <summary>A click on a global tab shows its options, and activates nothing.</summary>
     private void SelectGlobalEffect(GlobalEffect effect)
     {
@@ -5669,6 +5783,9 @@ internal sealed partial class MainForm : Form
 
         // The canvas's edges likewise, with the Format tab (workfiles/20261104-output-format-edge-drag.md).
         this._preview.FormatActive = this._selectedGlobalEffect == GlobalEffect.Format && enabled;
+
+        // The background image's effects strip likewise, with the Grid background tab (workfiles/20261120-active-effects-visible.md).
+        this._preview.BackgroundActive = this._selectedGlobalEffect == GlobalEffect.GridBackground && enabled;
         _formatStrip.Selected = _preview.Format;
         _formatStrip.SetGrid(_preview.ActiveLayout, _preview.FreeRatio);
         this.ShowCustomFields();
@@ -6347,6 +6464,43 @@ internal sealed partial class MainForm : Form
         if (enable && !CaptionEngineFiles.IsAvailable)
         {
             this.OfferCaptionEngineDownload();
+        }
+    }
+
+    /// <summary>
+    /// The ⚙ menu's French search: the searches under 💡 translated from French into English, or no more — the choice
+    /// remembered between sessions; turned on without the translation engine, its download is offered. See
+    /// workfiles/20261117-french-explorer-search.md § Query Translation.
+    /// </summary>
+    private void ToggleFrenchSearch()
+    {
+        bool enable = !this._explorer.FrenchSearch;
+        this._explorer.FrenchSearch = enable;
+        this._frenchSearch.Checked = enable;
+        try
+        {
+            AppSettings.SaveFrenchSearch(enable);
+        }
+        catch (Exception ex) when (AppSettings.IsSaveError(ex))
+        {
+            this.ShowStatus(Texts.Format(Strings.MainStatusNotSavedFrenchSearch, ex.Message), error: true);
+        }
+
+        if (enable && !TranslationEngineFiles.IsAvailable)
+        {
+            this.OfferTranslationEngineDownload();
+        }
+    }
+
+    /// <summary>As <see cref="OfferCaptionEngineDownload"/>, for the translation engine and the French search.</summary>
+    private void OfferTranslationEngineDownload()
+    {
+        this.ShowComponents(new ComponentNeed(
+            ComponentRegistry.Of(ComponentRegistry.TranslationModels, ComponentRegistry.OnnxRuntime).Where(c => !c.IsInstalled).ToList(),
+            Strings.MainNeedTranslationEngine));
+        if (this._explorer.FrenchSearch && !TranslationEngineFiles.IsAvailable)
+        {
+            this.ToggleFrenchSearch();
         }
     }
 

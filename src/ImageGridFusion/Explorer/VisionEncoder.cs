@@ -2,6 +2,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using ImageGridFusion.Imaging;
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 using Microsoft.ML.Tokenizers;
@@ -25,15 +26,24 @@ internal sealed class VisionEncoder : IDisposable
 
     private readonly InferenceSession _session;
 
+    // The model open, registered with the memory readout (LoadedEngines).
+    private readonly IDisposable _loaded;
+
     /// <summary>Loads the model — ONNX Runtime's native DLL resolved from the OCR engine's folder first. Throws when it does not load.</summary>
     public VisionEncoder()
     {
         OcrEngineFiles.ResolveNativeLibraries();
         using var options = new SessionOptions { LogSeverityLevel = OrtLoggingLevel.ORT_LOGGING_LEVEL_ERROR, IntraOpNumThreads = 2 };
-        this._session = new InferenceSession(VisionEngineFiles.PathOf(VisionEngineFiles.VisionModel), options);
+        string path = VisionEngineFiles.PathOf(VisionEngineFiles.VisionModel);
+        this._session = new InferenceSession(path, options);
+        this._loaded = LoadedEngines.Open(EngineKind.Vision, path);
     }
 
-    public void Dispose() => this._session.Dispose();
+    public void Dispose()
+    {
+        this._session.Dispose();
+        this._loaded.Dispose();
+    }
 
     /// <summary>The embedding of <paramref name="pixels"/> — BGRA premultiplied, row after row.</summary>
     public float[] Embed(byte[] pixels, int width, int height)
@@ -105,6 +115,9 @@ internal sealed class TextEncoder : IDisposable
     private readonly InferenceSession _session;
     private readonly SentencePieceTokenizer _tokenizer;
 
+    // The model open, registered with the memory readout (LoadedEngines).
+    private readonly IDisposable _loaded;
+
     /// <summary>Loads the model and the tokenizer. Throws when they do not load.</summary>
     public TextEncoder()
     {
@@ -115,10 +128,16 @@ internal sealed class TextEncoder : IDisposable
         }
 
         using var options = new SessionOptions { LogSeverityLevel = OrtLoggingLevel.ORT_LOGGING_LEVEL_ERROR, IntraOpNumThreads = 2 };
-        this._session = new InferenceSession(VisionEngineFiles.PathOf(VisionEngineFiles.TextModel), options);
+        string path = VisionEngineFiles.PathOf(VisionEngineFiles.TextModel);
+        this._session = new InferenceSession(path, options);
+        this._loaded = LoadedEngines.Open(EngineKind.VisionSearch, path);
     }
 
-    public void Dispose() => this._session.Dispose();
+    public void Dispose()
+    {
+        this._session.Dispose();
+        this._loaded.Dispose();
+    }
 
     /// <summary>The embedding of <paramref name="text"/>, cut to the tokens the model takes.</summary>
     public float[] Embed(string text)
