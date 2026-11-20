@@ -72,7 +72,7 @@ command comes from a keyboard's Back / Forward media keys.
   session — so Back and Forward show it **without an API call** (§ Online Libraries: nothing calls the
   API but a user's request). A place dropped from the history drops its list. A new key or a new rating
   — which forget the kept lists today — drop them from the history too: such a place shows the view's
-  invitation, its query in the box.
+  invitation, its query in the box — as does a GIPHY place left before its call answered.
 - **One route to show a place** (`ShowPlace`), through the existing routes (`SetMode`, `Navigate`,
   `OpenSource` / `LeaveSource`, `OpenGroup`, `ShowSimilar`, the search box), flagged so they push nothing;
   then the selection and the scroll put back — enough tiles loaded first for the scroll to reach them.
@@ -89,7 +89,7 @@ command comes from a keyboard's Back / Forward media keys.
 | Back / Forward media keys | Same | Back / Forward |
 | <kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>Alt</kbd>+<kbd>→</kbd> | Anywhere in the main window (`MainForm.ProcessCmdKey`), a text field of the grid's options keeping its keys | Back / Forward |
 | <kbd>Backspace</kbd> | The tiles focused | **Back** — today the parent folder |
-| The breadcrumb's **←** / **→** | Before its ↑, greyed when there is nothing to go to | Back / Forward |
+| The breadcrumb's **←** / **→** | Before its ↑, greyed when there is nothing to go to — where the breadcrumb shows: the folder, People and GIPHY views (the search view's caption line is a label, without them) | Back / Forward |
 | <kbd>Alt</kbd>+<kbd>↑</kbd>, the breadcrumb's ↑ | Unchanged | The parent folder — a move, so a step of the history |
 
 - Backspace in the search box keeps deleting a character.
@@ -157,16 +157,34 @@ from the history.
 
 Go given: code, unit tests and documentation, in a worktree on `feature/explorer-back-navigation`.
 
+### Iteration 4 — 2026-11-20 — 🧭 Implementation choices
+
+- **Recording at one place**: `ShowLoaded`, which every list goes through, keeps the place it replaces (selection,
+  tiles loaded, scroll) and posts the record of the new one; the lists of one route make one step (`PostPlace`, a
+  `BeginInvoke`). No route records its own step.
+- **Restoring through the existing routes** (`SetMode`, `SetOpenSource` + the open folder, `OpenGroup`, the similar
+  images, `ShowGiphyRows`), the place being restored replacing the history's entry once its list shows, then its
+  selection and scroll put back (`PutBack`).
+- **The ← / → buttons live in the breadcrumb only**: the search view shows a caption label instead, so they are not
+  there; the keys and the mouse's buttons work in every view.
+- **A GIPHY place left before its call answered** comes back as the view's invitation, its query in the box — no call.
+- **The breadcrumb's ↑ tooltip** no longer names Backspace.
+- **`SHORTCUTS.md` / `.fr.md`** were folded into the two code commits changing the keys (RULES.md § Keyboard
+  Shortcuts); the README and glossary in a docs commit, and a new **RULES.md § Explorer History**, not in the design.
+- **The keyboard's Back / Forward media keys** do what the mouse's buttons do: the same `WM_APPCOMMAND`.
+- Alt+← / Alt+→ are taken even when there is nothing to go to, so they never reach another control.
+- No rule broken.
+
 ---
 
 ## Implementation Log
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | | | |
-| Unit tests | | | |
-| SHORTCUTS.md / SHORTCUTS.fr.md | | | |
-| README | | | |
+| Code | 4 | 2026-11-20 | `ExplorerHistory`, `FileExplorerPanel.History.cs`, the breadcrumb's ← / →, Backspace on the tiles, `MainForm` (`WM_APPCOMMAND`, Alt+← / Alt+→) |
+| Unit tests | 4 | 2026-11-20 | `ExplorerHistoryTests`, 8 tests, passing |
+| SHORTCUTS.md / SHORTCUTS.fr.md | 4 | 2026-11-20 | With the code commits |
+| README | 4 | 2026-11-20 | README, glossary (both languages), RULES.md § Explorer History |
 
 ---
 
