@@ -1146,6 +1146,7 @@ Its index — the files listed, the texts read, the faces and the visual analysi
   <data name="UiDescMotion" xml:space="preserve"><value>{0}, every {1} s</value></data>
   <data name="UiDescMotionZoom" xml:space="preserve"><value>Zoom</value></data>
   <data name="UiDescMuted" xml:space="preserve"><value>muted</value></data>
+  <data name="UiEffectsStripOff" xml:space="preserve"><value>{0} (off)</value></data>
   <data name="UiEffectsStripMore" xml:space="preserve"><value>+{0}</value></data>
   <data name="UiDescNone" xml:space="preserve"><value>none</value></data>
   <data name="UiDescOff" xml:space="preserve"><value>off</value></data>

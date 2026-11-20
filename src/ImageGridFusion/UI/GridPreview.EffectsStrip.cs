@@ -1,3 +1,5 @@
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using ImageGridFusion.Composition;
 using ImageGridFusion.Resources;
 
@@ -15,6 +17,7 @@ internal sealed partial class GridPreview
     private const int StripIconSize = UiIcons.LogicalSize;
     private const int StripPad = 3;
     private const int StripGap = 2;
+    private const float StruckIconOpacity = 0.45f;
 
     private int _stripLayer = -1;
     private (StripTarget Target, ImageEffect? Effect)? _stripHover;
@@ -23,7 +26,7 @@ internal sealed partial class GridPreview
 
     /// <summary>
     /// A click on an icon of the effects strip, its target selected first: the form selects that effect's tab, and with
-    /// Ctrl held turns the effect off (iteration 6).
+    /// Ctrl held toggles the effect — off, or back on from struck (Iterations 6 and 7).
     /// </summary>
     public event EventHandler<EffectStripClick>? EffectStripClicked;
 
@@ -52,13 +55,16 @@ internal sealed partial class GridPreview
     /// <summary>A target of a strip: its kind, its index (a cell's, a layer's), its look and its default — <c>null</c> for a cell's.</summary>
     private sealed record StripTarget(StripKind Kind, int Index, ImageLook Look, ImageLook? Defaults, Rectangle Anchor);
 
-    /// <summary>An icon of a strip — <see cref="Effect"/> <c>null</c> for the <c>+N</c> chip, standing for <see cref="Hidden"/>.</summary>
-    private sealed record StripItem(ImageEffect? Effect, Rectangle Bounds, IReadOnlyList<ImageEffect> Hidden);
+    /// <summary>An icon of a strip — <see cref="Entry"/> <c>null</c> for the <c>+N</c> chip, standing for <see cref="Hidden"/>.</summary>
+    private sealed record StripItem(ActiveEffect? Entry, Rectangle Bounds, IReadOnlyList<ActiveEffect> Hidden)
+    {
+        public ImageEffect? Effect => this.Entry?.Effect;
+    }
 
     private sealed record StripLayout(StripTarget Target, Rectangle Pill, IReadOnlyList<StripItem> Items);
 
-    /// <summary>An icon of the effects strip clicked: its effect, and whether Ctrl was held — the effect then turned off.</summary>
-    public readonly record struct EffectStripClick(ImageEffect Effect, bool TurnOff);
+    /// <summary>An icon of the effects strip clicked: its effect, and whether Ctrl was held — the effect then toggled.</summary>
+    public readonly record struct EffectStripClick(ImageEffect Effect, bool Toggle);
 
     /// <summary>The strips shown now, in the order they are drawn: the background's first, then the cells', then the layers'.</summary>
     private List<StripLayout> StripLayouts()
@@ -215,9 +221,13 @@ internal sealed partial class GridPreview
                     g.FillRectangle(hot, Rectangle.Inflate(item.Bounds, halo, halo));
                 }
 
-                if (item.Effect is { } effect)
+                if (item.Entry is { On: true } on)
                 {
-                    g.DrawImage(UiIcons.Effect(effect).At(size), item.Bounds);
+                    g.DrawImage(UiIcons.Effect(on.Effect).At(size), item.Bounds);
+                }
+                else if (item.Entry is { } off)
+                {
+                    this.PaintStruckIcon(g, UiIcons.Effect(off.Effect).At(size), item.Bounds);
                 }
                 else
                 {
@@ -227,6 +237,36 @@ internal sealed partial class GridPreview
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// An effect off, still reachable: its icon faded, struck through from its bottom-left to its top-right corner — red
+    /// over a dark halo, not a helper indicator's green (Iteration 7).
+    /// </summary>
+    private void PaintStruckIcon(Graphics g, Bitmap icon, Rectangle bounds)
+    {
+        using (var faded = new ImageAttributes())
+        {
+            faded.SetColorMatrix(new ColorMatrix { Matrix33 = StruckIconOpacity });
+            g.DrawImage(icon, bounds, 0, 0, icon.Width, icon.Height, GraphicsUnit.Pixel, faded);
+        }
+
+        var state = g.Save();
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        float width = Math.Max(2, this.LogicalToDeviceUnits(2));
+        var from = new PointF(bounds.Left + 1, bounds.Bottom - 1);
+        var to = new PointF(bounds.Right - 1, bounds.Top + 1);
+        using (var halo = new Pen(Color.FromArgb(200, 0, 0, 0), width + 2) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+        {
+            g.DrawLine(halo, from, to);
+        }
+
+        using (var line = new Pen(Color.FromArgb(235, 64, 64), width) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+        {
+            g.DrawLine(line, from, to);
+        }
+
+        g.Restore(state);
     }
 
     /// <summary>The icon of a strip under <paramref name="location"/>, the strip drawn last first.</summary>
@@ -273,7 +313,7 @@ internal sealed partial class GridPreview
 
         string? tip = hit is not { } shown ? null
             : shown.Item.Effect is { } effect ? ActiveEffects.Describe(shown.Target.Look, effect)
-            : string.Join(Environment.NewLine, shown.Item.Hidden.Select(e => ActiveEffects.Describe(shown.Target.Look, e)));
+            : string.Join(Environment.NewLine, shown.Item.Hidden.Select(e => ActiveEffects.Describe(shown.Target.Look, e.Effect)));
         if (tip != this._stripTip)
         {
             this._stripTip = tip;
@@ -294,7 +334,7 @@ internal sealed partial class GridPreview
 
     /// <summary>
     /// A press on a strip's icon: its target selected — a cell, a layer, the background's edit view opened — then, on an
-    /// effect's icon, that effect's tab, the effect turned off with Ctrl held. Whether the strip took the press.
+    /// effect's icon, that effect's tab, the effect toggled with Ctrl held. Whether the strip took the press.
     /// </summary>
     private bool StripMouseDown(MouseEventArgs e)
     {
@@ -318,7 +358,7 @@ internal sealed partial class GridPreview
 
         if (hit.Item.Effect is { } effect)
         {
-            this.EffectStripClicked?.Invoke(this, new EffectStripClick(effect, TurnOff: (ModifierKeys & Keys.Control) != 0));
+            this.EffectStripClicked?.Invoke(this, new EffectStripClick(effect, Toggle: (ModifierKeys & Keys.Control) != 0));
         }
 
         this.UpdateStripHover(e.Location);

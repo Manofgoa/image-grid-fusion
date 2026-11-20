@@ -4265,13 +4265,14 @@ internal sealed partial class MainForm : Form
     }
 
     /// <summary>
-    /// A click on an icon of the effects strip selects its effect's tab; with Ctrl, it also unchecks it — the effect off,
-    /// its settings kept —, an effect already off left as it is (workfiles/20261120-active-effects-visible.md, Iteration 6).
+    /// A click on an icon of the effects strip selects its effect's tab; with Ctrl, it also toggles it as its checkbox does —
+    /// an effect on turned off, its settings kept, a struck one turned back on with them
+    /// (workfiles/20261120-active-effects-visible.md, Iterations 6 and 7).
     /// </summary>
     private void StripClicked(GridPreview.EffectStripClick click)
     {
         this.SelectEffect(click.Effect);
-        if (click.TurnOff && this._preview.SelectedImage?.Look.IsActive(click.Effect) == true)
+        if (click.Toggle && this._preview.SelectedImage is not null)
         {
             this.ToggleEffect(click.Effect);
         }
