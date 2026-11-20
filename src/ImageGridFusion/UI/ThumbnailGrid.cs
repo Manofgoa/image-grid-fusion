@@ -173,6 +173,11 @@ internal sealed class ThumbnailGrid : ScrollableControl
     private readonly List<(int Top, string Title)> _headers = [];
     private int _extent;
 
+    // The tiles' pictures wanted from where the view stands: computed again when the scroll, the list, the
+    // height or the layout changed since (workfiles/20261120-explorer-progressive-thumbnails.md § Scheduling).
+    private int _layoutVersion;
+    private (int Scroll, IReadOnlyList<ExplorerRow> Rows, int Height, int Version) _wantedFor;
+
     public ThumbnailGrid()
     {
         this._toolTip = new IndexToolTip(this);
@@ -767,6 +772,7 @@ internal sealed class ThumbnailGrid : ScrollableControl
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
+        this.UpdateWanted();
         var g = e.Graphics;
         g.Clear(BackColor);
         g.InterpolationMode = InterpolationMode.HighQualityBicubic;
@@ -1143,13 +1149,7 @@ internal sealed class ThumbnailGrid : ScrollableControl
         int width = Math.Max(1, this.TileW / 2);
         int height = Math.Min(area.Height, Math.Max(1, this.TileH / 2));
         int gap = this.LogicalToDeviceUnits(StripGap);
-        int count = (area.Width + gap) / (width + gap);
-        if (count <= 0 || height <= 0)
-        {
-            return;
-        }
-
-        var files = this.FolderFiles(row, count);
+        var files = this.StripFiles(row, area.Width, area.Height);
         for (int i = 0; i < files.Count; i++)
         {
             string path = files[i];
@@ -1167,6 +1167,83 @@ internal sealed class ThumbnailGrid : ScrollableControl
 
             g.DrawRectangle(SystemPens.ControlDark, new Rectangle(box.X, box.Y, box.Width - 1, box.Height - 1));
         }
+    }
+
+    /// <summary>The files a folder row's strip shows in an area of that size: as many as fit, half the row's thumbnail each.</summary>
+    private IReadOnlyList<string> StripFiles(ExplorerRow row, int areaWidth, int areaHeight)
+    {
+        int width = Math.Max(1, this.TileW / 2);
+        int height = Math.Min(areaHeight, Math.Max(1, this.TileH / 2));
+        int gap = this.LogicalToDeviceUnits(StripGap);
+        int count = (areaWidth + gap) / (width + gap);
+        return count <= 0 || height <= 0 ? [] : this.FolderFiles(row, count);
+    }
+
+    /// <summary>
+    /// Tells the caches which pictures the loaded tiles want and where each stands — in the view, in the pages after
+    /// it or before it, how far — when the scroll, the list, the height or the layout changed since the last time. A
+    /// Details row's strip takes its row's place. See workfiles/20261120-explorer-progressive-thumbnails.md § Scheduling.
+    /// </summary>
+    private void UpdateWanted()
+    {
+        int top = -this.AutoScrollPosition.Y;
+        var signature = (top, this._rows, this.ClientSize.Height, this._layoutVersion);
+        if (signature == this._wantedFor)
+        {
+            return;
+        }
+
+        this._wantedFor = signature;
+        int bottom = top + this.ClientSize.Height;
+        int perRow = Math.Max(1, this._perRow);
+        int firstLine = Math.Max(0, this.LineAt(top));
+        int lastLine = Math.Max(firstLine, this.LineAt(bottom));
+        var tiles = new List<ThumbnailRequest>(this._rows.Count);
+        var strips = new List<ThumbnailRequest>();
+        for (int i = 0; i < this._rows.Count && i < this._slotLine.Length; i++)
+        {
+            var row = this._rows[i];
+            if (row.Online is not null)
+            {
+                continue;
+            }
+
+            int line = this._slotLine[i];
+            int column = this._slotColumn[i];
+            var (band, position) = line < firstLine ? (ThumbnailBand.Behind, (firstLine - line) * perRow + column)
+                : line > lastLine ? (ThumbnailBand.Ahead, (line - lastLine) * perRow + column)
+                : (ThumbnailBand.Visible, (line - firstLine) * perRow + column);
+            var kind = row.Face is not null ? ThumbnailKind.Face : row.IsFolder ? ThumbnailKind.Folder : ThumbnailKind.File;
+            tiles.Add(new ThumbnailRequest(row.ThumbnailKey, kind, band, position));
+
+            if (this.Details && row.IsFolder)
+            {
+                var cell = this.CellBounds(i);
+                int left = this.TileBounds(i).Right + this.GapPx;
+                var files = this.StripFiles(row, cell.Right - left, cell.Bottom - (cell.Y + this.LineH));
+                for (int j = 0; j < files.Count; j++)
+                {
+                    this._stripOwners[files[j]] = row.FullPath;
+                    strips.Add(new ThumbnailRequest(files[j], ThumbnailKind.File, band, position * 64 + j));
+                }
+            }
+        }
+
+        this._thumbnails.SetView(tiles);
+        this._stripThumbnails.SetView(strips);
+    }
+
+    /// <summary>
+    /// The steps below 100 % the tiles' pictures climb, in percent — the ⚙ menu's — and how many load at once: every
+    /// tile climbs them again, its picture kept meanwhile.
+    /// </summary>
+    public void SetThumbnailSteps(IReadOnlyList<int> steps, int workers)
+    {
+        this._thumbnails.SetSteps(steps);
+        this._stripThumbnails.SetSteps(steps);
+        ThumbnailWorkers.Limit = workers;
+        this._layoutVersion++;
+        this.Invalidate();
     }
 
     /// <summary>A strip's thumbnail arrived: the folder row it was drawn in is painted again.</summary>
@@ -1939,6 +2016,7 @@ internal sealed class ThumbnailGrid : ScrollableControl
 
     private void UpdateExtent()
     {
+        this._layoutVersion++;
         this.LayoutSlots();
         AutoScrollMinSize = new Size(0, this._extent);
         Invalidate();
@@ -2134,251 +2212,5 @@ internal sealed class ThumbnailGrid : ScrollableControl
         {
             AutoScrollPosition = new Point(0, cell.Bottom + InsetPx - ClientSize.Height);
         }
-    }
-
-    /// <summary>
-    /// The thumbnails, keyed by path: loaded one at a time on a worker, from the Shell's cache, scaled
-    /// to the tile's box and handed back on the UI thread; the least recently used dropped past a
-    /// cap — 200, fewer for large boxes, within a byte budget. A thumbnail is asked for by painting a
-    /// tile that has none yet.
-    /// </summary>
-    private sealed class ThumbnailCache : IDisposable
-    {
-        private const int MaxCached = 200;
-        private const int MinCached = 16;
-        private const long Budget = 64L << 20;
-
-        private readonly Control _owner;
-        private readonly Dictionary<string, LinkedListNode<Entry>> _entries = new(StringComparer.OrdinalIgnoreCase);
-        private readonly LinkedList<Entry> _order = new();
-        private readonly HashSet<string> _pending = new(StringComparer.OrdinalIgnoreCase);
-        private readonly Queue<string> _queue = new();
-        private readonly object _lock = new();
-        private readonly int _maxCached;
-        private Size _box;
-        private int _side;
-        private int _capacity = MaxCached;
-        private bool _working;
-        private volatile bool _disposed;
-
-        /// <param name="maxCached">The most thumbnails kept, the byte budget allowing — more for the Details view's small strip thumbnails.</param>
-        public ThumbnailCache(Control owner, int maxCached = MaxCached)
-        {
-            _owner = owner;
-            this._maxCached = maxCached;
-            this._capacity = maxCached;
-        }
-
-        /// <summary>A thumbnail arrived (or none exists) for the path; on the UI thread.</summary>
-        public event Action<string>? Loaded;
-
-        /// <summary>Whether thumbnails are being loaded, or wait to be; safe from any thread.</summary>
-        public bool Busy
-        {
-            get
-            {
-                lock (this._lock)
-                {
-                    return this._working;
-                }
-            }
-        }
-
-        /// <summary>
-        /// The box the thumbnails are scaled to, and the size asked from the Shell; changing it drops
-        /// them all, and sets the cap: as many 32-bit bitmaps of the box as the budget holds, within bounds.
-        /// </summary>
-        public void SetBox(Size box, int side)
-        {
-            if (box == _box && side == _side)
-            {
-                return;
-            }
-
-            _box = box;
-            _side = side;
-            _capacity = (int)Math.Clamp(Budget / Math.Max(1L, (long)box.Width * box.Height * 4), MinCached, this._maxCached);
-            Clear();
-        }
-
-        /// <summary>
-        /// True when the path is known — <paramref name="image"/> then being its thumbnail, or null
-        /// when it has none; false when it is being asked for.
-        /// </summary>
-        public bool TryGet(string path, out Bitmap? image)
-        {
-            if (_entries.TryGetValue(path, out var node))
-            {
-                _order.Remove(node);
-                _order.AddLast(node);
-                image = node.Value.Image;
-                return true;
-            }
-
-            image = null;
-            Request(path);
-            return false;
-        }
-
-        /// <summary>Forgets the thumbnails still to load; the one in flight still lands.</summary>
-        public void DropPending()
-        {
-            lock (_lock)
-            {
-                _queue.Clear();
-                _pending.Clear();
-            }
-        }
-
-        public void Clear()
-        {
-            DropPending();
-            foreach (var entry in _order)
-            {
-                entry.Image?.Dispose();
-            }
-
-            _order.Clear();
-            _entries.Clear();
-        }
-
-        public void Dispose()
-        {
-            _disposed = true;
-            Clear();
-        }
-
-        private void Request(string path)
-        {
-            lock (_lock)
-            {
-                if (_disposed || !_pending.Add(path))
-                {
-                    return;
-                }
-
-                _queue.Enqueue(path);
-                if (_working)
-                {
-                    return;
-                }
-
-                _working = true;
-            }
-
-            Task.Run(Work);
-        }
-
-        private void Work()
-        {
-            while (true)
-            {
-                string path;
-                Size box;
-                int side;
-                lock (_lock)
-                {
-                    if (_disposed || _queue.Count == 0)
-                    {
-                        _working = false;
-
-                        // The faces' last file decoded: its memory given back once the tiles are loaded.
-                        FaceCrops.Release();
-                        return;
-                    }
-
-                    path = _queue.Dequeue();
-                    box = _box;
-                    side = _side;
-                }
-
-                Bitmap? image = null;
-                try
-                {
-                    // A face cut out of its file, read from the full image; a folder at its own size, the
-                    // only one Windows always gives with its transparency.
-                    if (FaceCrops.TryParse(path, out string file, out var face))
-                    {
-                        image = FaceCrops.Load(file, face, box);
-                    }
-                    else
-                    {
-                        using var thumbnail = Directory.Exists(path) ? ShellThumbnail.TryLoadFolder(path) : ShellThumbnail.TryLoad(path, side);
-                        image = thumbnail is null ? null : Fit(thumbnail, box);
-                    }
-                }
-                catch (Exception ex) when (ex is ExternalException or ArgumentException or OutOfMemoryException)
-                {
-                }
-
-                bool wanted;
-                lock (_lock)
-                {
-                    wanted = _pending.Remove(path) && !_disposed;
-                }
-
-                if (!wanted)
-                {
-                    image?.Dispose();
-                    continue;
-                }
-
-                try
-                {
-                    _owner.BeginInvoke(() => Store(path, image));
-                }
-                catch (InvalidOperationException)
-                {
-                    image?.Dispose();
-                }
-            }
-        }
-
-        private void Store(string path, Bitmap? image)
-        {
-            if (_disposed)
-            {
-                image?.Dispose();
-                return;
-            }
-
-            if (_entries.TryGetValue(path, out var existing))
-            {
-                _order.Remove(existing);
-                existing.Value.Image?.Dispose();
-            }
-
-            _entries[path] = _order.AddLast(new Entry(path, image));
-            while (_order.Count > _capacity)
-            {
-                var oldest = _order.First!.Value;
-                _order.RemoveFirst();
-                _entries.Remove(oldest.Path);
-                oldest.Image?.Dispose();
-            }
-
-            Loaded?.Invoke(path);
-        }
-
-        /// <summary>The thumbnail within the box, its proportions kept; a smaller one is copied as is.</summary>
-        private static Bitmap Fit(Bitmap source, Size box)
-        {
-            double scale = Math.Min((double)box.Width / source.Width, (double)box.Height / source.Height);
-            if (scale >= 1 || box.IsEmpty)
-            {
-                return new Bitmap(source);
-            }
-
-            int width = Math.Max(1, (int)Math.Round(source.Width * scale));
-            int height = Math.Max(1, (int)Math.Round(source.Height * scale));
-            var fitted = new Bitmap(width, height, PixelFormat.Format32bppPArgb);
-            using var g = Graphics.FromImage(fitted);
-            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-            g.DrawImage(source, new Rectangle(0, 0, width, height), new Rectangle(0, 0, source.Width, source.Height), GraphicsUnit.Pixel);
-            return fitted;
-        }
-
-        private sealed record Entry(string Path, Bitmap? Image);
     }
 }
