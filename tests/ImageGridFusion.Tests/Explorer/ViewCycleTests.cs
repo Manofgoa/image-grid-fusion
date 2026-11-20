@@ -34,13 +34,15 @@ public sealed class ViewCycleTests
     {
         Assert.AreEqual(ExplorerMode.People, ViewCycle.Next(ExplorerMode.Folders, 1, cycling: true, All));
         Assert.AreEqual(ExplorerMode.Favorites, ViewCycle.Next(ExplorerMode.People, 1, cycling: true, All));
-        Assert.AreEqual(ExplorerMode.Folders, ViewCycle.Next(ExplorerMode.GiphyStickers, 1, cycling: true, All));
+        Assert.AreEqual(ExplorerMode.Downloads, ViewCycle.Next(ExplorerMode.GiphyStickers, 1, cycling: true, All));
+        Assert.AreEqual(ExplorerMode.Folders, ViewCycle.Next(ExplorerMode.Downloads, 1, cycling: true, All));
     }
 
     [TestMethod]
     public void ARunningCycleGoesBackWithCtrlShiftF()
     {
-        Assert.AreEqual(ExplorerMode.GiphyStickers, ViewCycle.Next(ExplorerMode.Folders, -1, cycling: true, All));
+        Assert.AreEqual(ExplorerMode.Downloads, ViewCycle.Next(ExplorerMode.Folders, -1, cycling: true, All));
+        Assert.AreEqual(ExplorerMode.GiphyStickers, ViewCycle.Next(ExplorerMode.Downloads, -1, cycling: true, All));
         Assert.AreEqual(ExplorerMode.People, ViewCycle.Next(ExplorerMode.Favorites, -1, cycling: true, All));
     }
 
@@ -51,5 +53,15 @@ public sealed class ViewCycleTests
 
         Assert.AreEqual(ExplorerMode.Favorites, ViewCycle.Next(ExplorerMode.Folders, 1, cycling: true, NoPeopleNoGiphy));
         Assert.AreEqual(ExplorerMode.Folders, ViewCycle.Next(ExplorerMode.Favorites, 1, cycling: true, NoPeopleNoGiphy));
+    }
+
+    // The Downloads view, left out while its history's limit is None (workfiles/20261120-download-history.md § The Limit).
+    [TestMethod]
+    public void TheDownloadsViewIsSkippedWhileNotOffered()
+    {
+        static bool NoDownloads(ExplorerMode mode) => mode != ExplorerMode.Downloads;
+
+        Assert.AreEqual(ExplorerMode.Folders, ViewCycle.Next(ExplorerMode.GiphyStickers, 1, cycling: true, NoDownloads));
+        Assert.AreEqual(ExplorerMode.GiphyStickers, ViewCycle.Next(ExplorerMode.Folders, -1, cycling: true, NoDownloads));
     }
 }
