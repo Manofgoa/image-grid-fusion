@@ -187,7 +187,7 @@ Before the first change and after each part, the same three numbers, kept in `##
 |---|---|
 | Exe size | `dotnet publish -c Release`, the exe's bytes |
 | Start-up | Time from the process start to the window shown (`MainForm.OnShown`), median of 5 launches |
-| Memory at rest | The process's private bytes 30 s after start-up, **every analysis on**, the explorer on its favorites, the grid empty — with the user's real index next to the exe measured (§ Open Questions) |
+| Memory at rest | The process's private bytes 30 s after start-up, **every analysis on**, the explorer on its favorites, the grid empty — the Debug build's exe, with the index and settings next to it in the repository |
 | Memory under load | The peak private bytes of an MP4 export of a grid of videos (`GridExport.Result.PeakPrivateBytes`), every analysis on |
 
 ---
@@ -210,8 +210,8 @@ tests.
       Yes, spike first: built and measured before anything else, dropped under a 10 MB gain
 - [x] ~~Option B too (IL only, −8 MB more, a slower start-up) — or keep ReadyToRun?~~ → ReadyToRun kept
 - [x] ~~Release the caches while the window is hidden in the tray?~~ → Yes
-- [ ] Which index measures the memory at rest — the Debug build's in the repository, or the exe the user runs daily
-      (its path)?
+- [x] ~~Which index measures the memory at rest — the Debug build's in the repository, or the exe the user runs daily
+      (its path)?~~ → The Debug build's, next to its exe in the repository
 
 ---
 
@@ -262,7 +262,7 @@ projection part: § WinRT Projection opens with what a projection is.
 | 11 | Option D again, after the projection explained as a dictionary (asked by the next-step box) | Yes, spike first | 2026-11-20 |
 | 12 | Option B too (IL only), or keep ReadyToRun? | Keep ReadyToRun | 2026-11-20 |
 | 13 | Release the caches while the window is hidden in the tray? | Yes | 2026-11-20 |
-| 14 | Which index measures the memory? | | |
+| 14 | Which index measures the memory? | The Debug build's in the repository | 2026-11-20 |
 
 ---
 
