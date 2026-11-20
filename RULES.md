@@ -967,8 +967,14 @@ the format, the Soundtrack, the Fade and the range shared:
   With the effect on, its total is the grid length the natural length is computed from (`MainForm.ActiveSchedule`,
   `NaturalVideoLength`, `VideoLengthNow`): the range stands on the whole sequence.
 - **The preview** plays a `SurfacePlan` (`AnimationPlayer.SetSurfaces`): the active surface looping alone on its span, or
-  the sequence — Play, a click on the timeline —, the player raising `SurfaceReached` so the window makes the surface the
-  clock reaches the active one. A surface's contents are timed from its start (`AnimationPlayer.SurfaceOrigin`), the
+  the sequence while the transport's **All surfaces** checkbox is checked — the one route to it —, the player raising
+  `SurfaceReached` so the window makes the surface the clock reaches the active one (origin:
+  `workfiles/20261120-surface-cascade-full-preview.md`). The checkbox is checked again each time the surfaces go from one
+  to two (`Composition/SurfacePreview.AfterCount`), unchecked back at one, disabled with the effect off or one surface,
+  out of the undo history. Checked, **any change of the composed state pauses the preview** where it stands
+  (`GridHistory.Changing`, `MainForm.PauseSequenceOnEdit`) — a new route is covered by itself —, a surface's button moves
+  the clock to that surface's start; unchecked, a time on the timeline in another surface's span makes that surface the
+  active one (`MainForm.SeekTimeline`). A surface's contents are timed from its start (`AnimationPlayer.SurfaceOrigin`), the
   motions drawn at `MotionTime`; a multi-surface layer's content on the grid's clock. A new reader of a content's time
   in the preview reads them there.
 - **The export** (`GridExport.RenderSequence`): one `Job` per surface, captured with each image's look in that surface; a
