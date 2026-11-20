@@ -175,7 +175,7 @@ cost a computation to rebuild.
 ## GC Settings
 
 - **`GCConserveMemory`** (runtimeconfig, 0–9) compacts the large object heap when it fragments — where the bitmaps'
-  buffers live. Tried at 5, measured; kept if the private bytes at rest drop without the preview stuttering.
+  buffers live. Tried at 5 and measured: 93.4 MB at rest against 76.9 MB without, no gain — **not kept**.
 - **Concurrent GC** stays on: turning it off saves a background thread's memory but pauses the UI on every full
   collection.
 
@@ -249,15 +249,46 @@ Every Open Question answered: the trimmed projection agreed, spike first; ReadyT
 released while the window is hidden; the memory measured on the Debug build's index. Go given for code, unit tests
 and documentation, in the worktree `.claude/worktrees/exe-size-and-memory`, branch `feature/exe-size-and-memory`.
 
+### Iteration 4 — 2026-11-20 — 🧭 Implementation choices
+
+- **The projection is an assembly of its own, kept out of ReadyToRun** — divergent. Compiled into the app's assembly
+  as designed, the closure (105 namespaces) made 14 MB of IL that ReadyToRun precompiled: the exe grew to 47.5 MB. In
+  `src/ImageGridFusion.WinRT`, excluded from ReadyToRun, it stays IL: 29.1 MB. Its code is compiled at its first WinRT
+  call — a PDF, a video, the OCR, a sound —, the user's first idea, applied where it pays.
+- **The target framework is kept** (`net10.0-windows10.0.19041.0`) — divergent: `IncludeWindowsSDKRefFrameworkReferences`
+  false drops the SDK projection without moving the output folder, where the Debug build's data lives.
+- **`tools/winrt-closure.py`** — not designed: CsWinRT's filters are string prefixes, so including `Windows.UI` brought
+  all of XAML and the hand-made list exploded. The script computes the exact closure and writes it into the csproj; it
+  also re-includes the types an exclude would shadow (`Windows.System.PowerState`).
+- **Blocks of 48 embeddings** instead of one flat array per root — closest variant: a growing flat array would move
+  under a search reading it, and land on the large object heap. Slots given back are reused.
+- **The spread cache moved onto the embedding** (`ImageEmbedding.SpreadOver`): the weak table was keyed by the
+  `float[]` that no longer exists.
+- **`WinRtProjectionTests`** added beyond the Test Impact table: the projection's run-time check, kept as tests.
+- **`GCConserveMemory` not kept**, as the design allowed: no gain measured.
+- **The memory under load is not measured**: it needs an export driven from the window.
+- No project rule broken.
+
 ---
 
 ## Implementation Log
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | | | |
-| Unit tests | | | |
-| README | | | |
+| Code | 3 | 2026-11-20 | The WinRT projection, the `Half` embeddings, the release while hidden, the publish folder; `GCConserveMemory` tried, not kept |
+| Unit tests | 3 | 2026-11-20 | `VisionIndexHalfTests` (5), `WinRtProjectionTests` (2); the whole suite run once after the projection — structural |
+| README | 3 | 2026-11-20 | Nothing user-visible changes: no README change. `RULES.md` § WinRT Projection, § Memory While Hidden and the Vision pass's `Half`; `CONTRIBUTING.md` / `.fr.md` § WinRT Projection |
+
+### Measurements
+
+| Number | Before | After | How |
+|---|---|---|---|
+| Exe (Release publish) | 39.7 MB | **29.1 MB** | The exe's bytes |
+| Publish folder beside the exe | pdb, `WebView2Loader.dll`, 2 XML docs (657 KB) | pdb, `WebView2Loader.dll` | |
+| Memory at rest (Debug, every analysis on) | 94.6 MB private, 179 MB working set | **76.9 MB** private, 156 MB working set | Median of 5, 30 s after the window shows |
+| Start-up (Release, no data) | 887 ms | 935 ms | Median of 7; ranges 855–1274 and 788–1351 overlap: no measurable change |
+| Start-up (Debug, every analysis on) | 1261 ms | 1373 ms | Median of 5; range 1159–2083: noise |
+| Memory under load | — | — | Not measured: an MP4 export is driven from the window |
 
 ---
 
