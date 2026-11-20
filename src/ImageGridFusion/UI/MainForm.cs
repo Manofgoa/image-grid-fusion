@@ -237,7 +237,11 @@ internal sealed partial class MainForm : Form
     };
     // The row's title, in bold and pointing at the tabs, so it does not read as one of them.
     private readonly Label _effectsLabel = new() { Text = Strings.MainEffectsLabel, AutoSize = true, Anchor = AnchorStyles.Left };
-    private readonly EffectTabs<ImageEffect> _effectTabs = new(EffectTitle) { Anchor = AnchorStyles.Left | AnchorStyles.Top, Margin = Padding.Empty };
+    private readonly EffectTabs<ImageEffect> _effectTabs = new(EffectTitle, access: effect => (TabAccessKeys.KeyOf(effect), TabAccessKeys.Shortcut(TabAccessKeys.KeyOf(effect), global: false)))
+    {
+        Anchor = AnchorStyles.Left | AnchorStyles.Top,
+        Margin = Padding.Empty,
+    };
 
     // Hangs from the options row like the tabs, and as tall as them.
     private readonly Button _resetButton = new()
@@ -410,7 +414,11 @@ internal sealed partial class MainForm : Form
     private readonly Label _globalLabel = new() { Text = Strings.MainGlobalLabel, AutoSize = true, Anchor = AnchorStyles.Left };
 
     // The Format is a setting, always in force: its tab has no checkbox.
-    private readonly EffectTabs<GlobalEffect> _globalTabs = new(GlobalEffectTitle, standing: true, hasCheck: effect => effect != GlobalEffect.Format)
+    private readonly EffectTabs<GlobalEffect> _globalTabs = new(
+        GlobalEffectTitle,
+        standing: true,
+        hasCheck: effect => effect != GlobalEffect.Format,
+        access: effect => (TabAccessKeys.KeyOf(effect), TabAccessKeys.Shortcut(TabAccessKeys.KeyOf(effect), global: true)))
     {
         Anchor = AnchorStyles.Left | AnchorStyles.Bottom,
         Margin = Padding.Empty,
@@ -1921,6 +1929,12 @@ internal sealed partial class MainForm : Form
         if (keyData == Keys.F1)
         {
             this.ShowShortcuts();
+            return true;
+        }
+
+        // A tab's access key selects it wherever the focus is, a text field included: Alt + a letter types nothing there.
+        if (this.SelectTabByKey(keyData))
+        {
             return true;
         }
 
@@ -5362,6 +5376,36 @@ internal sealed partial class MainForm : Form
         {
             this._preview.CancelCutoutPick();
         }
+    }
+
+    /// <summary>
+    /// Alt + a letter selects the cell effect's tab whose access key it is, Alt + Shift + a letter the Global tab's, as a
+    /// click on the tab does (workfiles/20261120-effect-tab-shortcuts.md). A toolbar disabled — no cell selected, an export
+    /// running — selects nothing, like the mouse; the key is taken all the same, so Windows does not beep.
+    /// </summary>
+    private bool SelectTabByKey(Keys keyData)
+    {
+        if (TabAccessKeys.CellEffectFor(keyData) is { } effect)
+        {
+            if (this._effectTabs.Enabled)
+            {
+                this.SelectEffect(effect);
+            }
+
+            return true;
+        }
+
+        if (TabAccessKeys.GlobalEffectFor(keyData) is { } global)
+        {
+            if (this._globalTabs.Enabled)
+            {
+                this.SelectGlobalEffect(global);
+            }
+
+            return true;
+        }
+
+        return false;
     }
 
     /// <summary>A click on a global tab shows its options, and activates nothing.</summary>
