@@ -68,10 +68,10 @@ export, written to the Debug log `fusion-<stamp>.log` and to `GridExport.Result`
 
 | Choice | Effect |
 |---|---|
-| **Encoder** — CPU (today) or GPU | The GPU H.264 encoder (`MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS`, the D3D manager, NV12 input) — much faster; quality at equal bitrate a little different |
-| **Speed / quality** — levels to define (Q2) | What a faster level gives up: the composition's `fast` path (bilinear), the encoder's quality-vs-speed (`CODECAPI_AVEncCommonQualityVsSpeed`), possibly the source's frame rate (Q5) |
+| **Encoder** — **Auto** (the default), CPU or GPU | GPU: the hardware H.264 encoder (`MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS`, the D3D manager, NV12 input) — much faster, quality at equal bitrate a little different. CPU: today's software encoder. **Auto**: the GPU when there is one, the CPU otherwise — and the CPU when the GPU encoder fails to open |
+| **Speed / quality** — **Quality** (the default), **Balanced**, **Fast** | **Quality**: today's file. **Balanced** and **Fast** give up, step by step: the encoder's quality-vs-speed (`CODECAPI_AVEncCommonQualityVsSpeed`), then the composition's `fast` path (bilinear, `HighSpeed`) — the exact split, and the frame rate (Q5), set on the reference export's measures |
 
-Where they are set: Q1.
+**Where**: in the **Copy ▾ and Save ▾ menus** (user, 2026-11-20) — how they hold them: Q8.
 
 ### 4. The Estimate
 
@@ -79,7 +79,10 @@ The duration and the size the export will take with the choices made (Q4):
 
 - **Size**: `OutputEstimate` already gives the worst case for the MP4 (§ Output Readout); a choice
   changing the bitrate changes it there.
-- **Duration**: none today. Measured, not guessed — how: Q4.
+- **Duration**: none today. Measured, not guessed, **both ways** (user, 2026-11-20): the throughput
+  measured on the previous exports — frames per second per encoder and level, scaled by the canvas's
+  pixels, kept in the settings —, and, while there is no measure yet for a choice, a **trial render** of
+  a few frames of the grid as it stands.
 - During the export, the **time left** is not shown today (the progress only): Q6.
 
 ---
@@ -91,26 +94,31 @@ The duration and the size the export will take with the choices made (Q4):
 | The pipelined export gives the same frames as the sequential one (a short synthetic video, Background + Borders) | `tests/ImageGridFusion.Tests/Imaging/GridExportTests.cs` | Create |
 | The Background drawn from the reused intermediate image is pixel-identical to today's drawing (each extending fill) | `tests/ImageGridFusion.Tests/Composition/CompositorBackgroundTests.cs` | Create |
 | The encoder setting picks the GPU encoder when asked and available, the CPU one otherwise — and falls back to CPU when the GPU one fails to open | `tests/ImageGridFusion.Tests/Imaging/VideoEncoderTests.cs` | Create |
-| The duration estimate from measured throughput (Q4) | to define with Q4 | Create |
+| The duration estimate: from the kept throughput scaled by the canvas's pixels, the trial render used only without one | `tests/ImageGridFusion.Tests/Composition/ExportDurationEstimateTests.cs` | Create |
 | The settings round-trip (`AppSettings`) | `tests/ImageGridFusion.Tests/UI/AppSettingsTests.cs` | Create |
 
 ---
 
 ## Open Questions
 
-- [ ] Q1 — Where are the encoder and the speed / quality chosen: app settings of the ⚙ menu (like the
-  Video size), entries of the Copy ▾ / Save ▾ menus, or a small window opened before a long export?
-- [ ] Q2 — Which speed / quality levels, and what does each give up (composition bilinear, encoder
-  preset, frame rate)? Which is the default — today's quality?
-- [ ] Q3 — The encoder's default: CPU (today's file), GPU, or Auto (GPU when there is one)?
-- [ ] Q4 — How is the duration estimated: from the throughput measured on the previous exports (kept per
+- [x] ~~Q1 — Where are the encoder and the speed / quality chosen: app settings of the ⚙ menu (like the
+  Video size), entries of the Copy ▾ / Save ▾ menus, or a small window opened before a long export?~~ →
+  The Copy ▾ / Save ▾ menus (how: Q8)
+- [x] ~~Q2 — Which speed / quality levels, and what does each give up (composition bilinear, encoder
+  preset, frame rate)? Which is the default — today's quality?~~ → Three levels, Quality (today's file)
+  the default, then Balanced and Fast
+- [x] ~~Q3 — The encoder's default: CPU (today's file), GPU, or Auto (GPU when there is one)?~~ → Auto
+- [x] ~~Q4 — How is the duration estimated: from the throughput measured on the previous exports (kept per
   choice in the settings, nothing before the first), from a short trial render of a few frames when
-  asked, or both?
+  asked, or both?~~ → Both: the kept throughput, the trial render while there is none
 - [ ] Q5 — Frame rate: keep a fixed 30 fps, or follow the source video's rate (a 25 fps source → 25 fps
   file, fewer frames)? Always, or as part of a faster level?
 - [ ] Q6 — During the export, show the time left (and the elapsed time) next to the progress?
 - [ ] Q7 — Where is the estimate shown: the output readout (`PNG · ≈ 24.7 MB · …`) with a duration
   added, its tooltip, the place of Q1, or several?
+- [ ] Q8 — How do the Copy ▾ / Save ▾ menus hold the choices: checked settings (encoder, level) applied by
+  the main button, remembered and shared by both menus; or entries exporting at once with that choice,
+  as the PNG max size entries do?
 
 ---
 
@@ -130,6 +138,12 @@ high-quality GDI+ composition (the image scaled twice with an extending Backgrou
 frame, software H.264. Planned: measure first, then the gains keeping the same file (pipeline, reused
 bitmaps, one copy, the Background's intermediate image reused, hardware decode if identical), then the
 GPU encoder and a speed / quality setting as the user's choices, with a duration and size estimate.
+
+### Iteration 2 — 2026-11-20
+
+Q1–Q4 answered: the choices live in the Copy ▾ / Save ▾ menus; three levels, Quality (today's file) the
+default; the encoder Auto by default; the duration estimated from the previous exports' throughput, a
+trial render standing in while there is none. Q8 added: how the ▾ menus hold the choices.
 
 ---
 
@@ -153,10 +167,14 @@ GPU encoder and a speed / quality setting as the user's choices, with a duration
 | 2 | Which output is concerned? | MP4 (Copy and Save) | 2026-11-20 |
 | 3 | What may be traded for speed? | Everything, each one a choice of the user's — GPU encoder, a speed / quality setting, and gains leaving the file unchanged — with an estimate of the final duration / size for the choice made | 2026-11-20 |
 | 4 | Simple, or tricky and long? | Simple — one scout pass | 2026-11-20 |
-| 5 | Q1 — Where are the encoder and the speed / quality chosen? | | |
-| 6 | Q2 — Which speed / quality levels, and which default? | | |
-| 7 | Q3 — The encoder's default? | | |
-| 8 | Q4 — How is the duration estimated? | | |
+| 5 | Q1 — Where are the encoder and the speed / quality chosen? | The Copy ▾ / Save ▾ menus | 2026-11-20 |
+| 6 | Q2 — Which speed / quality levels, and which default? | Three levels, Quality the default | 2026-11-20 |
+| 7 | Q3 — The encoder's default? | Auto | 2026-11-20 |
+| 8 | Q4 — How is the duration estimated? | Both: previous exports' throughput, a trial render without one | 2026-11-20 |
+| 9 | Q5 — Fixed 30 fps or the source's rate? | | |
+| 10 | Q6 — Show the time left during the export? | | |
+| 11 | Q7 — Where is the estimate shown? | | |
+| 12 | Q8 — How do the ▾ menus hold the choices? | | |
 
 ---
 
