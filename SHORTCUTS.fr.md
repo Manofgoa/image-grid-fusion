@@ -25,6 +25,8 @@ L'application montre cette liste quand sa langue est le français (menu **⚙** 
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | Dans la zone de recherche, la vue précédente — le premier appui d'un cycle donnant la vue dossiers aussi ; la vue dossiers, au dossier de base aussi |
 | <kbd>Ctrl</kbd>+<kbd>L</kbd> | Aller dans le champ de la zone URL, son texte sélectionné, en ouvrant l'explorateur de fichiers s'il est replié |
 | <kbd>Space</kbd> | Lecture / pause de la grille — pas dans un champ de texte |
+| <kbd>Alt</kbd>+<kbd>←</kbd>, le bouton <kbd>Précédent</kbd> de la souris | Revenir à l'endroit que l'explorateur de fichiers montrait avant — un dossier, une vue, un groupe, une recherche, des images similaires, une liste GIPHY — tel qu'on l'a quitté, sa tuile sélectionnée et sa liste défilée ; pas dans un champ de texte des options, rien tant que l'explorateur est replié |
+| <kbd>Alt</kbd>+<kbd>→</kbd>, le bouton <kbd>Suivant</kbd> de la souris | Aller à l'endroit que Précédent a quitté |
 
 Dans un champ de texte, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>Z</kbd>,
 <kbd>Ctrl</kbd>+<kbd>Y</kbd>, <kbd>Delete</kbd> et <kbd>Escape</kbd> agissent sur son texte.
