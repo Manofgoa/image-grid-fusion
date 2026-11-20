@@ -1044,6 +1044,20 @@ What makes an MP4 export fast, and what the user trades for speed (origin:
   used from the caller's thread only. A frame a source replaced is given back once the frame before is
   composed — never earlier. Each stage's busy time is in `GridExport.Result.Times`, the Debug log's
   `stages` line naming the one the export waits for.
+- **Two frames composed at once** (`GridExport.Composers`): GDI+ draws a bitmap from one thread at a time, so each
+  composer draws its own copy of the frames every frame shows — the stills, a frozen page, copied before the
+  composers start (`GridExport.Copy`, never `Image.Clone`) — and a decoded frame shown by several frames is a
+  `SharedFrame`, locked while drawn, in the items' order, and given back to its reader after the last frame showing
+  it. The canvases come from a pool a few deep (`CanvasPool`), so frames composed out of order never pile up. A new
+  bitmap every frame reads goes through the same copy. GDI+ serialises much of its drawing: the second composer
+  gains about 10 %.
+- **A video drawn small is decoded small** (`GridExport.ReduceDecoding`): a video in a cell drawn below 0.9 of its
+  frames' size — `CanvasSizer.DrawnScale`, × 1.25 with an Animations motion — is decoded straight at that size by
+  Media Foundation's video processor (`PageSource.OpenAnimation(scale)`, `VideoReader.Open(path, scale)`), its
+  first frame staying full; the pixels differ a little from GDI+'s bicubic of the full frame. The layers and the
+  Grid background's image keep their full frames.
+- **A reader seeks a far time even before its first frame** (`VideoReader.Read`): a starting point or a trim minutes
+  into a long video is sought, never decoded from the file's start; a seek past the end ends the reading.
 - **No copy through managed memory**: the frames go from Media Foundation to a bitmap, and from the
   canvas to the encoder's buffer, by one native copy each (`MediaFoundation.CopyImage`). A new hand-over
   does the same.
