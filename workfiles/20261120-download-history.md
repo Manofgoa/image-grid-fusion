@@ -71,7 +71,8 @@ its thumbnail — and moves it to the top.
   window is hidden.
 - **Written by the normal instance only**: a `--new-instance` reads the history and shows it, but its loads, its
   removals and its limit changes write nothing into it (RULES.md § Single Instance — the agents' test launches leave
-  the user's history alone).
+  the user's history alone). **Its loads are kept in memory** for its session — the entry at the top of the view, its
+  thumbnail held as a bitmap — so a test launch shows what it loaded; gone when it closes.
 - **Loaded at start-up** off the UI thread; an **unreadable list** follows `../CLAUDE.md` § Config Files — renamed to
   `.bak`, an empty history in its place, the status line saying so. A thumbnail missing shows the tile's generic
   picture.
@@ -131,6 +132,7 @@ views drop-down after its icon (🕘, `UiIcons.DownloadHistory`, also the ⚙ su
 | The limit's values and default read from the settings, a foreign value giving 1000 (`DownloadHistory.LimitOf`) | `tests/ImageGridFusion.Tests/Web/DownloadHistoryTests.cs` | Create |
 | The search's filter: name and URL words, whole words first, newest first within a level | `tests/ImageGridFusion.Tests/Web/DownloadHistoryTests.cs` | Create |
 | `Remove` and `Clear` drop the entries and their thumbnails; a read-only history (`--new-instance`) writes nothing | `tests/ImageGridFusion.Tests/Web/DownloadHistoryTests.cs` | Create |
+| A read-only history keeps its loads in memory, their thumbnails with them, and writes nothing | `tests/ImageGridFusion.Tests/Web/DownloadHistoryTests.cs` | Update |
 | The Downloads view in the Ctrl+F cycle, left out while not offered | `tests/ImageGridFusion.Tests/Explorer/ViewCycleTests.cs` | Update |
 
 ---
@@ -194,6 +196,14 @@ No project rule broken. Choices the frozen design left open:
   `AppSettings` reads the settings file next to the test runner.
 - **Docs**: a RULES.md § Download History section; GLOSSARY rows *Download history* and *Downloads view*; README's
   Downloads view bullet; SHORTCUTS' Ctrl+F row — each in both languages.
+
+### Iteration 5 — 2026-11-21 — ⚙️ Post-implementation — Test instance loads shown
+
+Tested by hand: a content loaded in the agent's `--new-instance` launch never showed in the Downloads view — the
+instance recorded nothing, not even in memory (Iteration 4's choice), so the feature looked broken in every test
+launch. The user dismissed the question offering memory or a normal launch and asked to continue: the recommended option
+is taken. A `--new-instance` now keeps its loads **in memory** for its session — the entry at the top, its thumbnail held
+as a bitmap — and still writes nothing to the disk.
 
 ---
 
