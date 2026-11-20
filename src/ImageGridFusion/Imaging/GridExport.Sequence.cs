@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
 using ImageGridFusion.Composition;
 
 namespace ImageGridFusion.Imaging;
@@ -98,9 +100,27 @@ internal static partial class GridExport
     /// <summary>
     /// Writes the surfaces one after the other to <paramref name="path"/> in <paramref name="format"/>, 30 fps, as
     /// <see cref="RenderAnimation"/> writes one grid: a surface's readers opened when its span begins and closed when it
-    /// ends, so only one surface's are open at a time. Blocks: meant to run off the UI thread.
+    /// ends, so only one surface's are open at a time. An MP4 is written by the encoder <paramref name="choice"/> asks
+    /// for — the GPU's when <paramref name="gpu"/>, the CPU's writing it again when that one fails — at its
+    /// quality-vs-speed, still at 30 fps and one frame at a time (workfiles/20261120-long-video-export-speed.md,
+    /// Iteration 9). Blocks: meant to run off the UI thread.
     /// </summary>
-    public static Result RenderSequence(Sequence sequence, Format format, string path, IProgress<double>? progress, CancellationToken cancellation, string? logPath = null)
+    public static Result RenderSequence(Sequence sequence, Format format, string path, IProgress<double>? progress, CancellationToken cancellation, string? logPath = null, ExportChoice? choice = null, bool gpu = false)
+    {
+        choice ??= ExportChoice.Default;
+        bool video = format == Format.Mp4;
+        try
+        {
+            return RenderSurfaces(sequence, format, path, progress, cancellation, logPath, choice, video && gpu);
+        }
+        catch (Exception e) when (video && gpu && e is COMException or InvalidOperationException && !cancellation.IsCancellationRequested)
+        {
+            TryDelete(path);
+            return RenderSurfaces(sequence, format, path, progress, cancellation, logPath, choice, false) with { GpuFailed = true };
+        }
+    }
+
+    private static Result RenderSurfaces(Sequence sequence, Format format, string path, IProgress<double>? progress, CancellationToken cancellation, string? logPath, ExportChoice choice, bool gpu)
     {
         var shared = sequence.Shared;
         var sharedReaders = new AnimationReader?[shared?.Items.Count ?? 0];
@@ -117,7 +137,8 @@ internal static partial class GridExport
             using var g = Graphics.FromImage(bitmap);
             encoder = format == Format.Gif
                 ? GifEncoder.Create(path, canvas)
-                : VideoEncoder.Create(path, canvas, sequence.Length, sequence.Sounds, sequence.Fade);
+                : VideoEncoder.Create(path, canvas, sequence.Length, sequence.Sounds, sequence.Fade, new VideoEncoding(gpu, choice.QualityVsSpeed, FrameRate.Default));
+            var clock = Stopwatch.StartNew();
             probe.Sample(0, encoder, $"encoder created, canvas {canvas.Width} x {canvas.Height}");
             for (int i = 0; i < sharedReaders.Length; i++)
             {
@@ -197,8 +218,8 @@ internal static partial class GridExport
             probe.Sample(count, encoder, "finished");
             finished = true;
             return encoder is VideoEncoder video
-                ? new Result(canvas, sequence.Length, count, video.MixedSounds, video.FailedSounds, probe.PeakPrivateBytes)
-                : new Result(canvas, sequence.Length, count, [], [], probe.PeakPrivateBytes);
+                ? new Result(canvas, sequence.Length, count, video.MixedSounds, video.FailedSounds, probe.PeakPrivateBytes) { UsedGpu = video.UsesGpu, Elapsed = clock.Elapsed }
+                : new Result(canvas, sequence.Length, count, [], [], probe.PeakPrivateBytes) { Elapsed = clock.Elapsed };
         }
         finally
         {

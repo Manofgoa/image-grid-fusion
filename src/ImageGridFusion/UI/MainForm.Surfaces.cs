@@ -586,18 +586,21 @@ internal sealed partial class MainForm
         using (sequence)
         {
             bool gif = format == GridExport.Format.Gif;
+            var choice = CurrentExportChoice;
+            bool gpu = !gif && choice.UsesGpu(HardwareEncoding.Available);
             this.BeginWriting(path, format);
             var cancellation = this.BeginExport(gif ? Strings.MainStatusExportingGif0 : Strings.MainStatusExportingVideo0, cancellable: true);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
             var progress = new Progress<double>(done =>
             {
                 if (this.IsExporting)
                 {
-                    this.ShowStatus(Texts.Format(gif ? Strings.MainStatusExportingGif : Strings.MainStatusExportingVideo, done));
+                    this.ShowStatus(gif ? Texts.Format(Strings.MainStatusExportingGif, done) : ExportingVideoText(done, clock.Elapsed));
                 }
             });
             try
             {
-                return await Task.Run(() => GridExport.RenderSequence(sequence, format, path, progress, cancellation, ExportLogPath()));
+                return await Task.Run(() => GridExport.RenderSequence(sequence, format, path, progress, cancellation, ExportLogPath(), choice, gpu));
             }
             catch (OperationCanceledException)
             {
