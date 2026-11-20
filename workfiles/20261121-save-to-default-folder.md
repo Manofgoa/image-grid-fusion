@@ -60,6 +60,7 @@ Components concerned:
 - After the copy, everything Save… does afterwards happens too: the file **added to the index** when it lands under
   the base folder or a secondary source (`AddSavedToIndex`), the **cell adopting** the saved file
   (`SourceImage.AdoptFile`), the **status line** saying where it went.
+- **No keyboard shortcut**: the context menus only.
 - One route for every place offering it, beside `SaveDownloadedAsync` in `FileExplorerPanel.Save.cs`; the copy and
   what follows it shared by both routes rather than repeated.
 
@@ -114,7 +115,7 @@ downloaded into:
       Save…?~~ → Greyed, its tooltip saying why
 - [x] ~~The item's label: fixed (*Save to default folder*), or naming the target (*Save to Videos*, the folder's name)?~~
       → Naming the target; *Save to default folder…* while unset
-- [ ] A keyboard shortcut for it — e.g. on the URL zone — or none?
+- [x] ~~A keyboard shortcut for it — e.g. on the URL zone — or none?~~ → None: the context menus only
 
 ---
 
@@ -142,6 +143,10 @@ The GIPHY GIF's folder answered « GifVideo » — read as a possible fifth kind
 folder, tested before Video. A kept folder gone is asked again; a file of no kind greys the item with its reason; the
 label names the target folder. The keyboard shortcut stays open.
 
+### Iteration 4 — 2026-11-21
+
+No keyboard shortcut: the item lives in the context menus only. Every question answered.
+
 ---
 
 ## Implementation Log
@@ -153,7 +158,7 @@ label names the target folder. The keyboard shortcut stays open.
 | RULES.md § Save Dialogs, § App Settings | | | |
 | GLOSSARY (EN / FR) | | | |
 | README (EN / FR) | | | |
-| SHORTCUTS (EN / FR) | | | Only if a shortcut is added |
+| SHORTCUTS (EN / FR) | — | — | Not concerned: no shortcut |
 
 ---
 
@@ -173,7 +178,7 @@ label names the target folder. The keyboard shortcut stays open.
 | 10 | A kept folder gone? | Asked again with the folder picker | 2026-11-21 |
 | 11 | A file of none of the four kinds? | The item greyed, its tooltip saying why | 2026-11-21 |
 | 12 | The item's label? | Naming the target folder; *Save to default folder…* while unset | 2026-11-21 |
-| 13 | A keyboard shortcut? | | |
+| 13 | A keyboard shortcut? | None | 2026-11-21 |
 | 14 | « GifVideo »: a fifth kind, a GIF delivered as a video, with its own folder? | Yes, a fifth folder | 2026-11-21 |
 
 ---
