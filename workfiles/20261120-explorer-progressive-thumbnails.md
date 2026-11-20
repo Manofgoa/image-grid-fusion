@@ -176,6 +176,10 @@ Q&A 9-12: the folder tiles keep one step at 256, scheduled with the others; a fa
 Shell thumbnail; GIPHY shows its still before the animated GIF, the visible tiles first; the lowest step of every loaded
 tile is kept in a cache of its own. Every Open Question answered.
 
+### Iteration 4 — 2026-11-20 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a worktree on `feature/explorer-progressive-thumbnails`.
+
 ---
 
 ## Implementation Log
