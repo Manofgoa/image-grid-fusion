@@ -129,6 +129,11 @@ is off or holds one surface. No question left. Still proposed, carried into the 
 pause on the new active surface's start; out of the undo history; unchecked by the Global Reset and Clear all; locked
 while exporting.
 
+### Iteration 4 — 2026-11-20 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a worktree (`feature/surface-cascade-full-preview`). The scope is
+the design as it stands at Iteration 3, the proposals carried into it included.
+
 ---
 
 ## Implementation Log
