@@ -76,6 +76,8 @@ letter; the tab's tooltip names its shortcut.
 | <kbd>Ctrl</kbd>+<kbd>Wheel</kbd> | Finer zoom — 1 % a notch, 5 % above 200 % |
 | <kbd>Shift</kbd> held while dragging an image | Ignore the magnetic stops |
 | <kbd>Double-click</kbd> a separator | Put it back where the layout has it |
+| <kbd>Click</kbd> an icon of a cell's effects strip | Select the cell — or the layer, or the background image — and that effect's tab |
+| <kbd>Ctrl</kbd>+<kbd>Click</kbd> an icon of a cell's effects strip | The same, and turn that effect off — its settings kept, its icon struck through — or back on when struck through |
 
 ## Crop and Blur Bars
 

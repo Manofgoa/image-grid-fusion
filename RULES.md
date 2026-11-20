@@ -374,6 +374,34 @@ Cutout's mask, a text layer's four, a future one — takes its color two ways, a
   the eyedropper (`ArmEyedropper`) and to the dialog (`PickColor`) alike: a new color option gets both,
   live, from it.
 
+### Effects Strip
+
+The effects a target carries, seen without selecting it (origin: `workfiles/20261120-active-effects-visible.md`),
+`UI/GridPreview.EffectsStrip.cs`:
+
+- **One definition**, `Composition/ActiveEffects.Of`, in the toolbar's order, each effect **on** or **off**
+  (`ActiveEffect`): **every effect on**, at its default settings too — as its tab's checkbox says —; and, **struck
+  through**, an effect off while its target's default has it on (a cell's Background turned off by the user, never by the
+  Grid background), or keeping settings that differ from the default's (its `TurnOn` read against the default's), so it
+  can be turned on again. The defaults: `ImageLook.None` for a cell, `Layer.DefaultLook` for a layer,
+  `BackgroundImage.DefaultLookFor` for the Grid background's image. A new effect is covered by itself; a new target
+  passes its own default look.
+- **Where**: a row of the effects' icons — their tabs', `UiIcons.Effect` — at the **top-left corner** of the hovered and the
+  selected cell, of the hovered and the selected layer while the Layers tab is selected (the upright rectangle around its
+  box, inside the canvas), and of the canvas for the background image while the Grid background tab is selected
+  (`GridPreview.BackgroundActive`), the top-left cell's strip going below it. One row: the icons that do not fit give way
+  to a `+N` chip; a cell keeps its × free.
+- **Not a helper indicator**: interaction feedback, like the × — the icons in their own colors on a dark translucent pill,
+  never fluorescent green; drawn by `GridPreview` only, never in `Compositor`, so never exported, copied nor read by the
+  eyedropper. Hidden during a drag, an export's lock and while the eyedropper is armed.
+- **Its icons take the mouse on their own area only**, before every other gesture: hovered, an icon's tooltip gives its
+  effect's line (`ActiveEffects.Describe`, `Crop — 16:9`), the chip's the lines it stands for; clicked, it selects its
+  target — the cell, the layer, the background's edit view — and that effect's tab (`EffectStripClicked`), turning
+  nothing on or off; with **Ctrl**, it also toggles the effect as the tab's checkbox does (`MainForm.StripClicked` →
+  `ToggleEffect`): off, its settings kept and its icon struck through, or back on from struck.
+- **A struck icon**: faded, a diagonal line across it, red over a dark halo (`PaintStruckIcon`); its tooltip reads the
+  settings it keeps, marked off (`Strings.UiEffectsStripOff`).
+
 ### On-Cell Handles
 
 - An effect's handles (e.g. the blur bars) are drawn on the **selected cell** only, while that

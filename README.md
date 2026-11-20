@@ -22,6 +22,7 @@ Each word used here has one meaning, given in the [Glossary](GLOSSARY.md); every
 - Several layouts per image count, picked from a strip of thumbnails — more of them under its **More** group — plus a mirror toggle and two **Auto** buttons shaping the cells after their images; drag the separator between two cells to resize them (see Layouts)
 - No image list: the grid preview *is* the interface
   - Click a cell to select it; the effect tabs act on the selected cell (see Effects)
+  - Hovering a cell shows, at its top-left corner, the icons of its effects turned on — and, struck through, those turned off that keep settings of their own; its settings in each icon's tooltip; a click on one selects the cell and that effect's tab, Ctrl + click turns that effect off, or back on when struck through ([keys](SHORTCUTS.md#mouse-over-the-grid)). The selected cell keeps them, a layer shows its own while the Layers tab is selected, the background image while the Grid background tab is
     - The selected cell shows, in fluorescent green at its bottom left, after a folder icon, the name of the file its image came from — shortened in the middle when too wide, the extension kept; hover it for the full path. Never in the exports
     - The folder icon left of the name opens Explorer on the file's folder, the file selected (a file moved or deleted since: its folder opens, if still there, and the status bar says so)
     - An image without a file shows how it arrived instead, with no icon: *Pasted image*, *Pasted text* or *Dropped text*

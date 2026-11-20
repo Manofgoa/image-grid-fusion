@@ -1128,6 +1128,7 @@ internal sealed partial class MainForm : Form
         _resetButton.SizeChanged += (_, _) => FitEffectRows();
         _tabsRow.Paint += (_, e) => PaintOptionsEdge(e.Graphics, _tabsRow, standing: false);
         _effectTabs.TabClicked += (_, effect) => SelectEffect(effect);
+        this._preview.EffectStripClicked += (_, click) => this.StripClicked(click);
         _effectTabs.CheckClicked += (_, effect) => ToggleEffect(effect);
         _toolTip.SetToolTip(_effectResetButton, Strings.MainEffectResetTip);
         _toolTip.SetToolTip(_resetButton, Strings.MainResetTip);
@@ -1564,22 +1565,8 @@ internal sealed partial class MainForm : Form
             this._bordersOpacityIcon.Image, this._cutoutColorOpacityIcon.Image];
         foreach (var effect in Enum.GetValues<ImageEffect>())
         {
-            _effectTabs.SetIcon(effect, effect switch
-            {
-                // Emoji first; Crop's drawing kept, no emoji saying it (RULES.md § Icons).
-                ImageEffect.Background => UiIcons.Background.Copy(size),
-                ImageEffect.Crop => EffectIcons.Crop(size),
-                ImageEffect.Cutout => UiIcons.Cutout.Copy(size),
-                ImageEffect.Upscale => UiIcons.Upscale.Copy(size),
-                ImageEffect.Zoom => UiIcons.Zoom.Copy(size),
-                ImageEffect.Animations => UiIcons.Animations.Copy(size),
-                ImageEffect.Rotate => UiIcons.Rotate.Copy(size),
-                ImageEffect.Flip => UiIcons.Flip.Copy(size),
-                ImageEffect.Frames => UiIcons.Frames.Copy(size),
-                ImageEffect.Colors => UiIcons.Colors.Copy(size),
-                ImageEffect.Volume => UiIcons.Volume.Copy(size),
-                _ => UiIcons.Blur.Copy(size),
-            });
+            // Emoji first; Crop's drawing kept, no emoji saying it (RULES.md § Icons) — the effects strip's icons too.
+            _effectTabs.SetIcon(effect, UiIcons.Effect(effect).Copy(size));
         }
 
         // Its icon with a gap after it: a button lays its image and its text side by side, touching.
@@ -4294,6 +4281,20 @@ internal sealed partial class MainForm : Form
         UpdateEffects();
     }
 
+    /// <summary>
+    /// A click on an icon of the effects strip selects its effect's tab; with Ctrl, it also toggles it as its checkbox does —
+    /// an effect on turned off, its settings kept, a struck one turned back on with them
+    /// (workfiles/20261120-active-effects-visible.md, Iterations 6 and 7).
+    /// </summary>
+    private void StripClicked(GridPreview.EffectStripClick click)
+    {
+        this.SelectEffect(click.Effect);
+        if (click.Toggle && this._preview.SelectedImage is not null)
+        {
+            this.ToggleEffect(click.Effect);
+        }
+    }
+
     /// <summary>A click on a tab's checkbox turns its effect on or off, keeping its settings, and selects the tab.</summary>
     private void ToggleEffect(ImageEffect effect)
     {
@@ -5718,6 +5719,9 @@ internal sealed partial class MainForm : Form
 
         // The canvas's edges likewise, with the Format tab (workfiles/20261104-output-format-edge-drag.md).
         this._preview.FormatActive = this._selectedGlobalEffect == GlobalEffect.Format && enabled;
+
+        // The background image's effects strip likewise, with the Grid background tab (workfiles/20261120-active-effects-visible.md).
+        this._preview.BackgroundActive = this._selectedGlobalEffect == GlobalEffect.GridBackground && enabled;
         _formatStrip.Selected = _preview.Format;
         _formatStrip.SetGrid(_preview.ActiveLayout, _preview.FreeRatio);
         this.ShowCustomFields();
