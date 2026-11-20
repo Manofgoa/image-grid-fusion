@@ -203,7 +203,9 @@ Les fonctionnalités qui en ont besoin les proposeront à nouveau.</value></data
   <data name="ExplorerAllCounts" xml:space="preserve"><value>Tout : {0}, {1}</value></data>
   <data name="ExplorerAllFiles" xml:space="preserve"><value>Tous les fichiers ({0:N0})</value></data>
   <data name="ExplorerBreadcrumbOpen" xml:space="preserve"><value>Ouvrir {0}</value></data>
-  <data name="ExplorerBreadcrumbUp" xml:space="preserve"><value>Remonter au dossier parent (Backspace, Alt+↑)</value></data>
+  <data name="ExplorerBreadcrumbUp" xml:space="preserve"><value>Remonter au dossier parent (Alt+↑)</value></data>
+  <data name="ExplorerBreadcrumbBack" xml:space="preserve"><value>Précédent (Backspace, Alt+←, bouton Précédent de la souris)</value></data>
+  <data name="ExplorerBreadcrumbForward" xml:space="preserve"><value>Suivant (Alt+→, bouton Suivant de la souris)</value></data>
   <data name="ExplorerCancel" xml:space="preserve"><value>Annuler</value></data>
   <data name="ExplorerCaptionEngineFailed" xml:space="preserve"><value>Le moteur de descriptions n'a pas pu démarrer : {0}</value></data>
   <data name="ExplorerChooseFolder" xml:space="preserve"><value>Choisir un dossier…</value></data>

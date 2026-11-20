@@ -3,7 +3,8 @@ using ImageGridFusion.Resources;
 namespace ImageGridFusion.UI;
 
 /// <summary>
-/// The file explorer's breadcrumb, in its caption line while the folder view shows: the ↑ button, the
+/// The file explorer's breadcrumb, in its caption line while the folder view shows: the ← / → buttons walking the
+/// explorer's history (workfiles/20261120-explorer-back-navigation.md), the ↑ button, the
 /// base folder's name and every folder down to the open one — each but the last opening its folder
 /// when clicked — then what the list holds. Too long for its width, it drops its first folders behind
 /// an ellipsis, the open folder always shown. See workfiles/20260930-file-explorer-folder-view.md § Layout.
@@ -30,8 +31,12 @@ internal sealed class Breadcrumb : Control
     private Color _sourceColor;
     private string _trailing = "";
     private Rectangle _up;
+    private Rectangle _back;
+    private Rectangle _forward;
+    private bool _canGoBack;
+    private bool _canGoForward;
 
-    // What the mouse is over: -1 the ↑ button, a depth for a folder, int.MinValue nothing.
+    // What the mouse is over: -1 the ↑ button, -2 ←, -3 →, a depth for a folder, int.MinValue nothing.
     private int _hovered = int.MinValue;
 
     public Breadcrumb()
@@ -42,6 +47,12 @@ internal sealed class Breadcrumb : Control
 
     /// <summary>The ↑ button: the parent folder is to open.</summary>
     public event EventHandler? UpRequested;
+
+    /// <summary>The ← button: the place shown before is asked for.</summary>
+    public event EventHandler? BackRequested;
+
+    /// <summary>The → button: the place Back left is asked for.</summary>
+    public event EventHandler? ForwardRequested;
 
     /// <summary>A folder of the path was clicked: its depth, 0 for the base folder.</summary>
     public event EventHandler<int>? SegmentClicked;
@@ -65,6 +76,19 @@ internal sealed class Breadcrumb : Control
         _hovered = int.MinValue;
         _toolTip.SetToolTip(this, null);
         Invalidate();
+    }
+
+    /// <summary>Whether ← and → lead anywhere: greyed and inert otherwise.</summary>
+    public void SetHistory(bool canGoBack, bool canGoForward)
+    {
+        if (canGoBack == this._canGoBack && canGoForward == this._canGoForward)
+        {
+            return;
+        }
+
+        this._canGoBack = canGoBack;
+        this._canGoForward = canGoForward;
+        this.Invalidate();
     }
 
     /// <summary>
@@ -91,15 +115,13 @@ internal sealed class Breadcrumb : Control
         g.Clear(BackColor);
         _links.Clear();
 
-        _up = new Rectangle(0, 0, LogicalToDeviceUnits(UpWidth), ClientSize.Height);
-        if (CanGoUp && _hovered == -1)
-        {
-            using var fill = new SolidBrush(SystemColors.ControlLight);
-            g.FillRectangle(fill, _up);
-            g.DrawRectangle(SystemPens.HotTrack, new Rectangle(_up.X, _up.Y, _up.Width - 1, _up.Height - 1));
-        }
-
-        TextRenderer.DrawText(g, "↑", Font, _up, CanGoUp ? SystemColors.ControlText : SystemColors.GrayText, Flags | TextFormatFlags.HorizontalCenter);
+        int button = this.LogicalToDeviceUnits(UpWidth);
+        this._back = new Rectangle(0, 0, button, this.ClientSize.Height);
+        this._forward = new Rectangle(this._back.Right, 0, button, this.ClientSize.Height);
+        _up = new Rectangle(this._forward.Right, 0, button, ClientSize.Height);
+        this.DrawButton(g, this._back, "←", this._canGoBack, -2);
+        this.DrawButton(g, this._forward, "→", this._canGoForward, -3);
+        this.DrawButton(g, this._up, "↑", this.CanGoUp, -1);
         if (_segments.Count == 0)
         {
             return;
@@ -185,6 +207,14 @@ internal sealed class Breadcrumb : Control
         {
             UpRequested?.Invoke(this, EventArgs.Empty);
         }
+        else if (hit == -2)
+        {
+            this.BackRequested?.Invoke(this, EventArgs.Empty);
+        }
+        else if (hit == -3)
+        {
+            this.ForwardRequested?.Invoke(this, EventArgs.Empty);
+        }
         else if (hit >= 0)
         {
             SegmentClicked?.Invoke(this, hit);
@@ -196,6 +226,16 @@ internal sealed class Breadcrumb : Control
         if (CanGoUp && _up.Contains(point))
         {
             return -1;
+        }
+
+        if (this._canGoBack && this._back.Contains(point))
+        {
+            return -2;
+        }
+
+        if (this._canGoForward && this._forward.Contains(point))
+        {
+            return -3;
         }
 
         foreach (var (bounds, depth) in _links)
@@ -221,6 +261,8 @@ internal sealed class Breadcrumb : Control
         _toolTip.SetToolTip(this, hit switch
         {
             -1 => Strings.ExplorerBreadcrumbUp,
+            -2 => Strings.ExplorerBreadcrumbBack,
+            -3 => Strings.ExplorerBreadcrumbForward,
             >= 0 => Texts.Format(Strings.ExplorerBreadcrumbOpen, _segments[hit]),
             _ => null,
         });
@@ -229,6 +271,19 @@ internal sealed class Breadcrumb : Control
 
     /// <summary>What separates a segment from the one before it: a clear bar before a secondary source's name, › otherwise.</summary>
     private string SeparatorBefore(int depth) => depth == this._sourceAt ? SourceSeparator : Separator;
+
+    /// <summary>A button of the breadcrumb: framed while hovered, greyed when it leads nowhere.</summary>
+    private void DrawButton(Graphics g, Rectangle bounds, string glyph, bool enabled, int hit)
+    {
+        if (enabled && this._hovered == hit)
+        {
+            using var fill = new SolidBrush(SystemColors.ControlLight);
+            g.FillRectangle(fill, bounds);
+            g.DrawRectangle(SystemPens.HotTrack, new Rectangle(bounds.X, bounds.Y, bounds.Width - 1, bounds.Height - 1));
+        }
+
+        TextRenderer.DrawText(g, glyph, this.Font, bounds, enabled ? SystemColors.ControlText : SystemColors.GrayText, Flags | TextFormatFlags.HorizontalCenter);
+    }
 
     private int Measure(string text) => text.Length == 0 ? 0 : TextRenderer.MeasureText(text, Font, Size.Empty, Flags).Width;
 
