@@ -1,7 +1,7 @@
 # Explorer Back Navigation
 
 > Working document — a history of the places the file explorer showed, walked back and forward like a
-> browser's: the mouse's Back / Forward buttons, Backspace, Alt+← / Alt+→.
+> browser's: the mouse's Back / Forward buttons, Backspace, Alt+← / Alt+→, the breadcrumb's ← / →.
 > This file is the source of truth for the planned work until implemented,
 > then the log of every adjustment made to it afterwards.
 
@@ -18,15 +18,17 @@ buttons do nothing.
 The user's request (2026-11-20): *Explorateur : retour arrière — clic bouton retour souris, touche retour
 arrière.*
 
-Agreed at scoping (Q&A 1–4):
+Agreed (Q&A 1–12):
 
 - **Back means the place shown before**, as in a browser or Windows' Explorer, with **Forward** to walk
   it again. **Alt+↑ stays the parent folder.**
 - **Every move of the explorer is a step of its history**: a folder opened (a secondary source's
   included), another view picked, a People group opened or closed, a search, *Similar to …*, a GIPHY list.
-- **The mouse's Back button works anywhere in the window**, not over the explorer alone — the grid has no
-  other use for it.
-- The subject is expected to be straightforward: one scouting pass.
+- **The mouse's Back / Forward buttons and Alt+← / Alt+→ work anywhere in the window**; the breadcrumb
+  gets **← / →** buttons beside its ↑.
+- With the explorer **collapsed**, nothing happens.
+- **Not persisted**: empty at each launch, **50 places** at most.
+- Going back gives the place **as it was left**: its tile selected and its list scrolled where it stood.
 
 No row of `TODO-FEATURES.md` matches the request.
 
@@ -45,6 +47,7 @@ No row of `TODO-FEATURES.md` matches the request.
 | A GIPHY search / the trending | `SearchGiphy` / `ShowGiphyTrending` | **One API call each** (budget: 100 an hour). `_giphyKept` keeps **the last list per kind** only |
 | Backspace, Alt+↑ on the tiles | `ThumbnailGrid` (`UpRequested`) → `GoUp` | `ThumbnailGrid.cs:579-590` |
 | Alt+↑ in the search box | `OnSearchKeyDown` → `GoUp` | |
+| The list's scroll | `ThumbnailGrid.AutoScrollPosition`; tiles loaded a load at a time (`ShowLoaded`) | |
 
 The mouse's side buttons: nothing handles `WM_XBUTTONUP` nor `WM_APPCOMMAND`. Windows turns an
 unhandled X-button release into `WM_APPCOMMAND` (`APPCOMMAND_BROWSER_BACKWARD` / `FORWARD`), which
@@ -55,29 +58,46 @@ command comes from a keyboard's Back / Forward media keys.
 
 ## History
 
-*(To complete once the Open Questions are answered.)*
-
 - **A place** (`ExplorerPlace`, an immutable record): the view, the open folder and the source it is in,
-  the People group open, the search box's text, the *Similar to* source, the GIPHY kind and query — and
-  the tile selected when it was left, to select it again.
+  the People group open, the search box's text, the *Similar to* source, the GIPHY kind with its list
+  (below) — and, **when it is left**, the tile selected, the tiles loaded and the list's scroll position.
 - **One history** of places, held by the explorer, a cursor in it: a move pushes the new place and drops
   what Forward could reach; Back and Forward move the cursor and **show the place** without pushing.
+  Pushing a place equal to the current one adds no step. **50 places** at most, the oldest dropped first.
+  Empty at each launch, its first place the one the explorer opens on; never written to disk.
+- **A search typed is no step by itself**: the current place's search text follows the box while typing
+  (the place updated in place); the step is made by the next move, which leaves the place with its text.
+  Going back to it puts the text back in the box, and the search runs again (local, free).
+- **A GIPHY list is kept with its place**: its rows, whether more pages remain and its query, for the
+  session — so Back and Forward show it **without an API call** (§ Online Libraries: nothing calls the
+  API but a user's request). A place dropped from the history drops its list. A new key or a new rating
+  — which forget the kept lists today — drop them from the history too: such a place shows the view's
+  invitation, its query in the box.
 - **One route to show a place** (`ShowPlace`), through the existing routes (`SetMode`, `Navigate`,
-  `OpenSource` / `LeaveSource`, `OpenGroup`, `ShowSimilar`, the search box), flagged so they push nothing.
-- Pure logic (the list, the cursor, push, back, forward, cap) in a class of its own,
+  `OpenSource` / `LeaveSource`, `OpenGroup`, `ShowSimilar`, the search box), flagged so they push nothing;
+  then the selection and the scroll put back — enough tiles loaded first for the scroll to reach them.
+  A place that no longer exists — a folder gone, a group gone, a source removed — gives its nearest
+  existing one, as the open folder already does.
+- Pure logic (the list, the cursor, push, update in place, back, forward, cap) in a class of its own,
   `Explorer/ExplorerHistory`, unit-tested apart from the panel.
 
 ## Inputs
 
 | Input | Where | Does |
 |---|---|---|
-| Mouse Back / Forward (XButton1 / XButton2) | Anywhere in the main window | Back / Forward |
-| Back / Forward media keys | Anywhere in the main window | Back / Forward (the same `WM_APPCOMMAND`) |
+| Mouse Back / Forward (XButton1 / XButton2) | Anywhere in the main window, through `WM_APPCOMMAND` in `MainForm.WndProc` | Back / Forward |
+| Back / Forward media keys | Same | Back / Forward |
+| <kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>Alt</kbd>+<kbd>→</kbd> | Anywhere in the main window (`MainForm.ProcessCmdKey`), a text field of the grid's options keeping its keys | Back / Forward |
 | <kbd>Backspace</kbd> | The tiles focused | **Back** — today the parent folder |
-| <kbd>Alt</kbd>+<kbd>←</kbd> / <kbd>Alt</kbd>+<kbd>→</kbd> | *(Open Question)* | Back / Forward |
+| The breadcrumb's **←** / **→** | Before its ↑, greyed when there is nothing to go to | Back / Forward |
 | <kbd>Alt</kbd>+<kbd>↑</kbd>, the breadcrumb's ↑ | Unchanged | The parent folder — a move, so a step of the history |
 
-Backspace in the search box keeps deleting a character.
+- Backspace in the search box keeps deleting a character.
+- With the **explorer collapsed**, none of them does anything.
+- `SHORTCUTS.md` and `SHORTCUTS.fr.md` change in the same commit as the keys (RULES.md § Keyboard
+  Shortcuts): the File Explorer section's Backspace row, new rows for Alt+← / Alt+→ and the mouse's
+  buttons in the *Anywhere* section.
+- The ← / → buttons' tooltips are new texts, in both resource files (RULES.md § UI Language).
 
 ---
 
@@ -88,23 +108,25 @@ Backspace in the search box keeps deleting a character.
 | Push after Back drops the forward steps | `tests/ImageGridFusion.Tests/Explorer/ExplorerHistoryTests.cs` | Create |
 | Back / Forward at the ends do nothing, say so (`CanGoBack` / `CanGoForward`) | same | Create |
 | Pushing the place already current adds no step | same | Create |
-| The cap drops the oldest steps | same | Create |
-| *(rows for the answers to the Open Questions)* | | |
+| The cap keeps 50 places, the oldest dropped first | same | Create |
+| Updating the current place (the search text) adds no step, and Back then Forward gives the updated place | same | Create |
+| Leaving a place keeps its selection and scroll, given back by Back | same | Create |
 
-The panel's wiring (the keys, `WM_APPCOMMAND`, `ShowPlace`) is UI: checked by hand at the delivery launch.
+The panel's wiring (the keys, `WM_APPCOMMAND`, the breadcrumb buttons, `ShowPlace`) is UI: checked by
+hand at the delivery launch.
 
 ---
 
 ## Open Questions
 
-- [ ] A search typed live: when does it become a step — when the typing pauses, or only once the place is left (its text kept in the place, updated while typing)?
-- [ ] Back to a GIPHY list other than the last one kept per kind: show it again from a kept copy (memory), call the API again (budget), or skip it?
-- [ ] Where do Alt+← / Alt+→ work: the explorer focused only, or anywhere in the window (a text field aside)?
-- [ ] Should the breadcrumb get ← / → buttons beside its ↑, greyed when there is nothing to go to?
-- [ ] The mouse's Back button with the explorer collapsed: open it and go back, or do nothing?
-- [ ] Is the history kept between sessions, or empty at each launch?
-- [ ] What a place gives back: the tile selected only, or also the list's scroll position?
-- [ ] The history's cap (e.g. 50 places)?
+- [x] ~~A search typed live: when does it become a step?~~ → Once the place is left: its text kept in the place, updated while typing; typing adds no step
+- [x] ~~Back to a GIPHY list other than the last one kept per kind?~~ → Each list kept with its place for the session, shown again without an API call
+- [x] ~~Where do Alt+← / Alt+→ work?~~ → Anywhere in the window, a text field aside
+- [x] ~~← / → buttons in the breadcrumb?~~ → Yes, before its ↑, greyed when there is nothing to go to
+- [x] ~~The mouse's Back button with the explorer collapsed?~~ → Nothing happens
+- [x] ~~History kept between sessions?~~ → No: empty at each launch
+- [x] ~~What a place gives back?~~ → Its selected tile and its scroll position
+- [x] ~~The history's cap?~~ → 50 places
 
 ---
 
@@ -121,6 +143,15 @@ Scoping answered (Q&A 1–4): browser-like history with Forward, every move a st
 button anywhere in the window, Alt+↑ kept as the parent folder. Codebase scouted: the moves' routes, the
 `WM_APPCOMMAND` route through `MainForm.WndProc`, the GIPHY budget constraint. First shape of the history
 (`ExplorerPlace`, `ExplorerHistory`, `ShowPlace`); eight questions left open.
+
+### Iteration 2 — 2026-11-20
+
+The eight questions answered (Q&A 5–12): a search typed updates its place, the step made by the next
+move; GIPHY lists kept with their places, no API call on Back; Alt+← / Alt+→ anywhere; ← / → buttons in
+the breadcrumb; nothing while collapsed; not persisted, 50 places; selection and scroll given back.
+§ History and § Inputs completed, the Test Impact rows added. Derived from them, open to the user's
+reading: a place gone gives its nearest existing one; a new GIPHY key or rating drops the kept lists
+from the history.
 
 ---
 
@@ -143,14 +174,14 @@ button anywhere in the window, Alt+↑ kept as the parent folder. Codebase scout
 | 2 | Which moves does the history keep? | Folders, view changes, People groups, searches (a search, *Similar to*, a GIPHY list) | 2026-11-20 |
 | 3 | Where does the mouse's Back button work? | Anywhere in the window | 2026-11-20 |
 | 4 | Straightforward or tricky subject? | Straightforward | 2026-11-20 |
-| 5 | When does a search typed become a step? | | |
-| 6 | Back to an older GIPHY list? | | |
-| 7 | Where do Alt+← / Alt+→ work? | | |
-| 8 | ← / → buttons in the breadcrumb? | | |
-| 9 | The mouse's Back with the explorer collapsed? | | |
-| 10 | History kept between sessions? | | |
-| 11 | What a place gives back (selection, scroll)? | | |
-| 12 | The history's cap? | | |
+| 5 | When does a search typed become a step? | Once the place is left: its text kept with the place, typing adds no step | 2026-11-20 |
+| 6 | Back to an older GIPHY list? | Each list kept with its place for the session, no new call | 2026-11-20 |
+| 7 | Where do Alt+← / Alt+→ work? | Anywhere, a text field aside | 2026-11-20 |
+| 8 | ← / → buttons in the breadcrumb? | Yes, greyed when there is nothing to go to | 2026-11-20 |
+| 9 | The mouse's Back with the explorer collapsed? | Nothing happens | 2026-11-20 |
+| 10 | History kept between sessions? | No, empty at each launch | 2026-11-20 |
+| 11 | What a place gives back (selection, scroll)? | The selected tile and the scroll position | 2026-11-20 |
+| 12 | The history's cap? | 50 places | 2026-11-20 |
 
 ---
 
