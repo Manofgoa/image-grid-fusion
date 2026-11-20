@@ -38,9 +38,11 @@ drawn — on a target nobody touched:
 | Layer | `Layer.DefaultLook` — Background off | The Background shows only when **on** — off, it draws nothing, whatever its settings; the rest as a cell |
 | Background image | `BackgroundImage.DefaultLookFor(image)` — Background off, Fill pressed, a video's Volume on at 0 % | The Background only when on, as a layer's; Fill pressed and a muted sound do not show; Contain, a free zoom, a heard volume do |
 
-- **One definition** for the three targets, comparing a look with its target's default look effect by
-  effect (name to be chosen, e.g. `ActiveEffects.Of(look, defaultLook)`), in the toolbar's order; the
-  cell's case gives exactly `LookPreset.Saved`. A new effect is covered by it.
+- **One definition** for the three targets, `Composition/ActiveEffects.Of(look, defaults)`, in the toolbar's
+  order: `defaults` `null` for a cell, giving exactly `LookPreset.Saved`; otherwise each effect's state —
+  its settings while on, nothing while off — compared with the default's. A new effect is covered by it.
+- **Its tooltip line**: `ActiveEffects.Describe` → `LookPreset.Line(look, effect)`, the line `Describe`
+  writes, an effect off away from its default reading `Volume — off` (`Strings.UiDescOff`).
 - An effect that **does not apply** to the content (Frames on a still) is never on, so never shown.
 
 ---
@@ -51,15 +53,16 @@ drawn — on a target nobody touched:
   nothing else uses: the ×, the zoom badge and the position readout hold the top-right, the ✥ the center,
   the *Cutting out…* / *Not upscaled* badges the bottom center, the file name the bottom-left, the
   progress line the bottom edge.
-- **What**: one icon per effect shown, **the icon of its tab** — the same `UiIcons` field, Crop's
-  `EffectIcons.Crop` drawing (RULES.md § Icons: one icon per action) — at 16 logical px, in the
-  toolbar's order.
+- **What**: one icon per effect shown, **the icon of its tab** — `UiIcons.Effect(effect)`, which the tabs
+  read too (`MainForm.UpdateEffectIcons`), Crop's drawing a field of its own, `UiIcons.Crop` (RULES.md § Icons:
+  one icon per action) — at 16 logical px, in the toolbar's order. Drawn by `GridPreview.EffectsStrip.cs`.
 - **Look — not a helper indicator**: it is interaction feedback, like the × (RULES.md § On-Cell Helper
   Indicators), so **never fluorescent green**: the icons in their own colors on a dark translucent pill,
   the *Cutting out…* badge's black (alpha 190), square corners. The emojis keep their colors (Direct2D,
   `UiIcon`), never redrawn in one color.
 - **When**: over the **hovered** target with the × — and over the **selected** target too, hovered or
-  not (a selected cell, or the selected layer) — while nothing is dragged, the grid not locked by an export;
+  not (a selected cell, or the selected layer) — while nothing is dragged — an image, a layer pressed or
+  turned —, the grid not locked by an export, the eyedropper not armed;
   never in `Compositor`, never exported, never copied (Cell copy) nor read by the eyedropper (it reads
   a snapshot of `Compositor.Draw`).
 - **Nothing**: a cell with no effect shown, an empty cell, a text laying out its zoom with nothing else.
@@ -70,7 +73,8 @@ drawn — on a target nobody touched:
 
 - **Hovering an icon** shows its tooltip: the effect's name and key values — its `LookPreset.Describe`
   line (`Crop — 16:9`), computed against the target's own default, in the UI language.
-- **Clicking an icon** selects its target — the cell, or the layer — and **selects that effect's tab**, its
+- **Clicking an icon** selects its target — the cell, the layer, or for the background image its edit view
+  opened — and **selects that effect's tab** (`GridPreview.EffectStripClicked` → `MainForm.SelectEffect`), its
   options shown; the effect's on / off is untouched. The `+N` chip only selects the target. The strip takes
   the mouse on its own icons only (§ On-Cell Handles' priority rule), the rest of the cell keeping its
   gestures. A new shortcut row in `SHORTCUTS.md` / `SHORTCUTS.fr.md` (§ Mouse Over the Grid).
@@ -85,8 +89,9 @@ drawn — on a target nobody touched:
   cell under the cursor shows its own, the layers being out of the mouse's way.
 - **Background image**: while the **Grid background tab is selected** and it holds an image, its strip shows
   at the **canvas's top-left corner**, hovered or not — the cells covering it, it has no hover of its own.
-  The strip of the top-left cell, when it shows too, goes just below it. A click on an icon selects that
-  effect's tab, the background being edited from the Grid background's options (its edit view).
+  The strip of the top-left cell, when it shows too, goes just below it. A click on an icon opens the
+  background's edit view, then selects that effect's tab, so the tab acts on the background
+  (`GridPreview.BackgroundActive`, set by `MainForm` as `LayersActive`).
 - **Show every strip at once** (a key held): not now — hover and selection only.
 - **Edit views** (layer, background): the edited target is the view's one cell, so its strip shows by
   hovering it, as any cell's — its default look being its target's (layer or background), never a cell's.
@@ -154,6 +159,22 @@ showing every strip at once. Added § Documentation. No open question left.
 Go given: code, unit tests and documentation, in a worktree (`.claude/worktrees/active-effects-visible`, branch
 `feature/active-effects-visible`). Scope frozen as the sections above stand.
 
+### Iteration 5 — 2026-11-20 — 🧭 Implementation choices
+
+- **The background strip's click opens its edit view**, then selects the tab: selecting the tab alone would
+  have made it act on the selected cell, not on the background.
+- **Hidden also** while the eyedropper is armed and while a layer is pressed or turned, besides a drag and an
+  export's lock.
+- **Over an icon, nothing under it is hovered**: `OnMouseMove` returns once the strip takes the cursor, so the
+  cell's own hover (separators, bars, ✥) is left as it stood.
+- **The cells' strips show while the Layers tab is selected too**, as the × does; the layers' strips are drawn
+  over them.
+- **One icon per effect** became `UiIcons.Effect`, the tabs reading it too, Crop's drawing the field `UiIcons.Crop`.
+- **French term** *bandeau d'effets*: *barre des effets* already names the effects toolbar.
+- **Not checked visually by the agent**: the strip shows on hover, which the agent cannot drive on the desktop;
+  the instance launched for the user is the check.
+- No project rule broken.
+
 ---
 
 ## Documentation
@@ -161,10 +182,10 @@ Go given: code, unit tests and documentation, in a worktree (`.claude/worktrees/
 | File | Change |
 |---|---|
 | `RULES.md` | A section *Active Effects Strip* under § Effects: the one definition against the target's default, preview only, not a helper indicator, the top-left corner, a new effect covered by itself |
-| `GLOSSARY.md` / `GLOSSARY.fr.md` | A row *Effects strip* (*barre des effets*) |
+| `GLOSSARY.md` / `GLOSSARY.fr.md` | A row *Effects strip* (*bandeau d'effets* — *barre des effets* being the effects toolbar's) |
 | `SHORTCUTS.md` / `SHORTCUTS.fr.md` | § Mouse Over the Grid: a click on a strip's icon |
 | `README.md` / `README.fr.md` | One line in the features where the effects are described |
-| `Resources/Strings.resx` / `Strings.fr.resx` | The `+N` chip's tooltip, if a new text is needed |
+| `Resources/Strings.resx` / `Strings.fr.resx` | `UiEffectsStripMore` (`+{0}`, the chip) and `UiDescOff` (an effect off away from its default) |
 
 ---
 
@@ -175,9 +196,9 @@ says so rather than staying blank.
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | | | |
-| Unit tests | | | |
-| README | | | |
+| Code | 4, 5 | 2026-11-20 | `ActiveEffects`, `LookPreset.Line`, `UiIcons.Effect`, `GridPreview.EffectsStrip.cs`, `MainForm` wiring |
+| Unit tests | 4 | 2026-11-20 | `ActiveEffectsTests` — 12 tests, passing |
+| README | 4 | 2026-11-20 | `README.md` / `.fr.md`, `RULES.md` § Effects Strip, `GLOSSARY.md` / `.fr.md`, `SHORTCUTS.md` / `.fr.md` |
 
 ---
 
