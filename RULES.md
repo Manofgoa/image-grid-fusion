@@ -984,7 +984,8 @@ What Copy / Save produce, shown before they run (origin: `workfiles/20261107-sta
 `UI/MainForm.OutputReadout.cs`:
 
 - **The main part's output only**: an MP4 while `ProducesVideo`, else the PNG at its native size
-  (`MainForm.MainOutput`), its dimensions from `PngSize` — the video's even, clamped to the Video size. The ▾
+  (`MainForm.MainOutput`), its dimensions from `PngSize` — the video's even, clamped to the Video size —, and an MP4's
+  export duration with the choice in force once measured (§ Export Speed), its size at that level's frame rate. The ▾
   entries keep their own captions and tooltips.
 - **The worst case has one definition**, `Composition/OutputEstimate`: the PNG stored uncompressed, the MP4 at the
   encoder's bitrate over the video length, its AAC track with sound, its container's share — never an encode. The
@@ -1003,8 +1004,9 @@ What Copy / Save produce, shown before they run (origin: `workfiles/20261107-sta
 What keeps an animated export within memory, whatever the grid holds (origin:
 `workfiles/20261010-optimisation-lack-of-memory.md`):
 
-- **Nothing accumulates per frame**: one canvas bitmap for the whole export, one Media Foundation
-  buffer in flight, and every `Bitmap`, `Graphics`, `Region`, `ImageAttributes`, sample and buffer of
+- **Nothing accumulates per frame**: a few canvas bitmaps for the whole export — the pipeline's, reused
+  (§ Export Speed) —, one Media Foundation buffer in flight, the readers' frames given back to them and
+  drawn into again (`AnimationReader.Recycle`), and every `Bitmap`, `Graphics`, `Region`, `ImageAttributes`, sample and buffer of
   the per-frame draw path released by `using` or `finally` — on the exception paths too. A new
   allocation in `Compositor`, the effects or the readers follows suit; the neutral `ImageAttributes`
   is the thread's shared one (`Compositor.TileFlipAttributes`), and the clip is saved and restored,
@@ -1012,7 +1014,8 @@ What keeps an animated export within memory, whatever the grid holds (origin:
 - **The writer's queue holds at most a few raw frames**: `VideoEncoder.WriteFrame` waits while the
   sink writer's statistics (`MediaFoundation.Statistics`) show more than three frames' worth of bytes
   queued — written, not yet given to the encoder — the limit doubling when the queue does not drain
-  for two seconds. The frames the encoder keeps in its own pipeline (about seventeen for the inbox
+  for 250 ms (`VideoEncoder.EncoderStall`; two seconds cost every export 6 s at its start, the software
+  encoder taking its first frames before it turns any out — origin: `workfiles/20261120-long-video-export-speed.md`). The frames the encoder keeps in its own pipeline (about seventeen for the inbox
   one, received and not encoded by the statistics) are its working set, converted and smaller, not
   the queue. The writer's own throttling stays on: `MF_SINK_WRITER_DISABLE_THROTTLING` is never set.
 - **Fewer holders**: the preview's readers are closed during an export (§ Transport), the undo
@@ -1026,7 +1029,52 @@ What keeps an animated export within memory, whatever the grid holds (origin:
 - **The probe**: every animated export samples the process's private bytes every 30 frames
   (`GridExport.MemoryProbe`), its peak in `GridExport.Result.PeakPrivateBytes` and the summaries; a
   Debug build logs the samples with the managed heap and the writer's statistics to a
-  `fusion-<stamp>.log` in the temp folder, cleaned with the exports at the next start.
+  `fusion-<stamp>.log` in the temp folder, cleaned with the exports at the next start — and, at the end,
+  each stage's busy time (§ Export Speed).
+
+## Export Speed
+
+What makes an MP4 export fast, and what the user trades for speed (origin:
+`workfiles/20261120-long-video-export-speed.md`):
+
+- **Three stages at once**: decoding, composing and encoding run on three threads, joined by queues a
+  few frames deep (`Imaging/FramePipeline`: `GridExport.DecodeAhead`, `ComposeAhead`), each in order; the
+  first failure stops them all and is thrown as raised, so the `catch` filters of § Export Memory still
+  see it. The decoding stage alone reads the sources, the composing stage alone draws, the encoder is
+  used from the caller's thread only. A frame a source replaced is given back once the frame before is
+  composed — never earlier. Each stage's busy time is in `GridExport.Result.Times`, the Debug log's
+  `stages` line naming the one the export waits for.
+- **No copy through managed memory**: the frames go from Media Foundation to a bitmap, and from the
+  canvas to the encoder's buffer, by one native copy each (`MediaFoundation.CopyImage`). A new hand-over
+  does the same.
+- **The Background drawn once**: an opaque, unturned image drawn alone at the cell's size for the
+  Background's extended edges is copied over them rather than scaled again (`Compositor.DrawCopied`) —
+  the same pixels, pinned by `CompositorBackgroundTests`. An image holding transparency, turned, or drawn
+  at another scale takes the general path.
+- **The user's choices**, checked in the Copy ▾ and Save ▾ menus, one setting for both, in
+  `settings.json` (`AppSettings.ExportEncoder`, `ExportLevel`), out of the undo history — the exception
+  to § Global Effects' *not persisted*, since they are no effect: an **encoder** (`VideoEncoderChoice`:
+  Auto — the GPU's when `HardwareEncoding.Available` —, CPU, GPU), the GPU's taken by the Sink Writer
+  given a Direct3D 11 device (`HardwareEncoding.CreateDeviceManager`), whether it was taken read back
+  (`VideoEncoder.UsesGpu`), the CPU's writing the whole video again when it fails
+  (`GridExport.RenderAnimation`, `Result.GpuFailed`); and a **level** (`ExportLevel`: Quality — the file
+  as before —, Balanced, Fast), its frame rate (`ExportChoice.FrameRateFor`: 30 fps at Quality, else the
+  fastest playing video's at its speed, 30 at most, 30 with a content of no rate of its own or a motion)
+  and its encoder's quality-vs-speed (`ExportChoice.QualityVsSpeed`). A GIF ignores them. A new trade
+  is a part of a level, in `ExportChoice`; the composition's fast path was measured slower with the
+  mirrored edges and is no part of one.
+- **The frame rate has one definition**, `FrameRate`: the export's frames, their times and the encoder's
+  type read it, the bitrate too (`OutputEstimate.VideoBitrate`, so the size follows it).
+  `Animation.FrameCount` / `FrameTime` are its 30 fps. A new consumer of an export's frames reads the
+  job's rate, never `Animation.FramesPerSecond`.
+- **The duration estimate is measured, never guessed** (`Composition/ExportDuration`): a throughput —
+  canvas pixels times frames a second — per encoder asked and level (`ExportDuration.Key`), kept in
+  `settings.json` (`AppSettings.ExportThroughputs`) by every MP4 export and by the **trial renders**
+  (`GridExport.TrialRender`: a few frames, silent, into `%TEMP%\ImageGridFusion\export-trial\`, the file
+  deleted) run while a Copy ▾ or Save ▾ menu is open for each choice shown without one, the preview's
+  readers closed meanwhile as during an export; an export waits for the trial to end
+  (`MainForm.StopTrialsAsync`). The menus' entries, the output readout and its tooltip read it
+  (`MainForm.ChoiceFigureOf`); the time left of an export running is `ExportDuration.Left`.
 
 ## Command-Line Arguments
 
