@@ -116,10 +116,10 @@ public static class Animation
         range is not null && naturalLength > TimeSpan.Zero ? range.Start : TimeSpan.Zero;
 
     /// <summary>Number of frames of a video of <paramref name="length"/>, the last one possibly shown shorter.</summary>
-    public static int FrameCount(TimeSpan length) => Math.Max(1, (int)Math.Ceiling(length.TotalSeconds * FramesPerSecond - 1e-6));
+    public static int FrameCount(TimeSpan length) => FrameRate.Default.FrameCount(length);
 
     /// <summary>Time of frame <paramref name="frame"/> of the video.</summary>
-    public static TimeSpan FrameTime(int frame) => TimeSpan.FromTicks(frame * TimeSpan.TicksPerSecond / FramesPerSecond);
+    public static TimeSpan FrameTime(int frame) => FrameRate.Default.FrameTime(frame);
 
     /// <summary>
     /// Images whose sounds are mixed into the video, and in the preview, each at the gain of its volume

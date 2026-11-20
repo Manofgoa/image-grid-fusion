@@ -33,9 +33,12 @@ internal static class OutputEstimate
     /// <summary>The MP4 container's fixed part, its headers whatever the length.</summary>
     private const long ContainerFixedBytes = 64 * 1024;
 
-    /// <summary>The H.264 bitrate the encoder asks for at <paramref name="size"/>, in bits a second.</summary>
-    public static long VideoBitrate(Size size) =>
-        Math.Clamp((long)(size.Width * (double)size.Height * Animation.FramesPerSecond * BitsPerPixelAndFrame), MinVideoBitrate, MaxVideoBitrate);
+    /// <summary>
+    /// The H.264 bitrate the encoder asks for at <paramref name="size"/> and <paramref name="framesPerSecond"/> — 30 by
+    /// default, a source's own rate at the faster levels (workfiles/20261120-long-video-export-speed.md) —, in bits a second.
+    /// </summary>
+    public static long VideoBitrate(Size size, double framesPerSecond = Animation.FramesPerSecond) =>
+        Math.Clamp((long)(size.Width * (double)size.Height * framesPerSecond * BitsPerPixelAndFrame), MinVideoBitrate, MaxVideoBitrate);
 
     /// <summary>
     /// The PNG at <paramref name="size"/> stored uncompressed — 32 bits a pixel, one filter byte a row, in deflate's
@@ -57,16 +60,17 @@ internal static class OutputEstimate
 
     /// <summary>
     /// The MP4 at <paramref name="size"/> lasting <paramref name="length"/>: its video at the encoder's bitrate, its
-    /// sound track when <paramref name="sound"/>, its container's share — 0 without a length.
+    /// sound track when <paramref name="sound"/>, its container's share — 0 without a length —, written at
+    /// <paramref name="framesPerSecond"/>.
     /// </summary>
-    public static long Mp4UpperBound(Size size, TimeSpan length, bool sound)
+    public static long Mp4UpperBound(Size size, TimeSpan length, bool sound, double framesPerSecond = Animation.FramesPerSecond)
     {
         if (length <= TimeSpan.Zero || size.Width <= 0 || size.Height <= 0)
         {
             return 0;
         }
 
-        double perSecond = VideoBitrate(size) / 8d + (sound ? AacBytesPerSecond : 0);
+        double perSecond = VideoBitrate(size, framesPerSecond) / 8d + (sound ? AacBytesPerSecond : 0);
         return (long)Math.Ceiling(perSecond * length.TotalSeconds * (1 + ContainerShare)) + ContainerFixedBytes;
     }
 }
