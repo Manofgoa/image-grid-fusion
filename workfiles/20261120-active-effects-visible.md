@@ -29,8 +29,8 @@ Components: `UI/GridPreview.cs` (hover, painting, tooltip), `UI/GridPreview.Laye
 
 ## Which Effects Show
 
-An effect shows when it **differs from the default state of its target**, so a strip is empty — and not
-drawn — on a target nobody touched:
+An effect shows when it is **on**, or off while it **differs from the default state of its target** (Iteration
+8 — the table below gives the defaults the off effects are read against):
 
 | Target | Default look | Notes |
 |---|---|---|
@@ -40,8 +40,8 @@ drawn — on a target nobody touched:
 
 - **One definition** for the three targets, `Composition/ActiveEffects.Of(look, defaults)`, in the toolbar's
   order, each effect shown **on** or **off** (`ActiveEffect`):
-  - **On**: the effect is on and its state differs from the default's — for a cell (`defaults` `null`), the
-    rule of `LookPreset.Saved`.
+  - **On**: the effect is on — its tab's checkbox checked —, at its default settings too: a cell's Background
+    on by default, a background image's Fill and muted Volume, an arriving image's zoom (Iteration 8).
   - **Off — drawn struck through**: the effect is off and either its default is on (a cell's Background
     turned off by the user, a background image's Volume or Zoom turned off), or the settings it keeps differ
     from the default's (`TurnOn` read against the default's `TurnOn`) — so an effect turned off, by Ctrl +
@@ -115,7 +115,7 @@ drawn — on a target nobody touched:
 
 | Behaviour to pin | Test file | Create / Update |
 |---|---|---|
-| A cell's effects shown are exactly `LookPreset.Saved`: an untouched cell shows none; the Background off shows; the Background forced off by the Grid background does not; the arrival zoom does not, a wheel zoom does | `tests/ImageGridFusion.Tests/Composition/ActiveEffectsTests.cs` | Create |
+| Every effect on shows on, at its defaults too: an untouched cell shows its Background, an arriving image its zoom; the Background off shows off; the Background forced off by the Grid background does not *(revised, Iteration 8)* | `tests/ImageGridFusion.Tests/Composition/ActiveEffectsTests.cs` | Create / Update |
 | A layer's default look shows nothing; its Background turned on shows on; turned off with changed settings, it shows off *(revised, Iteration 7)* | same | Create / Update |
 | An effect turned off with its settings kept away from the default shows off; turned off at its defaults, nothing; a cell's Background turned off by the user shows off, forced off by the Grid background nothing | same | Update |
 | An effect off is described with its kept settings, marked off | same | Update |
@@ -129,6 +129,7 @@ The strip's drawing and hover are UI, checked by hand.
 
 ## Open Questions
 
+- [x] ~~**Which effects count (Q&A 2)**: those differing from their default state, the Background only when it differs, not the arrival zoom~~ *(revised 2026-11-20, see Iteration 8: every effect on shows, at its defaults too)*
 - [x] ~~**Selected cell**: does the selected cell keep its strip when not hovered (its tabs already say it), or only the hovered target?~~ → The selected target keeps its strip too
 - [x] ~~**Click on an icon**: selects the target and that effect's tab, or the strip is a readout only (clicks go through to the cell)?~~ → Selects the target and that effect's tab
 - [x] ~~**Icon tooltip**: each icon's tooltip gives its effect's name and key values (the `LookPreset.Describe` line, `Crop — 16:9`), or the effect's name only, or none?~~ → Name and key values
@@ -204,6 +205,13 @@ turned off — by Ctrl + click or by its tab's checkbox — whose kept settings 
 strip, its icon struck through; Ctrl + click on it turns it back on. Ctrl + click now toggles. `ActiveEffects.Of`
 returns each effect with its on / off; Q&A 11's answer is revised for every target. Tests, RULES, glossaries,
 READMEs and shortcuts follow.
+
+### Iteration 8 — 2026-11-20 — ⚙️ Post-implementation — Effects on by default show too
+
+User request, during Iteration 7: the effects on by default — the Background, for one — must show. The strip now
+shows **every effect on**, whatever its settings, as the tab's checkbox says — the arrival zoom included, being
+on —, and keeps Iteration 7's struck icons for the effects off away from their default. The cell's case no longer
+reads `LookPreset.Saved`. Q&A 2's answer revised.
 
 ---
 
