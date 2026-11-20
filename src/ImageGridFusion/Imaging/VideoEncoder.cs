@@ -25,10 +25,12 @@ internal sealed class VideoEncoder : IFrameEncoder
     /// piles canvas-sized buffers up there. The frames the encoder itself keeps in its pipeline (the
     /// inbox one holds about seventeen, received and not encoded by the statistics) are its working
     /// set, converted and smaller, not the queue. A queue that does not drain for <see cref="EncoderStall"/>
-    /// is given twice the room rather than a deadlock (workfiles/20261010-optimisation-lack-of-memory.md § 2.2).
+    /// is given twice the room rather than a deadlock (workfiles/20261010-optimisation-lack-of-memory.md § 2.2) — within
+    /// 250 ms: the software encoder takes its first frames before it turns any out, and each 2 s wait it used to cost
+    /// added 6 s to every export's start (workfiles/20261120-long-video-export-speed.md § Implementation choices).
     /// </summary>
     private const int QueuedFramesAtFirst = 3;
-    private static readonly TimeSpan EncoderStall = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan EncoderStall = TimeSpan.FromMilliseconds(250);
 
     private readonly IMFSinkWriter _writer;
     private readonly Size _size;
