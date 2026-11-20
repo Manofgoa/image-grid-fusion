@@ -188,6 +188,11 @@ of the translation is also looked up **without its final `s`**; the translation 
 *French search*, off by default, its engine offered when turned on; the translation used is **shown** at the end of
 the caption line, `vin → wine`. § Query Translation, § Documentation and § Test Impact updated. No question left open.
 
+### Iteration 4 — 2026-11-20 — ✅ Implemented
+
+Go given (Q&A 7): code, unit tests and documentation, in a worktree (`feature/french-explorer-search`). The design
+above is frozen as the run's scope.
+
 ---
 
 ## Implementation Log
@@ -211,6 +216,7 @@ the caption line, `vin → wine`. § Query Translation, § Documentation and § 
 | 4 | Straightforward or tricky to explore? | Straightforward — a single scout pass | 2026-11-17 |
 | 5 | Open Questions 1–4: the translation's source, the slots read, the grade, phrases | An offline model; the caption and the OCR texts; graded as the word itself; as a phrase | 2026-11-17 |
 | 6 | Open Questions 7–10: combining, plurals, activation, display | Two queries; also without the final `s`; a ⚙ setting, off by default; shown on the caption line | 2026-11-20 |
+| 7 | Go: scope and where | Code, unit tests and documentation; a worktree | 2026-11-20 |
 
 ---
 
