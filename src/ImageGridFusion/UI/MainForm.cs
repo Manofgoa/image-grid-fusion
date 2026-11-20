@@ -49,6 +49,8 @@ internal sealed partial class MainForm : Form
     private readonly ToolStripMenuItem _explorerPages = new(Strings.MainSettingsExplorerPages);
     private readonly ToolStripMenuItem _thumbnailSteps = new(Strings.MainSettingsThumbnailSteps);
     private readonly ToolStripMenuItem _thumbnailWorkers = new(Strings.MainSettingsThumbnailWorkers);
+    private readonly ToolStripMenuItem _thumbnailsPass = new(Strings.MainSettingsThumbnailsPass);
+    private readonly ToolStripMenuItem _forgetThumbnails = new(Strings.MainSettingsForgetThumbnails);
     private readonly ToolStripMenuItem _explorerGroups = new(Strings.MainSettingsExplorerGroups);
     // The file contents' group of the ⚙ menu: a caption, grey and inert, over its entries.
     private readonly ToolStripMenuItem _contentCaption = new(Strings.MainSettingsFileContents) { Enabled = false };
@@ -774,6 +776,7 @@ internal sealed partial class MainForm : Form
         _explorer.TileSize = AppSettings.ExplorerTileSize;
         _explorer.PagesPerLoad = AppSettings.ExplorerPagesPerLoad;
         this._explorer.SetThumbnailSteps(AppSettings.ThumbnailStepPercents, AppSettings.ThumbnailWorkers);
+        this._explorer.ThumbnailsPass = AppSettings.ThumbnailsPass;
         this._preview.GuideApproach = AppSettings.GuideApproach;
         this._preview.GapBarsFromEdges = AppSettings.GapBarsFromEdges;
         _explorer.ContentSearch = AppSettings.ExplorerContentSearch;
@@ -902,7 +905,7 @@ internal sealed partial class MainForm : Form
         this._transportTimer.Tick += (_, _) => this.RefreshTransportPosition();
         this._transportTimer.Start();
         this._toolTip.SetToolTip(this._clearButton, Strings.MainClearAllTip);
-        _settingsMenu.Items.AddRange([this._language, _startWithWindows, _twitterCornersDefault, this._videoSize, this._guideApproach, this._gapBarsFrom, _explorerFolder, this._secondarySources, _explorerPages, this._thumbnailSteps, this._thumbnailWorkers, this._explorerGroups, this._giphyMenu, this._xAccountMenu, new ToolStripSeparator(), this._contentCaption, this._explorerContentSearch, this._rebuildContent, this._ocrResultStyle, new ToolStripSeparator(), this._facesCaption, this._faceAnalysis, this._faceGrouping, this._forgetFaces, new ToolStripSeparator(), this._visualCaption, this._visualAnalysis, this._similarImages, this._captions, this._frenchSearch, this._forgetVisual, new ToolStripSeparator(), this._memoryMenu, new ToolStripSeparator(), this._componentUpdates, this._keyboardShortcuts, this._openAppFolder]);
+        _settingsMenu.Items.AddRange([this._language, _startWithWindows, _twitterCornersDefault, this._videoSize, this._guideApproach, this._gapBarsFrom, _explorerFolder, this._secondarySources, _explorerPages, this._thumbnailSteps, this._thumbnailWorkers, this._thumbnailsPass, this._forgetThumbnails, this._explorerGroups, this._giphyMenu, this._xAccountMenu, new ToolStripSeparator(), this._contentCaption, this._explorerContentSearch, this._rebuildContent, this._ocrResultStyle, new ToolStripSeparator(), this._facesCaption, this._faceAnalysis, this._faceGrouping, this._forgetFaces, new ToolStripSeparator(), this._visualCaption, this._visualAnalysis, this._similarImages, this._captions, this._frenchSearch, this._forgetVisual, new ToolStripSeparator(), this._memoryMenu, new ToolStripSeparator(), this._componentUpdates, this._keyboardShortcuts, this._openAppFolder]);
         // An icon per action and toggle, never on a caption nor a submenu's values (RULES.md § Icons).
         UiIcons.Set(this._language, UiIcons.Language);
         UiIcons.Set(this._startWithWindows, UiIcons.StartWithWindows);
@@ -915,6 +918,8 @@ internal sealed partial class MainForm : Form
         UiIcons.Set(this._explorerPages, UiIcons.Pages);
         UiIcons.Set(this._thumbnailSteps, UiIcons.ThumbnailSteps);
         UiIcons.Set(this._thumbnailWorkers, UiIcons.ThumbnailWorkers);
+        UiIcons.Set(this._thumbnailsPass, UiIcons.ThumbnailsPass);
+        UiIcons.Set(this._forgetThumbnails, UiIcons.Forget);
         UiIcons.Set(this._explorerGroups, UiIcons.FolderGroups);
         UiIcons.Set(this._explorerContentSearch, UiIcons.TextRead);
         UiIcons.Set(this._rebuildContent, UiIcons.Rebuild);
@@ -1050,6 +1055,10 @@ internal sealed partial class MainForm : Form
         _explorerPages.ToolTipText = Strings.MainSettingsExplorerPagesTip;
         this._thumbnailSteps.ToolTipText = Strings.MainSettingsThumbnailStepsTip;
         this._thumbnailWorkers.ToolTipText = Strings.MainSettingsThumbnailWorkersTip;
+        this._thumbnailsPass.ToolTipText = Strings.MainSettingsThumbnailsPassTip;
+        this._thumbnailsPass.Click += (_, _) => this.ToggleThumbnailsPass();
+        this._forgetThumbnails.ToolTipText = Strings.MainSettingsForgetThumbnailsTip;
+        this._forgetThumbnails.Click += (_, _) => this.ForgetThumbnails();
         this._explorerGroups.ToolTipText = Strings.MainSettingsExplorerGroupsTip;
         this._explorerContentSearch.ToolTipText = Strings.MainSettingsContentSearchTip;
         this._explorerContentSearch.Click += (_, _) => this.ToggleExplorerContentSearch();
@@ -4198,6 +4207,8 @@ internal sealed partial class MainForm : Form
             item.Checked = (int)item.Tag! == AppSettings.ThumbnailWorkers;
         }
 
+        this._thumbnailsPass.Checked = this._explorer.ThumbnailsPass;
+
         this.SyncGiphySettings();
         this.SyncXAccount();
 
@@ -6398,6 +6409,45 @@ internal sealed partial class MainForm : Form
         {
             this.ShowStatus(Texts.Format(Strings.MainStatusNotSavedThumbnailWorkers, ex.Message), error: true);
         }
+    }
+
+    /// <summary>
+    /// The ⚙ menu's Thumbnails pass: the file explorer's disk thumbnail cache filled in the background, or at display only;
+    /// remembered between sessions (workfiles/20261120-explorer-faster-thumbnails.md § Filling).
+    /// </summary>
+    private void ToggleThumbnailsPass()
+    {
+        bool enable = !this._explorer.ThumbnailsPass;
+        this._explorer.ThumbnailsPass = enable;
+        this._thumbnailsPass.Checked = enable;
+        try
+        {
+            AppSettings.SaveThumbnailsPass(enable);
+        }
+        catch (Exception ex) when (AppSettings.IsSaveError(ex))
+        {
+            this.ShowStatus(Texts.Format(Strings.MainStatusNotSavedThumbnailsPass, ex.Message), error: true);
+        }
+    }
+
+    /// <summary>
+    /// The ⚙ menu's Forget thumbnails…: once confirmed — the size freed named —, the file explorer's disk thumbnail caches
+    /// deleted, made again by the tiles and the Thumbnails pass (workfiles/20261120-explorer-faster-thumbnails.md § Forgetting).
+    /// </summary>
+    private void ForgetThumbnails()
+    {
+        if (MessageBox.Show(
+                this,
+                Texts.Format(Strings.MainForgetThumbnailsAsk, FileSizes.Text(this._explorer.ThumbnailCacheBytes)),
+                Strings.MainForgetThumbnailsCaption,
+                MessageBoxButtons.OKCancel,
+                MessageBoxIcon.Warning,
+                MessageBoxDefaultButton.Button2) != DialogResult.OK)
+        {
+            return;
+        }
+
+        this._explorer.ForgetThumbnails();
     }
 
     /// <summary>The ⚙ menu's File explorer pages per load: applied from the explorer's next load, remembered between sessions.</summary>

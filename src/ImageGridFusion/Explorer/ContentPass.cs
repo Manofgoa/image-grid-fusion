@@ -20,6 +20,9 @@ internal enum ContentPass
     Inverted,
     Ring,
     Caption,
+
+    /// <summary>The disk thumbnail cache filled: the first pass, though last in value so the bars' order holds (workfiles/20261120-explorer-faster-thumbnails.md).</summary>
+    Thumbnails,
 }
 
 /// <summary>
@@ -70,7 +73,7 @@ internal static class ContentPasses
 {
     /// <summary>Every pass, in the order they run.</summary>
     public static readonly ContentPass[] All =
-        [ContentPass.Windows, ContentPass.Faces, ContentPass.Vision, ContentPass.Rapid, ContentPass.Inverted, ContentPass.Ring, ContentPass.Caption];
+        [ContentPass.Thumbnails, ContentPass.Windows, ContentPass.Faces, ContentPass.Vision, ContentPass.Rapid, ContentPass.Inverted, ContentPass.Ring, ContentPass.Caption];
 
     /// <summary>The OCR passes, in the order they run.</summary>
     public static readonly ContentPass[] Ocr = [ContentPass.Windows, ContentPass.Rapid, ContentPass.Inverted, ContentPass.Ring];
@@ -111,6 +114,7 @@ internal static class ContentPasses
         ContentPass.Rapid => "RapidOCR",
         ContentPass.Inverted => Strings.ExplorerPassInverted,
         ContentPass.Ring => Strings.ExplorerPassRing,
+        ContentPass.Thumbnails => Strings.ExplorerPassThumbnails,
         _ => Strings.ExplorerPassCaptions,
     };
 }

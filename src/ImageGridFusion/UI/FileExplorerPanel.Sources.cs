@@ -597,7 +597,7 @@ internal sealed partial class FileExplorerPanel
     /// </summary>
     private void StartSourceRun(SourceRoot source, string scope)
     {
-        if (!(this._contentSearch || this._faceAnalysis || this._visualAnalysis || this._captions))
+        if (!(this._contentSearch || this._faceAnalysis || this._visualAnalysis || this._captions || this._thumbnailsPass))
         {
             this.ShowTransient(Strings.SourcesNothingToAnalyse);
             return;
@@ -612,7 +612,7 @@ internal sealed partial class FileExplorerPanel
         var extraction = new CancellationTokenSource();
         source.Extraction = extraction;
         this._sourceRun = source;
-        var passes = new ExtractionSettings(this._contentSearch, this._faceAnalysis, this._visualAnalysis, this._captions);
+        var passes = new ExtractionSettings(this._contentSearch, this._faceAnalysis, this._visualAnalysis, this._captions, this._thumbnailsPass);
         var run = this.RunSourceAsync(source, index, contents, faces, vision, passes, scope, extraction);
         this._sourceRunTask = run;
         this._sourceRunScope = scope;
