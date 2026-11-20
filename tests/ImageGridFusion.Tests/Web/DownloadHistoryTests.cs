@@ -144,7 +144,7 @@ public sealed class DownloadHistoryTests
     }
 
     [TestMethod]
-    public void AHistoryThatDoesNotWriteRecordsNothing()
+    public void AHistoryThatDoesNotWriteWritesNothing()
     {
         var writer = this.Load();
         writer.Record(Entry("https://a.example/1"), null, 1000);
@@ -154,6 +154,24 @@ public sealed class DownloadHistoryTests
         reader.Remove("https://a.example/1");
 
         Assert.AreEqual("https://a.example/1", this.Load().Entries.Single().Url);
+    }
+
+    // A --new-instance shows what it loaded, for its session (workfiles/20261120-download-history.md Iteration 5).
+    [TestMethod]
+    public void AHistoryThatDoesNotWriteKeepsItsLoadsInMemory()
+    {
+        var reader = DownloadHistory.Load(this._folder, writes: false, out _);
+        using var picture = new Bitmap(4, 3);
+        reader.Record(Entry("https://a.example/1"), picture, 1000);
+
+        var entry = reader.Entries.Single();
+        Assert.AreEqual("https://a.example/1", entry.Url);
+        Assert.IsNull(reader.ThumbnailPath(entry));
+        Assert.AreEqual(new Size(4, 3), reader.MemoryThumbnail(entry)!.Size);
+        Assert.IsFalse(Directory.EnumerateFileSystemEntries(this._folder).Any());
+
+        reader.Remove(entry.Url);
+        Assert.IsNull(reader.MemoryThumbnail(entry));
     }
 
     [TestMethod]
