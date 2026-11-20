@@ -40,7 +40,7 @@ format, the Borders' gap, another image arriving or leaving, an undo / redo.
 
 | Indicator | Value compared | Shows |
 |---|---|---|
-| Zoom badge | The percentage drawn (`ZoomOf`, rounded as painted) | The badge over the cell |
+| Zoom badge | The percentage drawn (`ZoomOf`, rounded as painted) **and the cell's size in the export** — a free zoom keeps its percentage on a reshaped cell while the image visibly grows or shrinks, so a reshaped cell shows its badge too | The badge over the cell |
 | Position readout | The export offset (`ExportOffsets`) — unchanged | The cross, the line, the `x / y` text |
 | Blur bars | The sharp rectangle in the export's cell pixels | The bars without grips, as the restore flash draws them |
 | Crop kept-part edges | The kept part as drawn in the export's cell pixels | The edges without grips, as the restore flash draws them |
@@ -55,6 +55,11 @@ format, the Borders' gap, another image arriving or leaving, an undo / redo.
 - **Bars already shown as handles** (their tab selected, the effect on, the selected cell) are not drawn a
   second time: the handles show them.
 - A bar indicator shows only while its effect is **on**.
+- **An arrival or a deletion** reshaping the other cells shows their indicators too — their arrival zoom
+  computed again (§ Arrival Zoom), their cells' size changed: no exception for a grid starting over; only the
+  image new in its cell shows nothing.
+- **Cells only**: the layers keep their behaviour of today (their zoom badge and readout untouched). The
+  guides of the stops stay shown while an image is moved and by a restore, unchanged.
 
 ### One Mechanism
 
@@ -62,8 +67,8 @@ format, the Borders' gap, another image arriving or leaving, an undo / redo.
 `UpdateIndicators`), at each paint, against the values last painted — the same starting-value rule: an
 image new in its cell takes its values as the new start and shows nothing.
 
-- The values per image are one record (working name `IndicatorValues`: zoom percent, offset, blur area,
-  crop area), computed from the **export's cells** (`CanvasSizer.Compute`, `Compositor.Cells`) and compared
+- The values per image are one record (working name `IndicatorValues`: zoom percent, export cell size,
+  offset, blur area, crop area), computed from the **export's cells** (`CanvasSizer.Compute`, `Compositor.Cells`) and compared
   field by field — a pure function, testable (§ Test Impact).
 - The explicit `ShowZoomBadge` calls of the wheel, the slider and the fit modes go: the comparison covers
   them. **Except** a bound reached — the wheel at the zoom's limit, the value unchanged — which keeps
@@ -86,7 +91,7 @@ image new in its cell takes its values as the new start and shows nothing.
 | Behaviour to pin | Test file | Create / Update |
 |---|---|---|
 | Two `IndicatorValues` differing by the zoom percent, the offset, the blur area or the crop area name exactly that indicator as changed | `tests/ImageGridFusion.Tests/Composition/IndicatorValuesTests.cs` | Create |
-| A reshaped cell with a fit mode changes the zoom percent; a free zoom keeps it | same | Create |
+| A reshaped cell changes the zoom badge's values — the percent with a fit mode, the cell size with a free zoom | same | Create |
 | The blur area follows the cell's export size (a separator moved changes it) | same | Create |
 | Values unchanged in export pixels when only the preview's size changes (window resize shows nothing) | same | Create |
 
@@ -96,15 +101,12 @@ The painting and the timers stay in `GridPreview` (WinForms, no test project for
 
 ## Open Questions
 
-- [ ] **Free zoom on a reshaped cell**: dragging a separator with a free zoom keeps the badge's percentage
-      (100 % is the fitting rule, relative to the cell), while the image visibly grows or shrinks. Shown
-      only when the **number changes** (the request's « dès qu'il est modifié »), or **every reshaped
-      cell** shows its badge?
-- [ ] **Layers**: the selected layer's zoom badge and readout — do layers follow the rule too, or cells only
-      for this workfile?
-- [ ] **A deletion or an arrival** reshaping the other cells recomputes their arrival zoom (§ Arrival Zoom):
-      those cells' badges then show under the rule — is that wanted, or is a grid starting over left quiet?
-- [ ] **The undo flash's guides** stay a restore-only indicator (`ShowRestored`) — confirm.
+- [x] ~~**Free zoom on a reshaped cell**: shown only when the number changes, or every reshaped cell?~~ →
+      Every reshaped cell shows its badge: the export cell size joins the badge's compared values
+- [x] ~~**Layers**: do layers follow the rule too?~~ → Cells only; the layers keep their behaviour
+- [x] ~~**A deletion or an arrival** reshaping the other cells: their badges shown?~~ → Yes, no exception;
+      only the image new in its cell shows nothing
+- [x] ~~**The undo flash's guides** stay restore-only?~~ → Yes, unchanged
 
 ---
 
@@ -116,6 +118,12 @@ Initial design from the request and the scoping batch: one comparison at paint o
 image (zoom badge, position readout, blur bars, crop edges), in export pixels, for every cell, the readout's
 timing and starting-value rule; the zoom badge made per image; explicit `ShowZoomBadge` calls removed but
 the bound reached; `ShowRestored` keeping the guides. Four open questions front-loaded.
+
+### Iteration 2 — 2026-11-20
+
+The four open questions answered (Q&A 5–8): a reshaped cell shows its zoom badge even with a free zoom
+(the export cell size compared with the percentage); cells only, the layers untouched; an arrival or a
+deletion shows the other cells' indicators like any change; the guides unchanged. No open question left.
 
 ---
 
@@ -138,10 +146,10 @@ the bound reached; `ShowRestored` keeping the guides. Four open questions front-
 | 2 | On which cells, when a separator or Auto changes several? | Every cell whose value changed | 2026-11-20 |
 | 3 | How to guarantee it for future routes? | A comparison at paint, like the position readout | 2026-11-20 |
 | 4 | Is the subject simple or tricky / long? | Simple — one scout pass | 2026-11-20 |
-| 5 | Free zoom on a reshaped cell: badge only when the number changes, or every reshaped cell? | | |
-| 6 | Layers follow the rule too? | | |
-| 7 | Arrival / deletion recomputing the other cells' zoom: badges shown? | | |
-| 8 | Undo flash's guides stay restore-only? | | |
+| 5 | Free zoom on a reshaped cell: badge only when the number changes, or every reshaped cell? | Every reshaped cell | 2026-11-20 |
+| 6 | Layers follow the rule too? | Cells only | 2026-11-20 |
+| 7 | Arrival / deletion recomputing the other cells' zoom: badges shown? | Yes, like the rest | 2026-11-20 |
+| 8 | Undo flash's guides stay restore-only? | Yes, unchanged | 2026-11-20 |
 
 ---
 
