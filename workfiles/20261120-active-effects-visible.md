@@ -34,9 +34,9 @@ An effect shows when it is **on**, or off while it **differs from the default st
 
 | Target | Default look | Notes |
 |---|---|---|
-| Cell | `ImageLook.None` — Background on, automatic | The rule of `LookPreset.Saved`: the Background when it differs from its default, **off included**, read through `UnforcedBackground()` so the Grid background's forcing never shows; the Zoom only once changed since arrival, or the image moved meanwhile (§ Arrival Zoom: the arrival zoom is not a choice); every other effect when on |
-| Layer | `Layer.DefaultLook` — Background off | The Background shows only when **on** — off, it draws nothing, whatever its settings; the rest as a cell |
-| Background image | `BackgroundImage.DefaultLookFor(image)` — Background off, Fill pressed, a video's Volume on at 0 % | The Background only when on, as a layer's; Fill pressed and a muted sound do not show; Contain, a free zoom, a heard volume do |
+| Cell | `ImageLook.None` — Background on, automatic | Every effect on, its Background and an arrival zoom included; struck: the Background turned off by the user (its default being on), never by the Grid background unless it keeps settings of its own, and any effect off keeping settings that differ from the defaults |
+| Layer | `Layer.DefaultLook` — Background off | Every effect on; struck: an effect off keeping settings that differ from the defaults — a Background off with changed settings among them |
+| Background image | `BackgroundImage.DefaultLookFor(image)` — Background off, Fill pressed, a video's Volume on at 0 % | Every effect on — its Fill zoom and muted Volume included; struck: its Zoom or Volume turned off (on by default), or an effect off keeping settings that differ |
 
 - **One definition** for the three targets, `Composition/ActiveEffects.Of(look, defaults)`, in the toolbar's
   order, each effect shown **on** or **off** (`ActiveEffect`):
@@ -73,7 +73,7 @@ An effect shows when it is **on**, or off while it **differs from the default st
   turned —, the grid not locked by an export, the eyedropper not armed;
   never in `Compositor`, never exported, never copied (Cell copy) nor read by the eyedropper (it reads
   a snapshot of `Compositor.Draw`).
-- **Nothing**: a cell with no effect shown, an empty cell, a text laying out its zoom with nothing else.
+- **Nothing**: an empty cell, a target with no effect on and none struck (a layer at its default look).
 - **Narrow target**: one row only; the icons that do not fit give way to a **`+N`** chip at its end, in the
   same pill, its tooltip listing the effects it stands for.
 
@@ -234,9 +234,9 @@ says so rather than staying blank.
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | 4, 5, 6 | 2026-11-20 | `ActiveEffects`, `LookPreset.Line`, `UiIcons.Effect`, `GridPreview.EffectsStrip.cs`, `MainForm` wiring |
-| Unit tests | 4 | 2026-11-20 | `ActiveEffectsTests` — 12 tests, passing |
-| README | 4, 6 | 2026-11-20 | `README.md` / `.fr.md`, `RULES.md` § Effects Strip, `GLOSSARY.md` / `.fr.md`, `SHORTCUTS.md` / `.fr.md` |
+| Code | 4, 5, 6, 7, 8 | 2026-11-20 | `ActiveEffects`, `LookPreset.Line`, `UiIcons.Effect`, `GridPreview.EffectsStrip.cs`, `MainForm` wiring; struck icons and Ctrl + click toggle |
+| Unit tests | 4, 7, 8 | 2026-11-20 | `ActiveEffectsTests` — 14 tests, passing |
+| README | 4, 6, 7, 8 | 2026-11-20 | `README.md` / `.fr.md`, `RULES.md` § Effects Strip, `GLOSSARY.md` / `.fr.md`, `SHORTCUTS.md` / `.fr.md` |
 
 ---
 
