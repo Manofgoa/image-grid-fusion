@@ -2486,23 +2486,35 @@ internal sealed partial class FileExplorerPanel : Panel
 
             store.Compact(key => ThumbnailPass.Keeps(key, indexed, folders));
             var items = ThumbnailPass.Items(scoped, folders.Where(folder => scope.Length == 0 || FolderTree.IsUnder(folder, scope) || string.Equals(folder, scope, StringComparison.OrdinalIgnoreCase)), index.BaseFolder);
-            var queue = items.Where(item => item.Stamp is not { } stamp || !store.IsDone(item.Key, stamp)).ToArray();
-            int before = items.Length - queue.Length;
-            for (int done = 0; done < queue.Length; done++)
+            // The folder being looked at first, its subfolders with it, ordered again whenever the navigation moves it
+            // (workfiles/20261120-explorer-faster-thumbnails.md § Filling).
+            string? focus = this._thumbnailFocus;
+            var queue = ThumbnailPass.Ordered(items.Where(item => item.Stamp is not { } stamp || !store.IsDone(item.Key, stamp)), focus);
+            int total = queue.Count;
+            int before = items.Length - total;
+            for (int done = 0; done < total; done++)
             {
                 cancellation.ThrowIfCancellationRequested();
                 if (this.ExtractionPaused())
                 {
-                    progress.Report(new ExtractionProgress(ContentPass.Thumbnails, done, queue.Length, before + done, items.Length, null, ContentKind.None, false, false));
+                    progress.Report(new ExtractionProgress(ContentPass.Thumbnails, done, total, before + done, items.Length, null, ContentKind.None, false, false));
                     this.WaitWhilePaused(cancellation);
                 }
 
+                if (!string.Equals(this._thumbnailFocus, focus, StringComparison.OrdinalIgnoreCase))
+                {
+                    focus = this._thumbnailFocus;
+                    var left = ThumbnailPass.Ordered(queue.Skip(done), focus);
+                    queue.RemoveRange(done, left.Count);
+                    queue.AddRange(left);
+                }
+
                 var item = queue[done];
-                progress.Report(new ExtractionProgress(ContentPass.Thumbnails, done, queue.Length, before + done, items.Length, item.FullPath, ContentKind.Image, false, false));
+                progress.Report(new ExtractionProgress(ContentPass.Thumbnails, done, total, before + done, items.Length, item.FullPath, ContentKind.Image, false, false));
                 ThumbnailPass.Make(store, item);
             }
 
-            progress.Report(new ExtractionProgress(ContentPass.Thumbnails, queue.Length, queue.Length, items.Length, items.Length, null, ContentKind.None, false, Finished: true));
+            progress.Report(new ExtractionProgress(ContentPass.Thumbnails, total, total, items.Length, items.Length, null, ContentKind.None, false, Finished: true));
         }
 
         // The Caption pass, the last one: every image not described yet described by Florence-2, a few
@@ -3779,6 +3791,7 @@ internal sealed partial class FileExplorerPanel : Panel
 
         _grid.SetRows(rows, hasMore, keepPlace);
         this.PostPlace();
+        this.UpdateThumbnailFocus();
     }
 
     /// <summary>The tiles loaded, the Loading… slot aside.</summary>
