@@ -8,10 +8,11 @@ namespace ImageGridFusion.Explorer;
 /// The file explorer's index: every file under the base folder and its subfolders, cached in a text
 /// file of the <see cref="FolderName"/> folder next to the exe so the search never reads the disk.
 /// Three header lines — a version, the base folder, the scan's time — then one line per file: its
-/// relative path and, after a tab, its creation time (UTC, ISO 8601), then its size in bytes; further
-/// tab-separated columns are tolerated. See workfiles/20260926-file-explorer.md § Index File,
+/// relative path and, after a tab, its creation time (UTC, ISO 8601), then its size in bytes, then <c>c</c>
+/// for a cloud placeholder (empty otherwise); further tab-separated columns are tolerated. See workfiles/20260926-file-explorer.md § Index File,
 /// workfiles/20260927-file-explorer-show-all.md § Index File, workfiles/20260926-ocr-search.md
-/// § Index Folder and workfiles/20261009-search-results-sort.md § Size Needs the Index.
+/// § Index Folder, workfiles/20261009-search-results-sort.md § Size Needs the Index and
+/// workfiles/20261105-cloud-placeholders.md § Index.
 /// </summary>
 internal sealed class FileIndex
 {
@@ -19,11 +20,17 @@ internal sealed class FileIndex
 
     /// <summary>The folder next to the exe holding every indexing file: this index and the content texts.</summary>
     public const string FolderName = "index";
-    private const string Header = "ImageGridFusion index 3";
+    private const string Header = "ImageGridFusion index 4";
+
+    // The version before the cloud mark: still read, its files not in the cloud until the scan writes the index again.
+    private const string CloudlessHeader = "ImageGridFusion index 3";
 
     // The version before the sizes: still read, its sizes unknown until the scan writes the index again.
     private const string SizelessHeader = "ImageGridFusion index 2";
     private const int ProgressInterval = 100;
+
+    // The fourth column of a cloud placeholder's line.
+    private const string CloudMark = "c";
 
     private readonly List<IndexEntry> _entries;
 
@@ -93,7 +100,7 @@ internal sealed class FileIndex
         }
 
         string root = NormalizeFolder(baseFolder);
-        if (lines.Length < 3 || (lines[0] != Header && lines[0] != SizelessHeader) ||!SameFolder(lines[1], root)
+        if (lines.Length < 3 || (lines[0] != Header && lines[0] != CloudlessHeader && lines[0] != SizelessHeader) || !SameFolder(lines[1], root)
             || !DateTime.TryParse(lines[2], CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var scannedAt))
         {
             return null;
@@ -110,7 +117,8 @@ internal sealed class FileIndex
                     ? date
                     : DateTime.MinValue;
                 long? size = columns.Length > 2 && long.TryParse(columns[2], NumberStyles.None, CultureInfo.InvariantCulture, out long bytes) ? bytes : null;
-                entries.Add(new IndexEntry(columns[0], created, size: size));
+                bool cloud = columns.Length > 3 && columns[3] == CloudMark;
+                entries.Add(new IndexEntry(columns[0], created, size: size, cloud: cloud));
             }
         }
 
@@ -133,7 +141,9 @@ internal sealed class FileIndex
                 writer.Write('\t');
                 writer.Write(entry.Created.ToString("o", CultureInfo.InvariantCulture));
                 writer.Write('\t');
-                writer.WriteLine(entry.Size?.ToString(CultureInfo.InvariantCulture));
+                writer.Write(entry.Size?.ToString(CultureInfo.InvariantCulture));
+                writer.Write('\t');
+                writer.WriteLine(entry.Cloud ? CloudMark : "");
             }
         }
 
@@ -168,7 +178,7 @@ internal sealed class FileIndex
             return false;
         }
 
-        var entry = new IndexEntry(relative, file.CreationTimeUtc, new FileStamp(file.Length, file.LastWriteTimeUtc));
+        var entry = new IndexEntry(relative, file.CreationTimeUtc, new FileStamp(file.Length, file.LastWriteTimeUtc), cloud: CloudFiles.IsPlaceholder(file.Attributes));
         int at = _entries.FindIndex(e => string.Equals(e.RelativePath, relative, StringComparison.OrdinalIgnoreCase));
         if (at < 0)
         {
@@ -187,7 +197,8 @@ internal sealed class FileIndex
     /// the files, so the second, which records them, reports an exact ratio. Hidden and system entries
     /// are skipped with their content, inaccessible folders too. Each file's creation time, size and
     /// last write come with the enumeration, without another disk access — the last two kept in
-    /// memory only, for the content texts. Throws like the enumeration does when the folder
+    /// memory only, for the content texts — and so do its attributes, telling a cloud placeholder
+    /// (<see cref="CloudFiles"/>) without opening it. Throws like the enumeration does when the folder
     /// itself cannot be read.
     /// </summary>
     public static FileIndex Scan(string baseFolder, IProgress<ScanProgress>? progress, CancellationToken cancellation) =>
@@ -233,20 +244,20 @@ internal sealed class FileIndex
         // root already ends with its separator.
         int prefix = root.EndsWith(Path.DirectorySeparatorChar) ? root.Length : root.Length + 1;
         var entries = new List<IndexEntry>(count);
-        var files = new FileSystemEnumerable<(string Path, DateTime Created, long Size, DateTime Written)>(
+        var files = new FileSystemEnumerable<(string Path, DateTime Created, long Size, DateTime Written, bool Cloud)>(
             start,
-            (ref FileSystemEntry entry) => (entry.ToFullPath(), entry.CreationTimeUtc.UtcDateTime, entry.Length, entry.LastWriteTimeUtc.UtcDateTime),
+            (ref FileSystemEntry entry) => (entry.ToFullPath(), entry.CreationTimeUtc.UtcDateTime, entry.Length, entry.LastWriteTimeUtc.UtcDateTime, CloudFiles.IsPlaceholder(entry.Attributes)),
             options)
         {
             ShouldIncludePredicate = (ref FileSystemEntry entry) => !entry.IsDirectory,
         };
-        foreach (var (file, created, size, written) in files)
+        foreach (var (file, created, size, written, cloud) in files)
         {
             cancellation.ThrowIfCancellationRequested();
             string relative = file.Length > prefix && file.StartsWith(root, StringComparison.OrdinalIgnoreCase)
                 ? file[prefix..]
                 : Path.GetRelativePath(root, file);
-            entries.Add(new IndexEntry(relative, created, new FileStamp(size, written)));
+            entries.Add(new IndexEntry(relative, created, new FileStamp(size, written), cloud: cloud));
             Report(ScanPhase.Indexing, entries.Count, count, force: entries.Count == count);
         }
 

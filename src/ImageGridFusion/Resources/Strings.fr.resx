@@ -384,6 +384,9 @@ Il s'affiche à l'intérieur comme un sous-groupe, tous les fichiers des deux y 
   <data name="ExplorerSortOrderSmallest" xml:space="preserve"><value>les plus petits fichiers d'abord</value></data>
   <data name="ExplorerSortSmallest" xml:space="preserve"><value>Taille ↑</value></data>
   <data name="ExplorerSummaryIndexed" xml:space="preserve"><value>{0} · indexé {1}</value></data>
+  <data name="ExplorerSummaryIndexedCloud" xml:space="preserve"><value>{0} · {1:N0} dans le cloud · indexé {2}</value></data>
+  <data name="ExplorerTipCloudWaiting" xml:space="preserve"><value>Pas téléchargé — analyse en attente</value></data>
+  <data name="ExplorerTipCloud" xml:space="preserve"><value>Pas téléchargé</value></data>
   <data name="ExplorerSummaryNotSaved" xml:space="preserve"><value>{0} · non enregistré : {1}</value></data>
   <data name="ExplorerTileCloseness" xml:space="preserve"><value>
 ≈ {0} de proximité</value></data>

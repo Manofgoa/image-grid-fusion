@@ -384,6 +384,9 @@ It shows inside it as a sub-group, every file of both listed there. Un-merge, on
   <data name="ExplorerSortOrderSmallest" xml:space="preserve"><value>the smallest files first</value></data>
   <data name="ExplorerSortSmallest" xml:space="preserve"><value>Size ↑</value></data>
   <data name="ExplorerSummaryIndexed" xml:space="preserve"><value>{0} · indexed {1}</value></data>
+  <data name="ExplorerSummaryIndexedCloud" xml:space="preserve"><value>{0} · {1:N0} in the cloud · indexed {2}</value></data>
+  <data name="ExplorerTipCloudWaiting" xml:space="preserve"><value>Not downloaded — analysis waiting</value></data>
+  <data name="ExplorerTipCloud" xml:space="preserve"><value>Not downloaded</value></data>
   <data name="ExplorerSummaryNotSaved" xml:space="preserve"><value>{0} · not saved: {1}</value></data>
   <data name="ExplorerTileCloseness" xml:space="preserve"><value>
 ≈ {0} close</value></data>

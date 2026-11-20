@@ -23,9 +23,11 @@ public static class ShellThumbnail
     /// <summary>
     /// Returns null when Windows has no thumbnail for the file. <paramref name="side"/> is the size
     /// asked for, a bigger one accepted: the cells' previews take the largest, the file explorer's
-    /// tiles a small one.
+    /// tiles a small one. <paramref name="cacheOnly"/>: only the thumbnail Windows already keeps in its
+    /// cache, never made from the file — a cloud placeholder's, which making it would download (see
+    /// workfiles/20261105-cloud-placeholders.md § Tiles and Tooltip).
     /// </summary>
-    public static Bitmap? TryLoad(string path, int side = RequestedSide)
+    public static Bitmap? TryLoad(string path, int side = RequestedSide, bool cacheOnly = false)
     {
         IntPtr hbitmap = IntPtr.Zero;
         try
@@ -34,7 +36,7 @@ public static class ShellThumbnail
             SHCreateItemFromParsingName(Path.GetFullPath(path), IntPtr.Zero, ref iid, out var factory);
             try
             {
-                int hr = factory.GetImage(new NativeSize(side, side), ThumbnailOnly | BiggerSizeOk, out hbitmap);
+                int hr = factory.GetImage(new NativeSize(side, side), ThumbnailOnly | BiggerSizeOk | (cacheOnly ? InCacheOnly : 0), out hbitmap);
                 return hr == 0 && hbitmap != IntPtr.Zero ? ToBitmap(hbitmap) : null;
             }
             finally
@@ -60,11 +62,12 @@ public static class ShellThumbnail
     /// folders an opaque one, black where the folder is transparent. Should it still come opaque, the
     /// black joined to its edges is made transparent; the black inside the picture stays. Then trimmed
     /// to its visible part, so the folder fills its tile. See
-    /// workfiles/20261022-explorer-transparency-checkerboard.md.
+    /// workfiles/20261022-explorer-transparency-checkerboard.md. <paramref name="cacheOnly"/>: as
+    /// <see cref="TryLoad"/>'s — for a folder holding cloud placeholders, whose thumbnail is made from them.
     /// </summary>
-    public static Bitmap? TryLoadFolder(string path)
+    public static Bitmap? TryLoadFolder(string path, bool cacheOnly = false)
     {
-        var bitmap = TryLoad(path, FolderSide);
+        var bitmap = TryLoad(path, FolderSide, cacheOnly);
         if (bitmap is null)
         {
             return null;
@@ -274,6 +277,7 @@ public static class ShellThumbnail
 
     private const int BiggerSizeOk = 0x01;
     private const int ThumbnailOnly = 0x08;
+    private const int InCacheOnly = 0x10;
 
     [ComImport]
     [Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b")]
