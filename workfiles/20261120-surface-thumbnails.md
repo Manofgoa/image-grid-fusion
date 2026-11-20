@@ -53,7 +53,8 @@ Relevant code:
   `Composition/CellCopy.Render`) — crop, turn, colors, blur… — then **fitted whole** in the box, over the box's
   background.
 - A still: one picture. A content that plays: its frames from its **starting point**, round its **played part** (trim
-  and speed: `SourceImage.ContentTime`), looping.
+  and speed: `SourceImage.ContentTime`), looping. A text or a PDF **as in the grid**: its pages turning when they turn in
+  its cell (`SourceImage.Plays`), else its page shown; a frozen content its frozen frame.
 - Built **off the UI thread**, kept per image and look, released with the image (`ReleaseLeavingImage`'s route); the
   active surface's preview follows the live grid's first image.
 
@@ -69,13 +70,24 @@ Relevant code:
 
 ## Tooltip
 
-Each thumbnail's tooltip *(contents to confirm, see Open Questions)*:
+Each thumbnail's tooltip, its lines in the UI language (`Strings.resx` and `Strings.fr.resx`), each part left out when
+it does not apply:
 
 ```
 Surface 2 · 4.5 s (Auto)
 4 images · Grid 2 × 2
-Cascade on · 2 layers · Grid background on
+Cascade · Borders · Seams · Grid background · 2 layers
+beach.jpg, clip.mp4, logo.png +1
 ```
+
+- Line 1: its number, its duration as the schedule gives it, `(Auto)` while Auto.
+- Line 2: the count of its cells holding a content, its layout's name.
+- Line 3: the global effects of its own that are **on** — Cascade, Borders, Seams, Grid background — then its layers'
+  count (its own, the multi-surface ones aside); the line left out when none.
+- Line 4: the file names of its cell contents in cell order, the first three, `+N` for the rest; a content without a
+  file (a paste, a text) named as its cell names it elsewhere; left out without a content.
+- Read from a `SurfaceState` for a waiting surface, from the live grid for the active one — one function, given the
+  pieces either holds.
 
 ---
 
@@ -96,8 +108,9 @@ Cascade on · 2 layers · Grid background on
 - [x] ~~The first image: with its cell's look or raw?~~ → With its look, the Background aside
 - [x] ~~A first cell empty?~~ → The first cell holding a content
 - [x] ~~A surface without a cell image?~~ → An empty box
-- [ ] A text or a PDF first: its first page as a still, or its pages animated too?
-- [ ] The tooltip: the lines above (number, duration and Auto, image count, layout, Cascade, layers, Grid background) — anything to add or remove?
+- [x] ~~A text or a PDF first: still or animated?~~ → As in the grid: animated when its pages turn in its cell
+- [x] ~~The tooltip's contents?~~ → The three lines proposed, plus the Borders and Seams among the effects, plus the
+  first file names
 
 ---
 
@@ -114,6 +127,11 @@ strip is built in `ShowSurfaceOptions`; a content's frame comes from `PageSource
 
 The interval is chosen by a right click on the surface strip, 0.25 s by default, remembered as an app setting; the
 first image is drawn with its cell's look minus the Background, the first cell holding a content, else an empty box.
+
+### Iteration 3 — 2026-11-20
+
+A text or a PDF previews as in the grid. The tooltip gets a fourth line, the first file names, and its effects line
+names the Borders and the Seams too. No open question left.
 
 ---
 
@@ -140,8 +158,8 @@ first image is drawn with its cell's look minus the Background, the first cell h
 | 6 | The default interval? | 0.25 s | 2026-11-20 |
 | 7 | The first image with its cell's effects? | With its effects | 2026-11-20 |
 | 8 | An empty first cell, or no image at all? | The first image found, else an empty box | 2026-11-20 |
-| 9 | A text or a PDF first: animated or still? | | |
-| 10 | The tooltip's contents? | | |
+| 9 | A text or a PDF first: animated or still? | As in the grid | 2026-11-20 |
+| 10 | The tooltip's contents? | The three lines proposed, plus the file names, plus the active global effects | 2026-11-20 |
 
 ---
 
