@@ -1,0 +1,160 @@
+# Download History
+
+> Working document — the URL zone remembers its previous loads, each with its thumbnail, in a view of the
+> file explorer.
+> This file is the source of truth for the planned work until implemented,
+> then the log of every adjustment made to it afterwards.
+
+---
+
+## Overview
+
+Today the URL zone (*Content download*, RULES.md § Content From a URL) shows one media at a time and remembers
+nothing: its URL and its preview are not persisted, and the files it downloads into
+`%TEMP%\ImageGridFusion\url-downloads\` are deleted at the next start-up (`UrlDownloads.Clean`).
+
+The request (user, 2026-11-20): **remember the previous loads with their thumbnail**, kept **like the index** — next
+to the exe, between sessions — **even once the downloaded file is deleted**, since the media can be downloaded
+again from its URL. **1000 entries by default**, the limit an app setting: **None, 100, 500, 1000, 10000**.
+
+Components concerned:
+
+- `UI/UrlZone.cs` — `RunAsync` is where a load succeeds (`ShowReady`): the place an entry is recorded.
+- `Web/UrlDownloads.cs`, `Web/UrlLoadResult.cs` — the downloaded file, its rating, the X account.
+- `Explorer/ExplorerMode.cs`, `UI/FileExplorerPanel.cs` (`Mode`, `IsOffered`, `NextMode`, the views drop-down),
+  `Explorer/ViewCycle.cs` — the views; the GIPHY views (`UI/FileExplorerPanel.Giphy.cs`) are the closest model of a
+  view whose rows are not files of the index.
+- `UI/ThumbnailGrid.cs` (`ExplorerRow`), `UI/ThumbnailCache.cs` — the tiles and their pictures.
+- `UI/AppSettings.cs` — the limit.
+
+---
+
+## Scope (agreed 2026-11-20)
+
+- **URL zone only**: every media the URL zone loads successfully is recorded. The GIPHY downloads are not — they have
+  their own kept lists and their hearts.
+- **Shown in a view of the file explorer** of its own, beside the folder, search, People and GIPHY views — its tiles,
+  their thumbnails, the drag into a cell, the explorer history (← / →) and *Save…* coming from the view machinery
+  rather than a new control.
+- **A file gone** — deleted from the temp folder, or by the start-up cleaning — is never downloaded again by itself: a
+  click or a drag of its tile **puts its URL back into the URL zone's field**; the user clicks **Load**.
+
+---
+
+## The Download History
+
+### An Entry
+
+What a successful load records, one entry per load (the same URL: see Open Questions):
+
+| Field | From |
+|---|---|
+| URL | The address typed, as `UrlResolver.Parse` normalised it |
+| File path | `UrlLoadResult.Path` — may be gone later |
+| Name | The file's name without its extension, as the caption shows it |
+| Date | When the load ended |
+| Size, dimensions, duration | The caption's facts (`UrlZone.MediaFacts`, the file's length) — each when known |
+| Rating, X account | `UrlLoadResult.Rating`, `WithAccount` — the origin line's facts |
+| Video or still | `VideoFrames.IsVideoFile(path)`, for the tile's badge |
+| Thumbnail | A small picture of the media, written beside the history (§ Storage) |
+
+### Storage
+
+"Like the index": in the `index\` folder next to the exe (`FileIndex.FolderName`), never in the temp folder.
+
+- **The list**: one file, `index\download-history.json` (its name in one constant, `DownloadHistory.FileName`) — the
+  newest entry first.
+- **The thumbnails**: one file per entry in `index\download-history\` (kebab-case, `DownloadHistory.FolderName`),
+  named by the URL's tag (`UrlDownloads.Tag`) — an entry dropped deletes its thumbnail.
+- **Loaded at start-up** off the UI thread; an **unreadable list** follows `../CLAUDE.md` § Config Files — renamed to
+  `.bak`, an empty history in its place, the status line saying so. A thumbnail missing shows the tile's generic
+  picture.
+
+### The Limit
+
+An app setting (`AppSettings.DownloadHistoryLimit`), in a ⚙ menu submenu **Download history** whose values are
+**None, 100, 500, 1000** (the default), **10000** — like the *Video size* submenu.
+
+- A new entry past the limit drops the oldest ones, their thumbnails deleted.
+- **None** records nothing (and see Open Questions for what it does to the entries already there).
+
+---
+
+## The Downloads View
+
+A sixth view of the file explorer, `ExplorerMode.Downloads`, its entry **Downloads** / **Téléchargements** in the
+views drop-down after its icon (📥, `UiIcons.Download`, the Load button's), in the Ctrl+F cycle.
+
+- **Its tiles**: one per entry, the newest first, its thumbnail stretched into the tile like any tile's, its name
+  below; a video's badge as the file tiles show it. A row of the history is an `ExplorerRow` of a new kind — its
+  `FullPath` the downloaded file's path, its picture the stored thumbnail, never asked from the Shell.
+- **Its tooltip**: the URL, then the caption's details and the origin line's (rating, X account), then the date.
+- **A file still there**: dragged into a cell, the file arrives as from the URL zone (`DataFormats.FileDrop`); a
+  double-click adds it; its menu holds **Save…** (RULES.md § Save Dialogs — a downloaded content).
+- **A file gone**: its tile faded, as an unavailable source's (`ExplorerRow.Unavailable`); a click or a drag puts its
+  URL into the URL zone's field and focuses it, the zone's caption inviting to click **Load**.
+- **Out of the undo history**, like the rest of the file explorer; a place of the explorer history like the others
+  (RULES.md § Explorer History — covered by `ShowLoaded`).
+
+---
+
+## Test Impact
+
+| Behaviour to pin | Test file | Create / Update |
+|---|---|---|
+| An entry recorded is first; the oldest dropped past the limit, its thumbnail with it | `tests/ImageGridFusion.Tests/Web/DownloadHistoryTests.cs` | Create |
+| The list written then read back gives the same entries, every field | `tests/ImageGridFusion.Tests/Web/DownloadHistoryTests.cs` | Create |
+| An unreadable list is renamed `.bak` and gives an empty history | `tests/ImageGridFusion.Tests/Web/DownloadHistoryTests.cs` | Create |
+| The limit's values and default read from the settings, a foreign value giving 1000 | `tests/ImageGridFusion.Tests/UI/AppSettingsTests.cs` (or its nearest) | Update |
+| The Downloads view in the Ctrl+F cycle, left out while not offered | `tests/ImageGridFusion.Tests/Explorer/ViewCycleTests.cs` (or its nearest) | Update |
+
+---
+
+## Open Questions
+
+- [ ] The temp folder is emptied at every start-up: after a restart, **every** entry's file is gone. Keep it so (the
+  history is URLs and thumbnails across sessions), or keep the files the history still holds?
+- [ ] The thumbnail's stored size: 256 px on its longer side, or larger?
+- [ ] The same URL loaded again: one entry moved to the top and refreshed, or a second entry?
+- [ ] Lowering the limit, or choosing **None**: the entries past it dropped at once, or only as new ones arrive?
+- [ ] Does the search box filter the Downloads view (by name and URL), as it filters the GIPHY views' own way?
+- [ ] Removing entries by hand: a **Remove from history** on a tile, a **Clear history…** in the submenu, both, none?
+- [ ] A `--new-instance` (the agents' test launches) records its loads into the same history, or not?
+
+---
+
+## Design Iterations
+
+### Iteration 1 — 2026-11-20
+
+Initial design from the request and the scoping answers: a Downloads view of the file explorer over a history kept in
+`index\` (a JSON list and a thumbnails folder), recording the URL zone's successful loads only, its limit a ⚙ menu
+submenu (None, 100, 500, 1000 by default, 10000); a tile whose file is gone puts its URL back into the URL zone's field.
+Seven questions left open.
+
+---
+
+## Implementation Log
+
+| Step | Iteration | Date | Notes |
+|---|---|---|---|
+| Code | | | |
+| Unit tests | | | |
+| README | | | |
+| RULES.md, GLOSSARY.md (+ `.fr.md`) | | | |
+| SHORTCUTS.md (+ `.fr.md`) | | | |
+
+---
+
+## Q&A Log
+
+| # | Question | Answer | Date |
+|---|---|---|---|
+| 1 | Where is the download history shown? | A view of the file explorer, in tiles like the GIPHY views | 2026-11-20 |
+| 2 | A history file deleted from the disk: what does a click or a drag do? | Puts its URL back into the URL zone's field | 2026-11-20 |
+| 3 | Which downloads enter the history? | The URL zone's only | 2026-11-20 |
+| 4 | Is the subject straightforward or tricky? | Straightforward — one exploration pass | 2026-11-20 |
+
+---
+
+*Last updated: 2026-11-20*
