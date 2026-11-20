@@ -570,15 +570,15 @@ The engines and your tags file (vision-tags.txt) stay.</value></data>
   <data name="MainLabelDepth" xml:space="preserve"><value>Depth: {0} %</value></data>
   <data name="MainLabelDuration" xml:space="preserve"><value>Duration: {0:0.0} s</value></data>
   <data name="MainLabelEdges" xml:space="preserve"><value>Edges: {0} %</value></data>
-  <data name="MainLabelGaps" xml:space="preserve"><value>Gaps: {0:0.0} %</value></data>
-  <data name="MainLabelGrow" xml:space="preserve"><value>Grow: {0:+0.0;-0.0;0.0} %</value></data>
+  <data name="MainLabelGaps" xml:space="preserve"><value>Gaps: {0:0.00} %</value></data>
+  <data name="MainLabelGrow" xml:space="preserve"><value>Grow: {0:+0.00;-0.00;0.00} %</value></data>
   <data name="MainLabelHue" xml:space="preserve"><value>Hue: {0:+0;-0;0}°</value></data>
   <data name="MainLabelIntensity" xml:space="preserve"><value>Intensity: {0}%</value></data>
   <data name="MainLabelOpacity" xml:space="preserve"><value>Opacity: {0} %</value></data>
   <data name="MainLabelPause" xml:space="preserve"><value>Pause: {0:0.0} s</value></data>
   <data name="MainLabelPixels" xml:space="preserve"><value>Pixels: {0} %</value></data>
   <data name="MainLabelSignedPercent" xml:space="preserve"><value>{0}: {1:+0;-0;0} %</value></data>
-  <data name="MainLabelSoften" xml:space="preserve"><value>Soften: {0:0.0} %</value></data>
+  <data name="MainLabelSoften" xml:space="preserve"><value>Soften: {0:0.00} %</value></data>
   <data name="MainLabelSpeed" xml:space="preserve"><value>Speed: {0}</value></data>
   <data name="MainLabelThickness" xml:space="preserve"><value>Thickness: {0:0.0} %</value></data>
   <data name="MainLabelTolerance" xml:space="preserve"><value>Tolerance: {0} %</value></data>
