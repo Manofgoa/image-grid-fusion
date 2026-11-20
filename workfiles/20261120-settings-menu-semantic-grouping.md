@@ -1,0 +1,228 @@
+# Settings Menu Semantic Grouping
+
+> Working document — the ⚙ menu reorganised by meaning, everything groupable in a submenu.
+> This file is the source of truth for the planned work until implemented,
+> then the log of every adjustment made to it afterwards.
+
+---
+
+## Overview
+
+The ⚙ menu has grown to **36 entries in one flat list** — 31 actions, settings and submenus, 3 greyed
+captions, 5 separators — built in one `AddRange` (`UI/MainForm.cs:902`). The user finds it unreadable.
+
+The work regroups it **by meaning**, every groupable set of entries going into a submenu, so the first
+level shows a handful of subjects instead of every setting.
+
+Scope agreed at scoping (Q&A 1–4):
+
+- **The ⚙ menu only** — the context menus, Copy ▾ / Save ▾ and the tray's menu are left as they are.
+- **Free depth**: as many submenu levels as the meaning calls for.
+- **Regroup, reorder and rename**: an entry's label may be shortened once its submenu names its subject
+  (*File explorer pages per load* → *Pages per load* under *File explorer*). No entry moves to another
+  menu or to a settings window, no setting is added or removed, every behaviour stays.
+
+---
+
+## Current Menu
+
+As built today, top-down (English label — French label):
+
+| # | Entry | Kind |
+|---|---|---|
+| 1 | Language / Langue | values submenu |
+| 2 | Start with Windows — Démarrer avec Windows | toggle |
+| 3 | Twitter corners by default — Coins Twitter par défaut | toggle |
+| 4 | Video size — Taille des vidéos | values submenu |
+| 5 | Guides show from — Guides affichés dès | values submenu |
+| 6 | Gap bars from — Barres d'écart depuis | values submenu |
+| 7 | File explorer folder… — Dossier de l'explorateur de fichiers… | dialog |
+| 8 | Secondary sources… — Sources secondaires… | window |
+| 9 | File explorer pages per load — Pages par chargement de l'explorateur | values submenu |
+| 10 | Thumbnail steps — Paliers des miniatures | toggles submenu |
+| 11 | Thumbnails loaded at once — Miniatures chargées à la fois | values submenu |
+| 12 | File explorer groups — Groupes de l'explorateur de fichiers | toggles submenu |
+| 13 | GIPHY | submenu (views, key, rating) |
+| 14 | X account — Compte X | submenu (sign in / out) |
+| — | *separator* | |
+| 15 | *File contents* — *Contenu des fichiers* | greyed caption |
+| 16 | Search file contents (OCR) — Rechercher dans le contenu des fichiers (OCR) | toggle |
+| 17 | Rebuild content index — Reconstruire l'index du contenu | action |
+| 18 | OCR result style — Style du résultat OCR | submenu (curved, thickness, color) |
+| — | *separator* | |
+| 19 | *People* — *Personnes* | greyed caption |
+| 20 | Face analysis — Analyse des visages | toggle |
+| 21 | Face grouping — Regroupement des visages | values submenu |
+| 22 | Forget faces… — Oublier les visages… | destructive action |
+| — | *separator* | |
+| 23 | *Image content* | greyed caption |
+| 24 | Visual analysis — Analyse visuelle | toggle |
+| 25 | Similar images — Images similaires | values submenu |
+| 26 | Captions — Descriptions | toggle |
+| 27 | French search — Recherche en français | toggle |
+| 28 | Forget visual analysis… — Oublier l'analyse visuelle… | destructive action |
+| — | *separator* | |
+| 29 | Memory — Mémoire | submenu (readout, Unload engines) |
+| — | *separator* | |
+| 30 | Component updates… — Mises à jour des composants… | window |
+| 31 | Keyboard shortcuts… (F1) — Raccourcis clavier… | window |
+| 32 | Open app folder — Ouvrir le dossier de l'application | action |
+
+What makes it unreadable: entries 1–14 mix the app, the grid and the file explorer with no separator;
+the three analysis blocks are told apart by greyed captions only; every entry stays on the first level.
+
+---
+
+## Proposed Menu
+
+*Draft — subject to the open questions below.* The greyed captions disappear: a submenu's own name
+replaces them.
+
+```
+⚙
+├─ 🌐 Language / Langue ▸                    (values, unchanged, bilingual)
+├─ 🚀 Start with Windows                     (toggle)
+├─ ───
+├─ 🖼 Grid ▸                                  Grille
+│    ├─ Twitter corners by default
+│    ├─ Video size ▸
+│    ├─ Guides show from ▸
+│    └─ Gap bars from ▸
+├─ 📁 File explorer ▸                         Explorateur de fichiers
+│    ├─ Base folder…                          (was File explorer folder…)
+│    ├─ Secondary sources…
+│    ├─ ───
+│    ├─ Groups ▸                              (was File explorer groups)
+│    ├─ Pages per load ▸                      (was File explorer pages per load)
+│    ├─ Thumbnail steps ▸
+│    └─ Thumbnails loaded at once ▸
+├─ 🔎 Analysis ▸                              Analyse
+│    ├─ 📝 Text (OCR) ▸                       (was the File contents block)
+│    │    ├─ Search file contents
+│    │    ├─ OCR result style ▸
+│    │    └─ Rebuild content index
+│    ├─ 👨‍🦰 People ▸
+│    │    ├─ Face analysis
+│    │    ├─ Face grouping ▸
+│    │    ├─ ───
+│    │    └─ Forget faces…
+│    └─ 🏷 Image content ▸
+│         ├─ Visual analysis
+│         ├─ Similar images ▸
+│         ├─ Captions
+│         ├─ French search
+│         ├─ ───
+│         └─ Forget visual analysis…
+├─ 🌍 Online services ▸                       Services en ligne
+│    ├─ GIPHY ▸
+│    └─ X account ▸
+├─ ───
+├─ 🧠 Memory ▸
+├─ 🧩 Component updates…
+├─ ───
+├─ ⌨️ Keyboard shortcuts…    F1
+└─ 📂 Open app folder
+```
+
+- **Icons**: every new submenu gets an icon of `UiIcons` (RULES.md § Icons) — the emoji already meaning
+  its subject where one exists (📝 text read, 👨‍🦰 people, 🏷 tags); the entries keep theirs.
+- **Labels**: new texts in `Strings.resx` and `Strings.fr.resx` together (RULES.md § UI Language);
+  the tooltips stay, a shortened label's tooltip unchanged.
+- **Behaviour unchanged**: every entry keeps its handler, its check state, its enabling and its
+  `DropDownOpening` refresh (Memory, GIPHY, X account). A refresh hooked on the ⚙ menu's own `Opening`
+  that touches an entry now in a submenu still runs before that entry shows.
+- **Opened from elsewhere**: the memory readout's click (its own copy of the Memory entries) and F1 are
+  unaffected.
+
+---
+
+## Documentation Impact
+
+The docs name ⚙ menu entries ~23 times in each README, ~21 in each GLOSSARY, ~22 in RULES.md, 2–3 in
+SHORTCUTS. Each mention of an entry moved or renamed is updated to its new path — *the ⚙ menu's
+**File explorer › Pages per load*** — in the English and French versions in the same commit
+(`../CLAUDE.md` § French Versions). RULES.md gains a short § on the ⚙ menu's grouping, so a new setting
+lands in its group rather than at the first level.
+
+---
+
+## Test Impact
+
+Nothing testable changes: the menu is built in `MainForm`'s constructor, no unit test reads it, and
+no behaviour changes. No test created or updated — the check is a manual walk through the menu in both
+UI languages.
+
+| Behaviour to pin | Test file | Create / Update |
+|---|---|---|
+| — | — | — |
+
+---
+
+## Open Questions
+
+- [ ] The three analysis blocks: one **Analysis** submenu holding Text, People and Image content (draft),
+      or **three first-level submenus**?
+- [ ] *Forget faces…* and *Forget visual analysis…*: at the end of their own group after a separator
+      (draft), or together in a **Forget / reset data** group?
+- [ ] *Memory* and *Component updates…*: kept on the first level (draft), or grouped in an **Engines**
+      submenu?
+- [ ] GIPHY and X account: grouped under **Online services** (draft), or GIPHY under *File explorer*
+      (its views live there) and X account left alone?
+- [ ] *Twitter corners by default* and *Video size*: under **Grid** (draft), or Video size apart, in an
+      **Export** group?
+- [ ] A new rule in RULES.md fixing the groups, so a future setting lands in its group?
+
+---
+
+## Design Iterations
+
+Chronological log of design refinements, of the choices the implementation run
+took on its own — flagged `🧭 Implementation choices` — and of every adjustment
+requested afterwards — flagged `⚙️ Post-implementation`. One entry per request,
+in the order the requests were made.
+
+### Iteration 1 — 2026-11-20
+
+Scope settled at scoping: the ⚙ menu only, free depth, regroup and rename allowed, a straightforward
+subject. The current menu inventoried from `UI/MainForm.cs:902` and the resources; a first grouping
+drafted — Language and Start with Windows on top, then Grid, File explorer, Analysis (Text, People,
+Image content), Online services, then Memory, Component updates, Keyboard shortcuts, Open app folder.
+
+---
+
+## Implementation Log
+
+Which delivery steps are done, and in which iteration. A step that does not apply
+says so rather than staying blank.
+
+| Step | Iteration | Date | Notes |
+|---|---|---|---|
+| Code | | | |
+| Unit tests | | | None planned — nothing testable changes (§ Test Impact) |
+| README | | | |
+| GLOSSARY | | | |
+| RULES.md | | | |
+| SHORTCUTS | | | |
+
+---
+
+## Q&A Log
+
+Questions asked by the agent during design, with user responses.
+
+| # | Question | Answer | Date |
+|---|---|---|---|
+| 1 | Which menus are reorganised? | The ⚙ menu only | 2026-11-20 |
+| 2 | How deep may submenus go? | Free — as deep as the meaning calls for | 2026-11-20 |
+| 3 | What freedom on the entries themselves? | Regroup, reorder and rename labels; no entry moved to another menu or a window | 2026-11-20 |
+| 4 | Straightforward or tricky subject? | Straightforward — a single scout pass | 2026-11-20 |
+| 5 | Analysis blocks: one Analysis submenu or three first-level ones? | | |
+| 6 | Forget entries: in their group, or a Forget group? | | |
+| 7 | Memory and Component updates: first level or an Engines submenu? | | |
+| 8 | GIPHY and X account: Online services, or GIPHY under File explorer? | | |
+| 9 | Video size: under Grid, or an Export group? | | |
+| 10 | A RULES.md rule fixing the groups? | | |
+
+---
+
+*Last updated: 2026-11-20*
