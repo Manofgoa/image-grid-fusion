@@ -859,10 +859,9 @@ Applies to everything the user composes (origin: `workfiles/20261006-undo-redo.m
   an effect change does not. It selects the cell the step touches when it touches exactly one.
 - A restore **shows briefly the helper indicators of the values it changed** (§ On-Cell Helper
   Indicators), whatever tab is selected, with the zoom badge's timing (held 1 s, faded over 0.3 s):
-  the zoom badge, the blur bars, the crop's kept-part edges, the guides of the stops a moved image
-  rests on, the position readout of every image whose offset changed. The bars are drawn without
-  grips — not handles. A new indicator a step can change is added to `GridPreview.ShowRestored` /
-  `PaintRestored` — the position readout aside, which sees a restore by itself (§ Position Readout).
+  the zoom badge, the blur bars, the crop's kept-part edges and the position readout of every image
+  whose value changed, by § Shown on Change itself; the guides of the stops a moved image rests on, by
+  `GridPreview.ShowRestored` / `PaintRestored`. The bars are drawn without grips — not handles.
 - Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z are **locked while exporting** and during a gesture; a focused text
   field keeps them for its own text (the whitelist in `MainForm.ProcessCmdKey`).
 
@@ -1647,6 +1646,27 @@ value readouts (origin: `workfiles/20260925-zoom-range-and-percentage.md`).
 - Interaction feedback is not a helper indicator and keeps its own colours: selection outline,
   drop-target highlight, hover outline, dimmed cell being dragged.
 
+### Shown on Change
+
+A value indicator shows **whenever the value it shows changes**, whatever changed it (origin:
+`workfiles/20261120-helper-indicators-on-change.md`) — the zoom badge, the position readout (§ below), the
+blur bars and the crop's kept-part edges:
+
+- **One comparison at paint** (`GridPreview.UpdateIndicators`): every image's values in the pixels of the PNG
+  export (`Composition/IndicatorValues` — the zoom percentage **and the cell's size**, so a reshaped cell
+  shows its badge even with a free zoom; the offset; the blur's sharp rectangle; the kept part as drawn)
+  against the ones last painted. A new route changing them is covered by itself; a new value indicator adds
+  its value there and its `HelperIndicator`.
+- **Every cell concerned** at once, each indicator on its own clock (`GridPreview._indicators`): a
+  separator, the layout strip's Auto, an image arriving or deleted reshaping the others, the format, the
+  Borders' gap, an undo.
+- **Timing**: held at full opacity while `InGesture`, then 1 s, then faded over 0.3 s.
+- **Not shown**: an image new in its cell, a cell showing the crop edit view (but the zoom badge an Alt + wheel
+  gives there), the window resized — the values are read in export pixels; the bars while they show as handles,
+  and a bar indicator while its effect is off. Cells only: the layers keep their own.
+- The **zoom badge** is shown explicitly only when its value does not change — a bound of the wheel reached
+  (`GridPreview.ShowZoomBadge`).
+
 ### Guides Approach
 
 A guide shows **before** its stop is reached (origin: `workfiles/20260926-guides-approach-gap-bar.md`):
@@ -1687,9 +1707,9 @@ The offset of an image from its cell's center, shown while it changes (origin:
 - While it shows, the cell's **✥ swap handle is hidden**, neither drawn nor grabbed
   (`GridPreview.HandleOf`): a press at the center keeps moving the image.
 - **One rule decides when it shows**: an image **staying in its cell** whose offset changes,
-  whatever changed it — a move, its look, the grid's geometry, the export canvas, a restore. It is
-  checked at each paint against the offsets last painted (`GridPreview.UpdateReadouts`), so a new
-  route that moves an image is covered by itself and needs no call of its own.
+  whatever changed it — a move, its look, the grid's geometry, the export canvas, a restore — the rule
+  of every value indicator (§ Shown on Change, `GridPreview.UpdateIndicators`), so a new route that
+  moves an image is covered by itself and needs no call of its own.
 - Not shown: an image new in its cell (arrived, replaced, shifted, swapped), a cell showing the crop
   edit view, the Animations motion playing (the zoom at time 0 is read), the window resized.
 - Each image's readout has the zoom badge's timing on its own clock, **held at full opacity while
