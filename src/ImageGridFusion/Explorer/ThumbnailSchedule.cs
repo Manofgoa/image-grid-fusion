@@ -111,8 +111,9 @@ internal sealed class ThumbnailSchedule
                 continue;
             }
 
-            // A tile Windows had no step of: its last step ranked as the next one would be.
-            int ranked = item.Missed ? item.Shown + 1 : next;
+            // A tile Windows had no step of: its last step ranked as the next one would be — never before the
+            // other tiles' lowest steps, which cost nothing.
+            int ranked = item.Missed ? Math.Max(1, item.Shown + 1) : next;
             int effective = ranked == 0 ? 0 : ranked + (int)item.Band;
             var priority = (effective, (int)item.Band, item.Position);
             if (best is null || priority.CompareTo(best.Value.Priority) < 0)
