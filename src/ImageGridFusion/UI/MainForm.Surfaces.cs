@@ -19,8 +19,11 @@ internal sealed partial class MainForm
     private bool _surfacesOn;
     private SurfaceDuration _activeDuration = SurfaceDuration.Initial;
 
-    // Whether the preview plays the sequence — the active surface following the clock — rather than the active one alone.
+    // The transport's All surfaces checkbox: the preview plays the sequence — the active surface following the clock —
+    // rather than the active one alone (workfiles/20261120-surface-cascade-full-preview.md). Out of the undo history.
     private bool _playsSequence;
+    private readonly CheckBox _allSurfaces = new() { Text = Strings.MainAllSurfaces, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(9, 3, 3, 3) };
+    private bool _showingAllSurfaces;
 
     // Set while another surface is put in place: the grid's own events then change nothing of the surfaces.
     private bool _switchingSurface;
@@ -79,10 +82,128 @@ internal sealed partial class MainForm
         ((FeatureLinesPanel)this._globalOptions[GlobalEffect.Layers]).AddLine(this._layerOnEverySurface);
         this._layerOnEverySurface.Click += (_, _) => this.SetLayerOnEverySurface(this._layerOnEverySurface.Checked);
 
-        // The sequence playing, the surface the clock reaches becomes the active one; a content arriving or leaving leaves
-        // the sequence for the active surface alone, where it is edited.
+        // The sequence playing, the surface the clock reaches becomes the active one.
         this._preview.SurfaceReached += (_, index) => this.FollowSurface(index);
-        this._preview.ImagesChanged += (_, _) => this.LeaveSequence();
+
+        // The transport's All surfaces checkbox; disabled, its reason shown by the row it stands in, since a disabled
+        // control takes no mouse.
+        this._toolTip.SetToolTip(this._allSurfaces, Strings.MainAllSurfacesTip);
+        this._allSurfaces.CheckedChanged += (_, _) =>
+        {
+            if (!this._showingAllSurfaces)
+            {
+                this.SetPlaysSequence(this._allSurfaces.Checked);
+            }
+        };
+        this._rangeControls.MouseMove += (_, e) =>
+        {
+            bool over = !this._allSurfaces.Enabled && this._allSurfaces.Bounds.Contains(e.Location);
+            if (over && !this._allSurfacesReasonShown)
+            {
+                var at = this._allSurfaces.Location;
+                this._toolTip.Show(Strings.MainAllSurfacesOffTip, this._rangeControls, at.X, at.Y + this._allSurfaces.Height + 2);
+            }
+            else if (!over && this._allSurfacesReasonShown)
+            {
+                this._toolTip.Hide(this._rangeControls);
+            }
+
+            this._allSurfacesReasonShown = over;
+        };
+        this._rangeControls.MouseLeave += (_, _) =>
+        {
+            if (this._allSurfacesReasonShown)
+            {
+                this._toolTip.Hide(this._rangeControls);
+                this._allSurfacesReasonShown = false;
+            }
+        };
+    }
+
+    // Whether the disabled All surfaces checkbox's reason shows.
+    private bool _allSurfacesReasonShown;
+
+    /// <summary>Whether the All surfaces checkbox applies: the Surfaces effect on, with two surfaces or more, not exporting.</summary>
+    private bool AllSurfacesApply => this._surfacesOn && this._surfaces.Count > 1 && !this.IsExporting;
+
+    /// <summary>The All surfaces checkbox on its state, enabled while it applies.</summary>
+    private void ShowAllSurfaces()
+    {
+        this._showingAllSurfaces = true;
+        this._allSurfaces.Checked = this._playsSequence;
+        this._showingAllSurfaces = false;
+        this._allSurfaces.Enabled = this.AllSurfacesApply;
+    }
+
+    /// <summary>
+    /// The All surfaces checkbox checked or unchecked by the user: checked, the sequence plays on from where the clock
+    /// stands; unchecked, the active surface loops alone.
+    /// </summary>
+    private void SetPlaysSequence(bool sequence)
+    {
+        if (!this.AllSurfacesApply || sequence == this._playsSequence)
+        {
+            this.ShowAllSurfaces();
+            return;
+        }
+
+        this._playsSequence = sequence;
+        this._preview.Surfaces = this.CurrentPlan;
+        this.UpdateButtons();
+    }
+
+    /// <summary>
+    /// The surfaces went from <paramref name="before"/> to as many as now: the checkbox checked again from one to two,
+    /// unchecked back at one, kept otherwise.
+    /// </summary>
+    private void FollowSurfaceCount(int before) =>
+        this._playsSequence = SurfacePreview.AfterCount(this._playsSequence, before, this._surfaces.Count);
+
+    /// <summary>
+    /// The composed state changing while the sequence plays — every edit, by any route —: the preview pauses where it
+    /// stands, on the surface edited; Play goes on with the sequence (Q&amp;A 2, 6).
+    /// </summary>
+    private void PauseSequenceOnEdit(GridChange change)
+    {
+        if (this._preview.PlaysSequence && change.ChangesGrid && !this._restoringState)
+        {
+            this._preview.PlaybackPaused = true;
+        }
+    }
+
+    /// <summary>
+    /// The sequence playing, the clock goes to the active surface's start (its first lap); paused there by an edit of the
+    /// surfaces (<paramref name="pause"/>), else playing or paused as it was (Q&amp;A 7).
+    /// </summary>
+    private void SeekActiveSurfaceStart(bool pause)
+    {
+        if (!this._preview.PlaysSequence || this._preview.SurfaceSchedule is not { } schedule || this._activeSurface >= schedule.Count)
+        {
+            return;
+        }
+
+        this._preview.SeekPlayback(schedule.StartOf(this._activeSurface), scrub: false);
+        if (pause)
+        {
+            this._preview.PlaybackPaused = true;
+        }
+
+        this.RefreshTransportPosition();
+    }
+
+    /// <summary>
+    /// The timeline clicked or dragged, or a range handle, at <paramref name="time"/>: the active surface looping alone, a
+    /// time in another surface's span makes that surface the active one, looping alone (Q&amp;A 8); then the grid goes there.
+    /// </summary>
+    private void SeekTimeline(TimeSpan time, bool scrub)
+    {
+        if (this._surfacesOn && !this._preview.PlaysSequence && this._preview.SurfaceSchedule is { Total.Ticks: > 0 } schedule
+            && schedule.IndexAt(time) is var index && index != this._activeSurface)
+        {
+            this.SwitchSurface(index);
+        }
+
+        this._preview.SeekPlayback(time, scrub);
     }
 
     /// <summary>The Surfaces tab's buttons drawn at the monitor's DPI, the ones replaced disposed.</summary>
@@ -245,12 +366,13 @@ internal sealed partial class MainForm
         this._surfaces[index] = null;
         this._activeSurface = index;
         this.ApplySurface(target);
+        this.PlaySurfaces();
         if (!followingClock)
         {
-            this._playsSequence = false;
+            // A surface's button: the sequence playing, the clock goes to that surface's start (Q&A 7).
+            this.SeekActiveSurfaceStart(pause: false);
         }
 
-        this.PlaySurfaces();
         this.UpdateButtons();
         if (!followingClock)
         {
@@ -284,29 +406,6 @@ internal sealed partial class MainForm
     }
 
     /// <summary>
-    /// Play or a click on the timeline with several surfaces: the preview plays the sequence, the active surface
-    /// following the clock (workfiles/20261106-surface-cascade.md § Activation and Preview).
-    /// </summary>
-    private void EnterSequence()
-    {
-        if (this._surfacesOn && this._surfaces.Count > 1 && !this._playsSequence)
-        {
-            this._playsSequence = true;
-            this._preview.Surfaces = this.CurrentPlan;
-        }
-    }
-
-    /// <summary>A content arrived or left while the sequence played: the active surface loops alone again, where it is edited.</summary>
-    private void LeaveSequence()
-    {
-        if (this._playsSequence && !this._switchingSurface && !this._restoringState)
-        {
-            this._playsSequence = false;
-            this._preview.Surfaces = this.CurrentPlan;
-        }
-    }
-
-    /// <summary>
     /// A new surface after the active one — empty, or a copy of the active one (<paramref name="duplicate"/>), sharing its
     /// images, their looks its own from then on —, made the active one; it turns the Surfaces effect on.
     /// </summary>
@@ -322,13 +421,15 @@ internal sealed partial class MainForm
         var current = this.CaptureActiveSurface();
         var added = duplicate ? current : SurfaceState.Empty(GridBorders.Initial(AppSettings.DefaultBorderColor, this._roundedByDefault));
         this._surfaces[this._activeSurface] = current;
+        int before = this._surfaces.Count;
         int index = this._activeSurface + 1;
         this._surfaces.Insert(index, null);
         this._activeSurface = index;
         this.ApplySurface(added);
         this._surfacesOn = true;
-        this._playsSequence = false;
+        this.FollowSurfaceCount(before);
         this.PlaySurfaces();
+        this.SeekActiveSurfaceStart(pause: true);
         this.UpdateButtons();
         this.ShowStatus(Texts.Format(Strings.MainStatusSurface, index + 1, this._surfaces.Count));
     }
@@ -347,6 +448,7 @@ internal sealed partial class MainForm
         this._preview.EndLayerEdit();
         this.FlushTextRender();
         var gone = this.CaptureActiveSurface();
+        int before = this._surfaces.Count;
         this._surfaces.RemoveAt(this._activeSurface);
         int index = Math.Max(0, this._activeSurface - 1);
         var target = this._surfaces[index]!;
@@ -367,8 +469,9 @@ internal sealed partial class MainForm
         }
 
         this._surfacesOn = true;
-        this._playsSequence = false;
+        this.FollowSurfaceCount(before);
         this.PlaySurfaces();
+        this.SeekActiveSurfaceStart(pause: true);
         this.UpdateButtons();
         this.ShowStatus(Texts.Format(Strings.MainStatusSurface, index + 1, this._surfaces.Count));
     }
@@ -385,8 +488,8 @@ internal sealed partial class MainForm
         (this._surfaces[this._activeSurface], this._surfaces[to]) = (this._surfaces[to], this._surfaces[this._activeSurface]);
         this._activeSurface = to;
         this._surfacesOn = true;
-        this._playsSequence = false;
         this.PlaySurfaces();
+        this.SeekActiveSurfaceStart(pause: true);
         this.UpdateButtons();
     }
 
@@ -411,8 +514,8 @@ internal sealed partial class MainForm
             return;
         }
 
+        // The All surfaces checkbox keeps its state, disabled while the effect is off.
         this._surfacesOn = !this._surfacesOn;
-        this._playsSequence = false;
         this.PlaySurfaces();
         this._preview.StartOver();
         this.UpdateButtons();
@@ -440,11 +543,12 @@ internal sealed partial class MainForm
     /// <summary>The surfaces a step puts back: which one is active, the others, the effect and the duration.</summary>
     private void RestoreDeck(SurfaceDeck deck)
     {
+        int before = this._surfaces.Count;
         this._surfaces = [.. deck.Others];
         this._activeSurface = deck.Active;
         this._surfacesOn = deck.On;
         this._activeDuration = deck.ActiveDuration;
-        this._playsSequence = false;
+        this.FollowSurfaceCount(before);
     }
 
     /// <summary>The selected layer shown on every surface, or on its own one only; acting on it turns the Layers on.</summary>

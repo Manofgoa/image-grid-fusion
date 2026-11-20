@@ -431,6 +431,9 @@ In the folder view, the folders come first, A→Z.</value></data>
   <data name="GiphyKeyRefused" xml:space="preserve"><value>GIPHY refused the API key: check it in the ⚙ menu, GIPHY API key…</value></data>
   <data name="GiphyTooManyCalls" xml:space="preserve"><value>The GIPHY key's calls for the hour are used up — a free key allows 100 an hour. Try again later.</value></data>
   <data name="GiphyUnreadable" xml:space="preserve"><value>GIPHY answered something unreadable.</value></data>
+  <data name="MainAllSurfaces" xml:space="preserve"><value>All surfaces</value></data>
+  <data name="MainAllSurfacesOffTip" xml:space="preserve"><value>Turn the Surfaces effect on with two surfaces or more to play them all</value></data>
+  <data name="MainAllSurfacesTip" xml:space="preserve"><value>Plays the surfaces one after the other, as the exported video does; an edit pauses it on the surface edited, Play goes on. Unchecked, the active surface loops alone. Checked by itself when a second surface is added</value></data>
   <data name="MainArrowThicknessNone" xml:space="preserve"><value>0 (none)</value></data>
   <data name="MainBackgroundBlendTip" xml:space="preserve"><value>Blends the extended edges into the background color, more with the distance from the image: at 100 %, they vanish by the cell's edge</value></data>
   <data name="MainBackgroundColorNote" xml:space="preserve"><value>. A color chosen sets the color to Chosen</value></data>

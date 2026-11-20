@@ -431,6 +431,9 @@ Dans la vue Dossiers, les dossiers viennent en premier, de A à Z.</value></data
   <data name="GiphyKeyRefused" xml:space="preserve"><value>GIPHY a refusé la clé d'API : vérifiez-la dans le menu ⚙, Clé d'API GIPHY…</value></data>
   <data name="GiphyTooManyCalls" xml:space="preserve"><value>Les appels de l'heure de la clé GIPHY sont épuisés — une clé gratuite en permet 100 par heure. Réessayez plus tard.</value></data>
   <data name="GiphyUnreadable" xml:space="preserve"><value>GIPHY a répondu quelque chose d'illisible.</value></data>
+  <data name="MainAllSurfaces" xml:space="preserve"><value>Toutes les surfaces</value></data>
+  <data name="MainAllSurfacesOffTip" xml:space="preserve"><value>Activez l'effet Surfaces avec au moins deux surfaces pour toutes les jouer</value></data>
+  <data name="MainAllSurfacesTip" xml:space="preserve"><value>Joue les surfaces l'une après l'autre, comme la vidéo exportée ; une modification la met en pause sur la surface modifiée, Lecture reprend. Décochée, la surface active boucle seule. Cochée d'elle-même quand une deuxième surface est ajoutée</value></data>
   <data name="MainArrowThicknessNone" xml:space="preserve"><value>0 (aucune)</value></data>
   <data name="MainBackgroundBlendTip" xml:space="preserve"><value>Fond les bords étendus dans la couleur du fond, de plus en plus avec la distance à l'image : à 100 %, ils disparaissent au bord de la cellule</value></data>
   <data name="MainBackgroundColorNote" xml:space="preserve"><value>. Une couleur choisie fixe la couleur sur Choisie</value></data>
