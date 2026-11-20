@@ -911,12 +911,12 @@ internal sealed partial class MainForm : Form
         this._transportTimer.Tick += (_, _) => this.RefreshTransportPosition();
         this._transportTimer.Start();
         this._toolTip.SetToolTip(this._clearButton, Strings.MainClearAllTip);
-<<<<<<< HEAD
         // Grouped by meaning, a submenu per subject (RULES.md § Settings Menu): the toggle turning a feature on first,
         // its settings after it, a destructive action last after a separator.
         this._gridSettings.DropDownItems.AddRange([this._twitterCornersDefault, this._videoSize, this._guideApproach, this._gapBarsFrom]);
         this._explorerSettings.DropDownItems.AddRange(
-            [this._explorerFolder, this._secondarySources, new ToolStripSeparator(), this._explorerGroups, this._explorerPages, this._thumbnailSteps, this._thumbnailWorkers]);
+            [this._explorerFolder, this._secondarySources, new ToolStripSeparator(), this._explorerGroups, this._explorerPages, this._thumbnailSteps, this._thumbnailWorkers,
+             this._thumbnailsPass, new ToolStripSeparator(), this._forgetThumbnails]);
         this._textSettings.DropDownItems.AddRange([this._explorerContentSearch, this._ocrResultStyle, this._rebuildContent]);
         this._facesSettings.DropDownItems.AddRange([this._faceAnalysis, this._faceGrouping, new ToolStripSeparator(), this._forgetFaces]);
         this._visualSettings.DropDownItems.AddRange(
@@ -930,9 +930,6 @@ internal sealed partial class MainForm : Form
             this._memoryMenu, this._componentUpdates, new ToolStripSeparator(),
             this._keyboardShortcuts, this._openAppFolder,
         ]);
-=======
-        _settingsMenu.Items.AddRange([this._language, _startWithWindows, _twitterCornersDefault, this._videoSize, this._guideApproach, this._gapBarsFrom, _explorerFolder, this._secondarySources, _explorerPages, this._thumbnailSteps, this._thumbnailWorkers, this._thumbnailsPass, this._forgetThumbnails, this._explorerGroups, this._giphyMenu, this._xAccountMenu, new ToolStripSeparator(), this._contentCaption, this._explorerContentSearch, this._rebuildContent, this._ocrResultStyle, new ToolStripSeparator(), this._facesCaption, this._faceAnalysis, this._faceGrouping, this._forgetFaces, new ToolStripSeparator(), this._visualCaption, this._visualAnalysis, this._similarImages, this._captions, this._frenchSearch, this._forgetVisual, new ToolStripSeparator(), this._memoryMenu, new ToolStripSeparator(), this._componentUpdates, this._keyboardShortcuts, this._openAppFolder]);
->>>>>>> feature/explorer-faster-thumbnails
         // An icon per action and toggle, never on a caption nor a submenu's values (RULES.md § Icons).
         UiIcons.Set(this._language, UiIcons.Language);
         UiIcons.Set(this._startWithWindows, UiIcons.StartWithWindows);

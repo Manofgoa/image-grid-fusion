@@ -37,7 +37,8 @@ Components concerned:
 - **Wherever Save… is offered** on a downloaded content: the URL zone's preview, a downloaded GIPHY result, a cell
   holding a downloaded file — and the Downloads view's tiles once `20261120-download-history.md` is implemented. The
   new item sits **right after Save…**, with the same enabling (greyed until a GIPHY result is downloaded).
-- **Four kinds, four folders**: **Video**, **Image** (a still), **Animated GIF**, **Audio**.
+- **Five kinds, five folders**: **Video**, **Image** (a still), **Animated GIF** (a `.gif` file), **GIF video** (a
+  GIF delivered as a video — GIPHY's GIFs, downloaded as MP4), **Audio** *(revised 2026-11-21, see Iteration 3)*.
 - **Kept in `settings.json`**, through `AppSettings` only (RULES.md § App Settings).
 - **Changed from a submenu of the ⚙ menu**: one entry per kind, showing its current folder, to choose it again or
   clear it.
@@ -51,6 +52,11 @@ Components concerned:
 - **A name already there**: the copy takes a numbered name, `name (2).mp4`, `name (3).mp4`… — nothing is overwritten.
 - **First time for a kind** (no folder kept): a **folder picker** asks for it, then it is kept, then the file saved
   there; cancelled, nothing is saved.
+- **A kept folder gone** — deleted, or its drive unreachable: the folder picker asks again, as the first time.
+- **A file of none of the kinds** (a PDF, a text…): the item is **greyed**, its tooltip saying no default folder
+  exists for that kind of file.
+- **Its label names the target**: *Save to Videos* — the kind's folder's own name — once the folder is kept; *Save to
+  default folder…* while it is not, the `…` saying a picker opens.
 - After the copy, everything Save… does afterwards happens too: the file **added to the index** when it lands under
   the base folder or a secondary source (`AddSavedToIndex`), the **cell adopting** the saved file
   (`SourceImage.AdoptFile`), the **status line** saying where it went.
@@ -59,14 +65,17 @@ Components concerned:
 
 ### The Kinds
 
-One definition, a pure function of the file's extension:
+One definition, a pure function of the file's path — its extension, and for the GIF video the folder it was
+downloaded into:
 
-| Kind | Extensions |
+| Kind | Files |
 |---|---|
+| GIF video | A video file directly in a GIPHY folder (`GiphyFiles.Folder`, `GiphyFiles.FavoritesFolder`) — a GIPHY GIF's MP4; tested first |
 | Video | `VideoFrames.IsVideoFile` |
-| Animated GIF | `.gif` |
+| Animated GIF | `.gif` — a GIPHY sticker among them |
 | Image | The still image extensions (`ContentExtractor`'s list, `.gif` excepted) |
 | Audio | `SoundtrackFile.AudioExtensions` |
+| None | Anything else: the item greyed |
 
 ---
 
@@ -74,7 +83,7 @@ One definition, a pure function of the file's extension:
 
 - **A submenu of its own at the root of the ⚙ menu**, *Download folders* (📥), independent of the regrouping of
   `20261120-settings-menu-semantic-grouping.md`.
-- One entry per kind — its icon, its name, its folder after it (`Video — D:\Media\Videos`), *Not set* when none.
+- One entry per kind, the five of them — its icon, its name, its folder after it (`Video — D:\Media\Videos`), *Not set* when none.
 - Clicked: the folder picker, opened on the current folder; OK keeps the new one.
 - A way to **clear** a folder, so the next save asks again.
 
@@ -84,26 +93,27 @@ One definition, a pure function of the file's extension:
 
 | Behaviour to pin | Test file | Create / Update |
 |---|---|---|
-| The kind of a file from its extension — video, animated GIF, still image, audio, none — case-insensitive | `tests/ImageGridFusion.Tests/DownloadKindTests.cs` | Create |
+| The kind of a file — GIF video (an MP4 in a GIPHY folder), video, animated GIF, still image, audio, none — case-insensitive | `tests/ImageGridFusion.Tests/DownloadKindTests.cs` | Create |
 | A kind's folder written then read back through `AppSettings`, a cleared one read as unset | `tests/ImageGridFusion.Tests/AppSettingsTests.cs` (if it exists, else created) | Update / Create |
-| The name given when the folder already holds a file of that name (per the answer below) | `tests/ImageGridFusion.Tests/DownloadKindTests.cs` | Create |
+| The numbered name when the folder already holds the name — `name (2).mp4`, then `(3)`… | `tests/ImageGridFusion.Tests/DownloadKindTests.cs` | Create |
 
 ---
 
 ## Open Questions
 
-- [ ] A GIPHY GIF result is downloaded as an **MP4**: does it go to the Video folder (by its file) or the Animated GIF
-      folder (by what it is)? → Answered « GifVideo »: a fifth kind of its own? Clarification asked
+- [x] ~~A GIPHY GIF result is downloaded as an **MP4**: does it go to the Video folder (by its file) or the Animated GIF
+      folder (by what it is)?~~ → A fifth kind, **GIF video**, with its own folder
 - [x] ~~The first time, is the folder asked with a **folder picker**, or with the usual **Save As dialog**, its folder
       then kept?~~ → A folder picker
 - [x] ~~The target folder already holds a file of that name: a numbered name (`name (2).mp4`), overwrite, or ask?~~ →
       A numbered name, nothing overwritten
 - [x] ~~Where does the ⚙ submenu go: under 📁 *File explorer*, 🌍 *Online services* (both from the regrouping, not
       implemented yet), or a submenu of its own at the root?~~ → A submenu of its own at the root
-- [ ] A kept folder deleted or unreachable since (a drive gone): ask again, or create it again?
-- [ ] A downloaded file of none of the four kinds (a PDF, a text…): the item hidden, greyed, or falling back to
-      Save…?
-- [ ] The item's label: fixed (*Save to default folder*), or naming the target (*Save to Videos*, the folder's name)?
+- [x] ~~A kept folder deleted or unreachable since (a drive gone): ask again, or create it again?~~ → Asked again
+- [x] ~~A downloaded file of none of the four kinds (a PDF, a text…): the item hidden, greyed, or falling back to
+      Save…?~~ → Greyed, its tooltip saying why
+- [x] ~~The item's label: fixed (*Save to default folder*), or naming the target (*Save to Videos*, the folder's name)?~~
+      → Naming the target; *Save to default folder…* while unset
 - [ ] A keyboard shortcut for it — e.g. on the URL zone — or none?
 
 ---
@@ -125,6 +135,12 @@ copy and its aftermath (index, cell adoption, status line) shared with Save…. 
 
 First answers: a folder picker the first time, a numbered name when the name is taken, the ⚙ submenu at the root.
 The GIPHY GIF's folder answered « GifVideo » — read as a possible fifth kind, its clarification asked.
+
+### Iteration 3 — 2026-11-21
+
+« GifVideo » confirmed: a **fifth kind**, the GIF video — a video file directly in a GIPHY folder — with its own
+folder, tested before Video. A kept folder gone is asked again; a file of no kind greys the item with its reason; the
+label names the target folder. The keyboard shortcut stays open.
 
 ---
 
@@ -150,15 +166,15 @@ The GIPHY GIF's folder answered « GifVideo » — read as a possible fifth kind
 | 3 | How is a default folder changed once chosen? | A submenu of the ⚙ menu | 2026-11-21 |
 | 4 | Straightforward or tricky? | Straightforward — one scout pass | 2026-11-21 |
 | 5 | Where are the default folders kept? | In `settings.json` (user's message) | 2026-11-21 |
-| 6 | A GIPHY GIF (an MP4 file): Video or Animated GIF folder? | « GifVideo » — clarification asked (#14) | 2026-11-21 |
+| 6 | A GIPHY GIF (an MP4 file): Video or Animated GIF folder? | « GifVideo » — clarified by #14 | 2026-11-21 |
 | 7 | First time: folder picker or Save As dialog? | A folder picker | 2026-11-21 |
 | 8 | A file of that name already there? | A numbered name, `name (2).mp4` | 2026-11-21 |
 | 9 | Where does the ⚙ submenu go? | A submenu of its own at the root | 2026-11-21 |
-| 10 | A kept folder gone? | | |
-| 11 | A file of none of the four kinds? | | |
-| 12 | The item's label? | | |
+| 10 | A kept folder gone? | Asked again with the folder picker | 2026-11-21 |
+| 11 | A file of none of the four kinds? | The item greyed, its tooltip saying why | 2026-11-21 |
+| 12 | The item's label? | Naming the target folder; *Save to default folder…* while unset | 2026-11-21 |
 | 13 | A keyboard shortcut? | | |
-| 14 | « GifVideo »: a fifth kind, a GIF delivered as a video, with its own folder? | | |
+| 14 | « GifVideo »: a fifth kind, a GIF delivered as a video, with its own folder? | Yes, a fifth folder | 2026-11-21 |
 
 ---
 
