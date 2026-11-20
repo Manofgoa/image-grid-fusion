@@ -211,6 +211,10 @@ kept on the first level; GIPHY and X account under **Online services**.
 *Video size* stays under **Grid** with the other composition settings (Q&A 9). A RULES.md § Settings
 Menu is added to the plan, fixing the groups and where a new entry goes (Q&A 10). No open question left.
 
+### Iteration 4 — 2026-11-20 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a worktree on `feature/settings-menu-semantic-grouping`.
+
 ---
 
 ## Implementation Log
