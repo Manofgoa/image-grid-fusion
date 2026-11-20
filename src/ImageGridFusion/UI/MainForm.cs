@@ -1906,12 +1906,33 @@ internal sealed partial class MainForm : Form
 
     /// <summary>
     /// Alt released after turning the wheel over the grid with it held was a modifier, not the menu key:
-    /// the menu mode its release would start is swallowed (RULES.md § Resizable Zones).
+    /// the menu mode its release would start is swallowed (RULES.md § Resizable Zones). The mouse's Back / Forward
+    /// buttons — and a keyboard's Back / Forward keys —, which Windows sends up to this window from any control as
+    /// app commands, walk the file explorer's history (workfiles/20261120-explorer-back-navigation.md).
     /// </summary>
     protected override void WndProc(ref Message m)
     {
         const int WM_SYSCOMMAND = 0x0112;
         const int SC_KEYMENU = 0xF100;
+        const int WM_APPCOMMAND = 0x0319;
+        const int APPCOMMAND_BROWSER_BACKWARD = 1;
+        const int APPCOMMAND_BROWSER_FORWARD = 2;
+        if (m.Msg == WM_APPCOMMAND && (int)(((long)m.LParam >> 16) & 0x0FFF) is var command
+            && command is APPCOMMAND_BROWSER_BACKWARD or APPCOMMAND_BROWSER_FORWARD)
+        {
+            if (command == APPCOMMAND_BROWSER_BACKWARD)
+            {
+                this._explorer.GoBack();
+            }
+            else
+            {
+                this._explorer.GoForward();
+            }
+
+            m.Result = 1;
+            return;
+        }
+
         if (m.Msg == WM_SYSCOMMAND && ((int)(long)m.WParam & 0xFFF0) == SC_KEYMENU && m.LParam == IntPtr.Zero
             && this._preview.TakeAltWheel())
         {
@@ -2048,6 +2069,13 @@ internal sealed partial class MainForm : Form
             // The URL zone's field, under Ctrl+F's guard (workfiles/20261107-content-download-improvements.md § Ctrl+L).
             case Keys.Control | Keys.L when this._explorer.IsEditingText || this.FocusedControl() is not TextBoxBase:
                 this._explorer.FocusUrl();
+                return true;
+            // The file explorer's history, anywhere but in a text field of the grid's options (workfiles/20261120-explorer-back-navigation.md).
+            case Keys.Alt | Keys.Left when this._explorer.IsEditingText || this.FocusedControl() is not TextBoxBase:
+                this._explorer.GoBack();
+                return true;
+            case Keys.Alt | Keys.Right when this._explorer.IsEditingText || this.FocusedControl() is not TextBoxBase:
+                this._explorer.GoForward();
                 return true;
             // Play / Pause over every control but a text field — a focused button included, so Space never
             // runs a Copy or a Save again; the transport disabled (no length, an export running), it does nothing.

@@ -163,6 +163,7 @@ internal sealed partial class FileExplorerPanel
         this._giphyTrending.Clear();
         this._giphyKept.Clear();
         this._giphyListShown = false;
+        this.ForgetGiphyPlaces();
     }
 
     /// <summary>The GIPHY call running cancelled, its answer — even one arriving before the cancel lands — dropped.</summary>

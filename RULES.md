@@ -1179,6 +1179,26 @@ What the URL zone loads (origin: `workfiles/20261009-url-content.md`), `Web/`:
 - The zone — its URL, its preview — is **not persisted** and is **out of the undo history**; a newer
   load cancels the one running, its partial file deleted.
 
+## Explorer History
+
+The places the file explorer showed, walked back and forward like a browser's (origin:
+`workfiles/20261120-explorer-back-navigation.md`), `Explorer/ExplorerHistory`, `UI/FileExplorerPanel.History.cs`:
+
+- **A place** is the view and that view's own state — the source and the open folder, the People group, the similar
+  images, the GIPHY list with its rows — and the search box's text; once left, its tile selected, its tiles loaded and
+  its scroll. **The search box's text is not part of its identity**: typing updates the place, the next move makes the
+  step.
+- **Recorded where every list shows** (`FileExplorerPanel.ShowLoaded`): the place it replaces given its selection and
+  scroll, the place shown pushed once the lists of one route are shown (`PostPlace`, one step per route). A new route
+  moving the explorer is covered by itself.
+- **Back and Forward show a place through the user's routes** (`ShowPlace`), recording nothing meanwhile (`_restoring`);
+  its list shown, its selection and scroll are put back. A GIPHY list is shown from the place, **never a call**
+  (§ Online Libraries); a new key or rating empties the places' lists (`ForgetGiphyPlaces`), which then invite to search.
+- **Inputs**: the breadcrumb's ← / →, Backspace on the tiles, and anywhere in the main window — a text field of the
+  options aside — Alt+← / Alt+→ and the mouse's Back / Forward buttons, which Windows sends up as `WM_APPCOMMAND`
+  (`MainForm.WndProc`). Nothing while the explorer is collapsed. Alt+↑ and the breadcrumb's ↑ stay the parent folder.
+- 50 places, not persisted; out of the undo history.
+
 ## Explorer Thumbnails
 
 How the file explorer's tiles get their pictures (origin: `workfiles/20261120-explorer-progressive-thumbnails.md`),

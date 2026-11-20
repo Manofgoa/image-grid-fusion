@@ -217,8 +217,11 @@ internal sealed class ThumbnailGrid : ScrollableControl
     /// <summary>The Loading… slot came into view: the owner is to give the next tiles, once per <see cref="SetRows"/>.</summary>
     public event EventHandler? MoreRequested;
 
-    /// <summary>Backspace or Alt+↑: the parent folder is asked for.</summary>
+    /// <summary>Alt+↑: the parent folder is asked for.</summary>
     public event EventHandler? UpRequested;
+
+    /// <summary>Backspace: the place shown before is asked for.</summary>
+    public event EventHandler? BackRequested;
 
     /// <summary>F2 on the selected tile: its renaming is asked for — a face group's.</summary>
     public event EventHandler<ExplorerRow>? RenameRequested;
@@ -368,6 +371,15 @@ internal sealed class ThumbnailGrid : ScrollableControl
     /// </summary>
     [Browsable(false)]
     public int PageSize => _perRow * this.LinesPerPage;
+
+    /// <summary>How far the list is scrolled down, in pixels; set, it scrolls there, within the list.</summary>
+    [Browsable(false)]
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public int ScrollTop
+    {
+        get => -this.AutoScrollPosition.Y;
+        set => this.AutoScrollPosition = new Point(0, Math.Max(0, value));
+    }
 
     /// <summary>
     /// Shows <paramref name="rows"/>, followed by the Loading… slot when <paramref name="hasMore"/>.
@@ -594,11 +606,20 @@ internal sealed class ThumbnailGrid : ScrollableControl
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (e.KeyData is Keys.Back or (Keys.Alt | Keys.Up))
+        if (e.KeyData == (Keys.Alt | Keys.Up))
         {
             e.Handled = true;
             e.SuppressKeyPress = true;
             UpRequested?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        // Backspace goes back in the explorer's history, as in Windows' Explorer (workfiles/20261120-explorer-back-navigation.md).
+        if (e.KeyData == Keys.Back)
+        {
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+            this.BackRequested?.Invoke(this, EventArgs.Empty);
             return;
         }
 

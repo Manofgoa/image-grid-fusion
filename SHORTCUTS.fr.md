@@ -25,6 +25,8 @@ L'application montre cette liste quand sa langue est le français (menu **⚙** 
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | Dans la zone de recherche, la vue précédente — le premier appui d'un cycle donnant la vue dossiers aussi ; la vue dossiers, au dossier de base aussi |
 | <kbd>Ctrl</kbd>+<kbd>L</kbd> | Aller dans le champ de la zone URL, son texte sélectionné, en ouvrant l'explorateur de fichiers s'il est replié |
 | <kbd>Space</kbd> | Lecture / pause de la grille — pas dans un champ de texte |
+| <kbd>Alt</kbd>+<kbd>←</kbd>, le bouton <kbd>Précédent</kbd> de la souris | Revenir à l'endroit que l'explorateur de fichiers montrait avant — un dossier, une vue, un groupe, une recherche, des images similaires, une liste GIPHY — tel qu'on l'a quitté, sa tuile sélectionnée et sa liste défilée ; pas dans un champ de texte des options, rien tant que l'explorateur est replié |
+| <kbd>Alt</kbd>+<kbd>→</kbd>, le bouton <kbd>Suivant</kbd> de la souris | Aller à l'endroit que Précédent a quitté |
 
 Dans un champ de texte, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>Z</kbd>,
 <kbd>Ctrl</kbd>+<kbd>Y</kbd>, <kbd>Delete</kbd> et <kbd>Escape</kbd> agissent sur son texte.
@@ -159,7 +161,8 @@ Tant que ses tuiles ont le focus.
 | <kbd>PageUp</kbd> <kbd>PageDown</kbd> | Avancer d'une page |
 | <kbd>Home</kbd> <kbd>End</kbd> | Première / dernière tuile |
 | <kbd>Enter</kbd>, <kbd>Double-clic</kbd> | Ajouter le fichier à la grille — un résultat GIPHY téléchargé d'abord — ou ouvrir le dossier ou le groupe |
-| <kbd>Backspace</kbd>, <kbd>Alt</kbd>+<kbd>↑</kbd> | Aller au dossier parent ; dans une vue GIPHY, revenir aux tendances |
+| <kbd>Backspace</kbd> | Revenir à l'endroit montré avant, comme <kbd>Alt</kbd>+<kbd>←</kbd> |
+| <kbd>Alt</kbd>+<kbd>↑</kbd> | Aller au dossier parent ; dans une vue GIPHY, revenir aux tendances |
 | <kbd>F2</kbd> | Renommer le groupe sélectionné, dans la vue Personnes |
 | <kbd>Ctrl</kbd>+<kbd>C</kbd> | Copier le fichier sélectionné |
 | <kbd>Ctrl</kbd>+<kbd>Molette</kbd> | Tuiles plus grandes ou plus petites, 15 % par cran |

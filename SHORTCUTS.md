@@ -24,6 +24,8 @@ words, in the [Glossary](GLOSSARY.md).
 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | In the search box, the previous view — the first press of a cycle giving the folder view too; the folder view, at the base folder too |
 | <kbd>Ctrl</kbd>+<kbd>L</kbd> | Go to the URL zone's field, its text selected, opening the file explorer when collapsed |
 | <kbd>Space</kbd> | Play / Pause the grid — not in a text field |
+| <kbd>Alt</kbd>+<kbd>←</kbd>, the mouse's <kbd>Back</kbd> button | Back to the place the file explorer showed before — a folder, a view, a group, a search, similar images, a GIPHY list — as it was left, its tile selected and its list scrolled; not in a text field of the options, nothing while the explorer is collapsed |
+| <kbd>Alt</kbd>+<kbd>→</kbd>, the mouse's <kbd>Forward</kbd> button | Forward to the place Back left |
 
 In a text field, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>Z</kbd>,
 <kbd>Ctrl</kbd>+<kbd>Y</kbd>, <kbd>Delete</kbd> and <kbd>Escape</kbd> act on its text.
@@ -158,7 +160,8 @@ While its tiles have the focus.
 | <kbd>PageUp</kbd> <kbd>PageDown</kbd> | Move by a page |
 | <kbd>Home</kbd> <kbd>End</kbd> | First / last tile |
 | <kbd>Enter</kbd>, <kbd>Double-click</kbd> | Add the file to the grid — a GIPHY result downloaded first — or open the folder or the group |
-| <kbd>Backspace</kbd>, <kbd>Alt</kbd>+<kbd>↑</kbd> | Go to the parent folder; in a GIPHY view, back to the trending |
+| <kbd>Backspace</kbd> | Back to the place shown before, as <kbd>Alt</kbd>+<kbd>←</kbd> does |
+| <kbd>Alt</kbd>+<kbd>↑</kbd> | Go to the parent folder; in a GIPHY view, back to the trending |
 | <kbd>F2</kbd> | Rename the selected group, in the People view |
 | <kbd>Ctrl</kbd>+<kbd>C</kbd> | Copy the selected file |
 | <kbd>Ctrl</kbd>+<kbd>Wheel</kbd> | Larger or smaller tiles, 15 % a notch |
