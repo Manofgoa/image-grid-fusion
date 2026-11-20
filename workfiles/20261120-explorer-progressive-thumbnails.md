@@ -177,6 +177,10 @@ Questions asked by the agent during design, with user responses.
 | 2 | Are the steps configurable? | Not free, but logical values — e.g. 50 %, 33 %, 25 %, 10 %, 5 % | 2026-11-20 |
 | 3 | How far does the very low step go "for everything"? | The loaded pages | 2026-11-20 |
 | 4 | Straightforward or tricky? | Tricky / long | 2026-11-20 |
+| 5 | The setting's shape: checkable values or a few ladders? | | |
+| 6 | The default ladder? | | |
+| 7 | A small step costing as much as 100 %: keep it, or ask it from Windows' cache only? | | |
+| 8 | How many workers? | | |
 
 ---
 
