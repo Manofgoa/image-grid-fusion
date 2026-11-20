@@ -16,7 +16,7 @@ public sealed class FramePipelineTests
         FramePipeline.Run(
             50,
             k => k * 10,
-            (k, value) =>
+            (k, value, _) =>
             {
                 Thread.SpinWait(k % 7 * 1000);
                 return $"{k}:{value}";
@@ -33,6 +33,50 @@ public sealed class FramePipelineTests
     }
 
     [TestMethod]
+    public void TwoTransformersHandTheFramesBackInOrder()
+    {
+        var consumed = new List<int>();
+        int busy = 0;
+        int most = 0;
+        FramePipeline.Run(
+            200,
+            k => k,
+            (k, value, _) =>
+            {
+                int now = Interlocked.Increment(ref busy);
+                InterlockedMax(ref most, now);
+
+                // The odd frames take longer: their even successors finish first.
+                Thread.Sleep(k % 2 == 1 ? 3 : 0);
+                Interlocked.Decrement(ref busy);
+                return value;
+            },
+            (k, value) =>
+            {
+                Assert.AreEqual(k, value);
+                consumed.Add(value);
+            },
+            _ => { },
+            _ => { },
+            2,
+            1,
+            new PipelineTimes(),
+            CancellationToken.None,
+            transformers: 2);
+
+        CollectionAssert.AreEqual(Enumerable.Range(0, 200).ToList(), consumed);
+        Assert.AreEqual(2, most, "Two frames transformed at once");
+    }
+
+    private static void InterlockedMax(ref int target, int value)
+    {
+        int seen;
+        while ((seen = target) < value && Interlocked.CompareExchange(ref target, value, seen) != seen)
+        {
+        }
+    }
+
+    [TestMethod]
     public void FailureOfAStageIsThrownAsRaisedAndLeftFramesAreDropped()
     {
         int produced = 0;
@@ -45,7 +89,7 @@ public sealed class FramePipelineTests
                 Interlocked.Increment(ref produced);
                 return k;
             },
-            (k, value) =>
+            (k, value, _) =>
             {
                 if (k == 5)
                 {
@@ -77,7 +121,7 @@ public sealed class FramePipelineTests
         Assert.ThrowsExactly<OutOfMemoryException>(() => FramePipeline.Run(
             1000,
             k => Interlocked.Increment(ref produced),
-            (_, value) => value,
+            (_, value, _) => value,
             (k, _) =>
             {
                 if (k == 3)
@@ -103,7 +147,7 @@ public sealed class FramePipelineTests
         Assert.ThrowsExactly<OperationCanceledException>(() => FramePipeline.Run(
             100_000,
             k => k,
-            (_, value) => value,
+            (_, value, _) => value,
             (k, _) =>
             {
                 if (++consumed == 10)
@@ -125,7 +169,7 @@ public sealed class FramePipelineTests
     public void TimesAreKept()
     {
         var times = new PipelineTimes();
-        FramePipeline.Run(5, k => k, (_, v) => { Thread.Sleep(5); return v; }, (_, _) => { }, _ => { }, _ => { }, 2, 1, times, CancellationToken.None);
+        FramePipeline.Run(5, k => k, (_, v, _) => { Thread.Sleep(5); return v; }, (_, _) => { }, _ => { }, _ => { }, 2, 1, times, CancellationToken.None);
 
         Assert.IsTrue(times.Transform >= TimeSpan.FromMilliseconds(20));
         Assert.IsTrue(times.Wall >= times.Transform);
