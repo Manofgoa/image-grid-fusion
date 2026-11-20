@@ -233,6 +233,12 @@ The embeddings part becomes the vision embeddings as `Half` in **one flat array 
 as `float`. The measurements run with every analysis on, and add the memory under load. The user did not follow the
 projection part: § WinRT Projection opens with what a projection is.
 
+### Iteration 3 — 2026-11-20 — ✅ Implemented
+
+Every Open Question answered: the trimmed projection agreed, spike first; ReadyToRun kept; the display caches
+released while the window is hidden; the memory measured on the Debug build's index. Go given for code, unit tests
+and documentation, in the worktree `.claude/worktrees/exe-size-and-memory`, branch `feature/exe-size-and-memory`.
+
 ---
 
 ## Implementation Log
