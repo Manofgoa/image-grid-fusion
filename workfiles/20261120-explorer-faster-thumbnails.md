@@ -29,17 +29,22 @@ Components: `UI/ThumbnailCache.cs` (`Run`, `Store`, the lowest steps' cache), `E
 - **Fixed sizes in pixels, never percentages** (discussion, 2026-11-20): the steps are shares of the tile, which goes
   from 100 to 1 000 px — a cache in percentages would be invalid at each move of the tile size slider. The cache holds
   **levels** of fixed longer sides, powers of two: **16, 32, 64, 128 px** (the user's choice, 2026-11-20: 128 at most).
-- **A step reads the level at or below its size**: the largest level not above the step's side; a step above 128 px
-  reads 128 px, then the steps the cache does not cover come from the Shell as today.
+- **A step reads the level at or below its size**: the largest level not above the step's side
+  (`ThumbnailStore.LevelFor`). A tile's **lowest step** always reads the disk cache first; a **later step** reads it while
+  its side does not pass 128 px, else Windows' cache first, the 128 px level when that misses. The steps stay floored at
+  32 px (`ThumbnailSteps.MinSide`): the 16 px level answers a step only when its larger levels are missing.
+- **A folder climbs every step** now, its steps below 100 % from the disk cache only — a miss sending it to its 256 px
+  Shell picture.
 - **The aspect ratio is kept**: a level is the thumbnail fitted within N × N, the tile fitting it as it fits the Shell's.
 - **Barely legible is fine** (the user, 2026-11-20): the 16 px level is the instant first picture, nothing more.
 - **Disk space is no concern, memory is** (the user, 2026-11-20): the cache files are **read on demand**, a tile's entry
   at a time — never loaded whole, never kept in the app's memory. What the operating system caches of them is its own.
 - **Packed, never one file per thumbnail**: thousands of small files cost an open and a close each (the antivirus
-  scanning), a cluster each, and a slow cleanup.
-  - **16 px**: raw pixels in **fixed-size cells**, one per file — a sprite without a decode: a tile reads its cell
-    directly.
-  - **32, 64, 128 px**: one pack per level, a table of offsets then the compressed thumbnails.
+  scanning), a cluster each, and a slow cleanup. **One pack per level** (`level-16.pack` … `level-128.pack`), records
+  appended — key, stamp, format, source side, size, data —, the table of where each entry lies read once and held,
+  never the pictures (`ThumbnailStore`).
+  - **16 px**: raw pixels, read without a decode.
+  - **32, 64, 128 px**: a JPEG, or a PNG when the picture has transparency.
   - **Keyed** like the index: the file's relative path, its size and its last write (`IndexEntry.Stamp`); a changed file
     is written again; the entries of files gone are dropped when the pack is compacted.
 - **What it holds** (the user, 2026-11-20): every picture the explorer draws from a file — the **file tiles**, the
@@ -77,6 +82,10 @@ Two routes, both kept (the user's choice, 2026-11-20):
   folder opens fast afterwards.
 - **A cloud file** gives the pass **Windows' cached thumbnail only** (`ShellThumbnail.TryLoad`'s `cacheOnly`), never
   downloaded (RULES.md § Cloud Files); none cached, it is left for a later run.
+- **A file with no thumbnail** — the Shell giving none — is marked so (`ThumbnailStore.WriteNone`), not asked again until
+  it changes; a cloud file Windows' cache misses is left for a later run.
+- **The cache is compacted** at the pass's start against the whole index (`ThumbnailPass.Keeps`): a pack is rewritten
+  without its replaced entries and those of files and folders no longer indexed once they weigh 1 MB and a quarter of it.
 - **The pass covers the files and the folders**; the faces are filled **at display** only — their 100 % step decodes the
   whole image, too costly for a pass over every face.
 - **Secondary sources**: their cache is filled at display, and by the pass only within their own 🔄 run (RULES.md
@@ -94,8 +103,8 @@ Two routes, both kept (the user's choice, 2026-11-20):
 
 - **A tile holds one picture**: the step shown. A sharper one arriving **replaces and releases** it (the user,
   2026-11-20: unloaded once the real thumbnail is there).
-- **The lowest steps' own memory cache goes** (`ThumbnailCache`'s `_lowEntries`, up to 32 MB): it kept every tile's
-  lowest step so an evicted tile showed it at once — the disk cache now gives it back as fast. *Revises*
+- **The lowest steps' own memory cache stays, but a tile's entry is released once a sharper picture of it shows**
+  (`ThumbnailCache.Store`): a tile the main cache drops reads its lowest step again from the disk cache. *Revises*
   `workfiles/20261120-explorer-progressive-thumbnails.md` § Memory.
 
 ---
@@ -109,10 +118,12 @@ Two routes, both kept (the user's choice, 2026-11-20):
 | A file changed (size or last write) misses its entry; written again, it hits | `tests/ImageGridFusion.Tests/Explorer/ThumbnailDiskCacheTests.cs` | Create |
 | Compaction drops the entries of files no longer in the index, keeps the others | `tests/ImageGridFusion.Tests/Explorer/ThumbnailDiskCacheTests.cs` | Create |
 | A corrupt or truncated pack reads as misses, never throws | `tests/ImageGridFusion.Tests/Explorer/ThumbnailDiskCacheTests.cs` | Create |
-| The schedule with the disk cache: the lowest step served from it, the Shell asked only past it | `tests/ImageGridFusion.Tests/Explorer/ThumbnailScheduleTests.cs` | Update |
+| The schedule with the disk cache: the lowest step served from it, the Shell asked only past it — *not written: the schedule is unchanged, the disk read lives in `ThumbnailCache.Run` (UI, the Shell)* | `tests/ImageGridFusion.Tests/Explorer/ThumbnailScheduleTests.cs` | — |
+| The pass's compaction keeps the indexed files, their folders and their faces' keys, drops the others | `tests/ImageGridFusion.Tests/Explorer/ThumbnailDiskCacheTests.cs` | Create |
+| A pack cut short keeps its whole records; a store that does not write keeps nothing | `tests/ImageGridFusion.Tests/Explorer/ThumbnailDiskCacheTests.cs` | Create |
 | A thumbnail with alpha read back with its alpha; one without, opaque | `tests/ImageGridFusion.Tests/Explorer/ThumbnailDiskCacheTests.cs` | Create |
 | A folder's entry misses once its last write changes; a face's once its file's stamp changes | `tests/ImageGridFusion.Tests/Explorer/ThumbnailDiskCacheTests.cs` | Create |
-| The pass's setting: on by default, read from the settings | `tests/ImageGridFusion.Tests/Explorer/ThumbnailStepsTests.cs` | Update |
+| The pass's setting: on by default, read from the settings — *not written: `AppSettings` reads the settings file next to the exe* | `tests/ImageGridFusion.Tests/Explorer/ThumbnailStepsTests.cs` | — |
 
 ---
 
@@ -159,6 +170,32 @@ at display only (their full decode too costly for a pass). Every open question a
 
 Go given: code, unit tests and documentation, in a worktree on `feature/explorer-faster-thumbnails`.
 
+### Iteration 5 — 2026-11-20 — 🧭 Implementation choices
+
+The choices the run took on its own; no project rule was broken.
+
+- **One pack format for every level**: the 16 px level is raw pixels in the same appended records as the others, not
+  fixed-size cells — read without a decode all the same, and one format to write, read and compact.
+- **The lowest steps' memory cache kept**, each entry released once a sharper picture of its tile shows, rather than
+  removed: the loaded pages can hold more tiles than the main cache, which would otherwise evict and reload their lowest
+  steps in a loop.
+- **The steps stay floored at 32 px**: the 16 px level is the fallback of a step whose larger levels are missing.
+- **Past 128 px**, a later step asks Windows' cache first, the disk's 128 px level when it misses; the lowest step always
+  reads the disk first.
+- **Folders climb every step**, their steps below 100 % from the disk cache only.
+- **Stamps**: a file's size and last write, a folder's last write, a face's its file's.
+- **No thumbnail** is marked, so the pass does not ask the Shell again until the file changes.
+- **Compaction** at the pass's start, against the whole index, once the dead entries of a pack weigh 1 MB and a quarter
+  of it.
+- **The pass's value** in `ContentPass` comes last, first in `ContentPasses.All`, so the bars' indexes — the first the
+  scan's — are unchanged; its bar slate grey; its ⚙ icon 🎴, *Forget thumbnails…* the shared 🗑️.
+- **Names**: the setting `ThumbnailsPass`; the ⚙ entries *Thumbnails pass* / *Passe des miniatures* and *Forget
+  thumbnails…* / *Oublier les miniatures…*, after *Thumbnails loaded at once*.
+- **A `--new-instance`** reads the cache and writes nothing (`ThumbnailStores.Writes`).
+- **Two Test Impact rows not written**: the schedule's (unchanged — the disk read lives in `ThumbnailCache.Run`, on the
+  Shell) and the setting's default (`AppSettings` reads the exe's settings file); the pass's compaction keys tested
+  instead.
+
 ---
 
 ## Implementation Log
@@ -168,9 +205,10 @@ says so rather than staying blank.
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | | | |
-| Unit tests | | | |
-| README | | | |
+| Code | 4 | 2026-11-20 | `ThumbnailStore`, `ThumbnailStores`, `ThumbnailPass`; `ThumbnailCache.Run`; the pass in `Extract`; ⚙ entries |
+| Unit tests | 4 | 2026-11-20 | `ThumbnailDiskCacheTests` — 12 tests; the thumbnail suites, 27 passing |
+| README | 4 | 2026-11-20 | File explorer and ⚙ menu, both languages |
+| RULES.md / GLOSSARY | 4 | 2026-11-20 | § Explorer Thumbnails, § Content OCR Passes; a *Disk thumbnail cache* row in both glossaries |
 
 ---
 
