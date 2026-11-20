@@ -62,6 +62,13 @@ Two routes, both kept (the user's choice, 2026-11-20):
 
 - **The pass is a value of `ContentPass`** with its own bar (RULES.md § Content OCR Passes: one pause rule, one save
   cadence), its files from `PassFiles.Of`.
+- **An app setting of the ⚙ menu, on by default** (`AppSettings`, *Thumbnails pass*): off, the cache is filled at display
+  only.
+- **The first pass**, before the Windows OCR pass: the tiles fill before the texts are read.
+- **A file Windows' cache lacks is extracted by the Shell** (128 px, not cache-only): slower on the videos, but every
+  folder opens fast afterwards.
+- **A cloud file** gives the pass **Windows' cached thumbnail only** (`ShellThumbnail.TryLoad`'s `cacheOnly`), never
+  downloaded (RULES.md § Cloud Files); none cached, it is left for a later run.
 
 ---
 
@@ -90,10 +97,10 @@ Two routes, both kept (the user's choice, 2026-11-20):
 
 ## Open Questions
 
-- [ ] The Thumbnails pass: always on, or an app setting of the ⚙ menu (off / on by default)?
-- [ ] Its place among the passes: first, before the Windows OCR pass, so the tiles fill before the texts?
-- [ ] A file Windows' cache lacks during the pass: extracted by the Shell (a video costly), or left for its display?
-- [ ] Cloud files: the pass takes Windows' cached thumbnail only, or leaves them out like the other passes?
+- [x] ~~The Thumbnails pass: always on, or an app setting of the ⚙ menu (off / on by default)?~~ → A ⚙ setting, on by default
+- [x] ~~Its place among the passes: first, before the Windows OCR pass, so the tiles fill before the texts?~~ → First
+- [x] ~~A file Windows' cache lacks during the pass: extracted by the Shell (a video costly), or left for its display?~~ → Extracted by the Shell
+- [x] ~~Cloud files: the pass takes Windows' cached thumbnail only, or leaves them out like the other passes?~~ → Windows' cached thumbnail only
 - [ ] Folder tiles and People faces: in the disk cache too, or files only?
 - [ ] A thumbnail with transparency (a PNG, a sticker): kept with its alpha (larger), or flattened over white?
 - [ ] A ⚙ entry to forget the thumbnail cache (delete its files), as *Forget faces…*?
@@ -115,6 +122,11 @@ Leads offered: a disk cache of small thumbnails, a background pass filling it, f
 (EXIF thumbnail, WIC scaled decode), a dominant color or blurhash in the index, a timing probe. Discussed: fixed pixel
 levels rather than percentages, packed files rather than one per thumbnail, unloaded once sharper; disk space no concern,
 memory is. Chosen: levels 16 to 128 px, filled at display and by a pass, no timing probe, a straightforward subject.
+
+### Iteration 2 — 2026-11-20
+
+The Thumbnails pass settled: a ⚙ setting on by default, the first pass, a missing thumbnail extracted by the Shell, a
+cloud file from Windows' cache only.
 
 ---
 
@@ -142,10 +154,14 @@ Questions asked by the agent during design, with user responses.
 | 3 | How is the cache filled? | At display and by a background pass | 2026-11-20 |
 | 4 | Measure where the time goes first? | No measurement | 2026-11-20 |
 | 5 | Straightforward or tricky? | Straightforward | 2026-11-20 |
-| 6 | The pass: always on, or a setting? | | 2026-11-20 |
-| 7 | The pass's place: first? | | 2026-11-20 |
-| 8 | Windows' cache missed during the pass: extract, or leave? | | 2026-11-20 |
-| 9 | Cloud files in the pass? | | 2026-11-20 |
+| 6 | The pass: always on, or a setting? | A ⚙ setting, on by default | 2026-11-20 |
+| 7 | The pass's place: first? | First | 2026-11-20 |
+| 8 | Windows' cache missed during the pass: extract, or leave? | Extract by the Shell | 2026-11-20 |
+| 9 | Cloud files in the pass? | Windows' cached thumbnail only | 2026-11-20 |
+| 10 | Folder tiles and faces in the disk cache? | | 2026-11-20 |
+| 11 | Transparency: alpha kept, or flattened? | | 2026-11-20 |
+| 12 | A ⚙ entry to forget the cache? | | 2026-11-20 |
+| 13 | Secondary sources: filled by their 🔄 run only? | | 2026-11-20 |
 
 ---
 
