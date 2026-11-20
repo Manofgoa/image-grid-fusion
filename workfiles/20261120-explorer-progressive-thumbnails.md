@@ -1,0 +1,183 @@
+# Explorer Progressive Thumbnails
+
+> Working document — the file explorer's tiles shown at once in a very low resolution, then refined step by step,
+> the visible tiles first.
+> This file is the source of truth for the planned work until implemented,
+> then the log of every adjustment made to it afterwards.
+
+---
+
+## Overview
+
+Opening a folder, a search or a view of the file explorer leaves its tiles blank for a long time: each one waits for
+its thumbnail at full quality, one after the other. The user picks an image in 90 % of the cases from a rough picture:
+a pixelated thumbnail shown at once is worth more than a sharp one shown late.
+
+The goal: **every tile of the loaded pages gets a picture as fast as possible**, then the pictures are refined in
+**steps** — fractions of the size the tile is drawn at — the visible tiles before the others, each step of the visible
+tiles running alongside the previous step of the next pages.
+
+Covered (scoping, 2026-11-20): the **file tiles** (folder view, search, favorites), the **folder tiles** and the Details
+view's **folder strips**, the **People view**'s face tiles, and the **GIPHY views**' thumbnails.
+
+Components: `UI/ThumbnailGrid.cs` (`ThumbnailCache`, its paint path), `Imaging/ShellThumbnail.cs`, `UI/FaceCrops.cs`,
+`UI/OnlineThumbnails.cs`, `Web/Giphy.cs`, `UI/AppSettings.cs`, the ⚙ menu (`MainForm`).
+
+---
+
+## Current State (exploration, 2026-11-20)
+
+| Tiles | Source | Size asked | Worker | Cache |
+|---|---|---|---|---|
+| Files | Shell, `IShellItemImageFactory.GetImage` (`ThumbnailOnly \| BiggerSizeOk`), `ShellThumbnail.cs:28-56` | The tile's **bucket** — 256, 512 or 1024 px, the smallest not below the tile's width (`ThumbnailGrid.UpdateBox`, `Buckets` :113) — then fitted to `side × side·3/4` (`Fit`, :2364) | `ThumbnailCache` (:2145): **one worker**, a **FIFO** queue fed by the paint (`TryGet` → `Request`) | In memory, LRU, one fitted bitmap per key, 16 to 200 entries within 64 MB; none on disk but Windows' own |
+| Folders | Shell, `TryLoadFolder` — always 256 px, the only size Windows gives with transparency | 256 | The same worker and queue as the files | The same |
+| Details strips | Shell, a file's thumbnail at 256, fitted into 128 × 96 | 256 | `_stripThumbnails`, a second `ThumbnailCache`, its own worker | Its own, up to 1 000 |
+| People faces | `FaceCrops.Load`: the **whole image decoded** (`ContentExtractor.DecodePixels`), cropped around the face, reduced | The tile's box | The files' worker and queue | The last decoded image kept raw while its faces follow |
+| GIPHY | CDN, `images.fixed_width_downsampled` (animated GIF, 200 px wide), `Giphy.cs:127-138` | One rendition | `OnlineThumbnails`: 4 at once, requested at paint | In memory, LRU 200, per row key |
+
+What it means for this work:
+
+- **Visible-first is accidental**: a tile is asked for when painted, so the first ones asked are the visible ones — but a
+  scroll leaves the tiles scrolled away queued **before** the new visible ones; nothing is cancelled but on a new list.
+- **One picture per key, one size**: no level, no upgrade. A change of bucket (the tile size slider) **clears** the cache:
+  every tile goes blank until reloaded.
+- **One worker** for the files, the folders and the faces.
+- **The Shell's cost does not follow the size asked**: with `BiggerSizeOk`, Windows answers from its thumbnail cache at the
+  nearest size it holds — or extracts the thumbnail first, the same cost whatever the size. A small step is cheap **when
+  Windows' cache holds the file**; for a file never thumbnailed, the first picture costs an extraction anyway. The flag
+  `SIIGBF_INCACHEONLY` (unused today) answers from the cache only — a lead, not verified.
+
+---
+
+## Steps
+
+A **step** is a fraction of the size the tile is drawn at: the thumbnail is asked at that fraction of the tile's box,
+then drawn **enlarged** to the tile — pixelated, on purpose.
+
+- **The ladder**: the steps in use, from the lowest to 100 %. **100 % is always the last step**.
+- **Configurable among logical values** (scoping, 2026-11-20): the user picks the steps among a fixed set —
+  **5 %, 10 %, 25 %, 33 %, 50 %** — never a free percentage. The default ladder and the shape of the setting: Open
+  Questions.
+- **A tile never goes back down**: a step is shown only when it is above the one shown; the tile keeps its picture until
+  the next one arrives.
+- **A step below what Windows answers cheaply** brings nothing: a step's size is floored at a minimum in pixels
+  (value to be set by the run's measurement, Open Questions).
+
+---
+
+## Scheduling
+
+The order the user described, generalised — a request's **priority** is its **step**, then its **band**:
+
+| Band | Tiles |
+|---|---|
+| Visible | The tiles in the viewport |
+| Ahead | The loaded pages after the viewport, nearest first |
+| Behind | The loaded pages before the viewport, nearest first |
+
+1. **The lowest step of every loaded tile** — visible first, then ahead, then behind.
+2. Then, **for each next step**: the visible tiles at that step **alongside** the ahead tiles at the step below — so the
+   visible tiles reach 100 % while the next pages already have a picture.
+3. The tiles not loaded (beyond the loaded pages) are never asked for (scoping, 2026-11-20).
+
+- **A scroll re-orders** the queue: the bands are computed again from the new viewport; a request for a tile gone out of
+  the loaded pages is dropped. The request in flight finishes.
+- **Several workers**: the Shell is called from a few threads at once (count: Open Questions), each with its own COM
+  apartment; the faces' full decodes count among them.
+- **One scheduler** for the file tiles, the folder tiles, the faces and the Details strips — the strips' cells taking
+  their row's band.
+- **The tile size changing** keeps every picture as it is, enlarged or reduced, and asks for the steps again at the new
+  size: no tile goes blank.
+
+---
+
+## Per Kind of Tile
+
+| Tiles | Lowest step | Next steps |
+|---|---|---|
+| Files | Shell at the step's size | Shell at each step's size |
+| Folders | Open Questions — Windows' folder thumbnail exists at 256 only with its transparency | |
+| Details strips | Shell at the step's size, of the strip's cell | Up to the strip's cell, 128 × 96 |
+| People faces | Open Questions — the whole image decoded is the cost; a crop of the Shell's thumbnail is a cheap rough step | `FaceCrops.Load` at 100 % |
+| GIPHY | A still rendition, `fixed_width_small_still` (100 px, a GIF of one frame) — Open Questions | The animated `fixed_width_downsampled` |
+
+---
+
+## Test Impact
+
+| Behaviour to pin | Test file | Create / Update |
+|---|---|---|
+| The order of the requests: the lowest step of every loaded tile first, visible → ahead → behind; then the visible tiles at a step alongside the ahead tiles at the step below | `tests/ImageGridFusion.Tests/Explorer/ThumbnailScheduleTests.cs` | Create |
+| A scroll re-orders the queue and drops the tiles out of the loaded pages | `tests/ImageGridFusion.Tests/Explorer/ThumbnailScheduleTests.cs` | Create |
+| A tile never goes back down a step; a step arriving late is ignored | `tests/ImageGridFusion.Tests/Explorer/ThumbnailScheduleTests.cs` | Create |
+| The ladder: the steps from the setting, sorted, 100 % always last, a step floored at its minimum size, an unknown value in the settings ignored | `tests/ImageGridFusion.Tests/Explorer/ThumbnailStepsTests.cs` | Create |
+| GIPHY: the still rendition read when present, the item kept without it | `tests/ImageGridFusion.Tests/Web/GiphyTests.cs` | Create |
+
+---
+
+## Open Questions
+
+- [ ] **The setting's shape**: the steps picked how? (a) checkable values in a ⚙ submenu *Thumbnail steps* — 5, 10, 25, 33,
+  50 %, 100 % always on, greyed; (b) a few ladders to choose from (*Fast*: 5 → 25 → 100, *Balanced*: 10 → 50 → 100,
+  *Quality*: 50 → 100…); recommended: (a).
+- [ ] **The default ladder**: 10 → 25 → 50 → 100? 25 → 50 → 100 (the user's second idea)?
+- [ ] **The cost of a small step**: if the run measures that a small step costs as much as 100 % for a file Windows has not
+  thumbnailed yet, (a) keep the ladder anyway — the visible tiles still go first —, (b) ask the small step from Windows'
+  cache only (`SIIGBF_INCACHEONLY`), falling straight to 100 % on a miss; recommended: (b).
+- [ ] **How many workers**: 2, 4, the processor count capped?
+- [ ] **Folder tiles**: (a) one step, 256 as today, scheduled with the others; (b) a step too — enlarged, the folder
+  pixelated —, its transparency the same; recommended: (a).
+- [ ] **Face tiles**: the lowest step (a) a crop of the file's Shell thumbnail — cheap, very rough on a small face —,
+  then the full decode; (b) the full decode only, scheduled with the others; recommended: (a).
+- [ ] **GIPHY**: the still first, then the animated GIF — or the ladder doesn't apply there (one rendition, the 4 downloads
+  scheduled visible-first only)?
+- [ ] **Memory**: one picture per tile, the higher step replacing the lower one — or keep the lowest step of every loaded
+  tile apart, so a tile evicted from the LRU still shows something at once?
+
+---
+
+## Design Iterations
+
+Chronological log of design refinements, of the choices the implementation run
+took on its own — flagged `🧭 Implementation choices` — and of every adjustment
+requested afterwards — flagged `⚙️ Post-implementation`. One entry per request,
+in the order the requests were made.
+
+### Iteration 1 — 2026-11-20
+
+Initial design from the user's request and the scoping answers: steps as fractions of the tile's drawn size, chosen among
+5 / 10 / 25 / 33 / 50 %, 100 % last; every loaded tile at the lowest step first, then each step's visible tiles alongside
+the next pages at the step below; one scheduler for files, folders, strips and faces, several workers, re-ordered on
+scroll; no tile ever blank again on a tile size change. Exploration found the single FIFO worker, the cache clearing on a
+bucket change, and the Shell's cost not following the size asked — the last one an Open Question for the run's measurement.
+
+---
+
+## Implementation Log
+
+Which delivery steps are done, and in which iteration. A step that does not apply
+says so rather than staying blank.
+
+| Step | Iteration | Date | Notes |
+|---|---|---|---|
+| Code | | | |
+| Unit tests | | | |
+| README | | | |
+| RULES.md / GLOSSARY | | | A § of RULES.md for the scheduler, the glossary's *Tile* entry, both languages |
+
+---
+
+## Q&A Log
+
+Questions asked by the agent during design, with user responses.
+
+| # | Question | Answer | Date |
+|---|---|---|---|
+| 1 | Which tiles does the progressive loading cover? | Local files, folder tiles, People view, GIPHY (GIPHY: "possible?") | 2026-11-20 |
+| 2 | Are the steps configurable? | Not free, but logical values — e.g. 50 %, 33 %, 25 %, 10 %, 5 % | 2026-11-20 |
+| 3 | How far does the very low step go "for everything"? | The loaded pages | 2026-11-20 |
+| 4 | Straightforward or tricky? | Tricky / long | 2026-11-20 |
+
+---
+
+*Last updated: 2026-11-20*
