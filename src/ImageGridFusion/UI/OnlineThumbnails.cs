@@ -5,14 +5,17 @@ using ImageGridFusion.Web;
 namespace ImageGridFusion.UI;
 
 /// <summary>
-/// The animated thumbnails of an online library's tiles: each one's small GIF rendition fetched from the
-/// library's CDN — a few at a time, never counted against the key's calls — and kept whole in memory, a frame
-/// decoded only when shown; the frame shown follows the clock, so every tile in view plays while the results
-/// show. The least recently shown dropped past a cap. See workfiles/20261105-online-library-giphy.md § Thumbnails.
+/// The animated thumbnails of an online library's tiles: each one's still shown first, then its small GIF rendition
+/// fetched from the library's CDN — a few at a time, the stills before the animated ones, the tiles painted last
+/// first, never counted against the key's calls — and kept whole in memory, a frame decoded only when shown; the
+/// frame shown follows the clock, so every tile in view plays while the results show. The least recently shown
+/// dropped past a cap. See workfiles/20261105-online-library-giphy.md § Thumbnails and
+/// workfiles/20261120-explorer-progressive-thumbnails.md § Per Kind of Tile.
 /// </summary>
 internal sealed class OnlineThumbnails : IDisposable
 {
     private const int MaxCached = 200;
+    private const int MaxStills = 400;
     private const int Parallel = 4;
 
     // A frame's delay below this, in hundredths of a second, is played as browsers do: 1/10 s.
@@ -24,11 +27,18 @@ internal sealed class OnlineThumbnails : IDisposable
     private readonly Control _owner;
     private readonly Dictionary<string, LinkedListNode<Entry>> _entries = new(StringComparer.Ordinal);
     private readonly LinkedList<Entry> _order = new();
-    private readonly HashSet<string> _pending = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, LinkedListNode<Entry>> _stills = new(StringComparer.Ordinal);
+    private readonly LinkedList<Entry> _stillOrder = new();
+
+    // The fetches waiting for a slot, and the paint each key was last asked at: the latest painted go first.
+    private readonly List<Fetch> _queue = [];
+    private readonly HashSet<(string Key, bool Still)> _pending = [];
+    private readonly Dictionary<string, long> _seen = new(StringComparer.Ordinal);
+    private long _paint;
+    private int _running;
 
     // The thumbnails that could not be had: not asked for again in this list.
-    private readonly HashSet<string> _failed = new(StringComparer.Ordinal);
-    private readonly SemaphoreSlim _slots = new(Parallel);
+    private readonly HashSet<(string Key, bool Still)> _failed = [];
     private CancellationTokenSource _cancel = new();
     private bool _disposed;
 
@@ -44,11 +54,13 @@ internal sealed class OnlineThumbnails : IDisposable
     public bool Any => this._entries.Count > 0;
 
     /// <summary>
-    /// The frame <paramref name="key"/>'s thumbnail shows now; null while it is fetched — asked for from
-    /// <paramref name="url"/> — or when it could not be had. On the UI thread.
+    /// The frame <paramref name="key"/>'s thumbnail shows now: its animated one, else its still meanwhile; null while
+    /// neither has come — asked for from <paramref name="url"/> and <paramref name="still"/> — or when none could be
+    /// had. On the UI thread.
     /// </summary>
-    public Image? Frame(string key, Uri url)
+    public Image? Frame(string key, Uri url, Uri? still = null)
     {
+        this._seen[key] = ++this._paint;
         if (this._entries.TryGetValue(key, out var node))
         {
             this._order.Remove(node);
@@ -56,7 +68,19 @@ internal sealed class OnlineThumbnails : IDisposable
             return node.Value.Show(Environment.TickCount64);
         }
 
-        this.Request(key, url);
+        this.Request(key, url, still: false);
+        if (this._stills.TryGetValue(key, out var held))
+        {
+            this._stillOrder.Remove(held);
+            this._stillOrder.AddLast(held);
+            return held.Value.Show(Environment.TickCount64);
+        }
+
+        if (still is not null)
+        {
+            this.Request(key, still, still: true);
+        }
+
         return null;
     }
 
@@ -66,15 +90,19 @@ internal sealed class OnlineThumbnails : IDisposable
         this._cancel.Cancel();
         this._cancel.Dispose();
         this._cancel = new CancellationTokenSource();
+        this._queue.Clear();
         this._pending.Clear();
         this._failed.Clear();
-        foreach (var entry in this._order)
+        this._seen.Clear();
+        foreach (var entry in this._order.Concat(this._stillOrder))
         {
             entry.Dispose();
         }
 
         this._order.Clear();
         this._entries.Clear();
+        this._stillOrder.Clear();
+        this._stills.Clear();
     }
 
     public void Dispose()
@@ -87,42 +115,62 @@ internal sealed class OnlineThumbnails : IDisposable
         this._disposed = true;
         this.Clear();
         this._cancel.Dispose();
-        this._slots.Dispose();
     }
 
-    private void Request(string key, Uri url)
+    private void Request(string key, Uri url, bool still)
     {
-        if (this._disposed || this._failed.Contains(key) || !this._pending.Add(key))
+        if (this._disposed || this._failed.Contains((key, still)) || !this._pending.Add((key, still)))
         {
             return;
         }
 
-        _ = this.FetchAsync(key, url, this._cancel.Token);
+        this._queue.Add(new Fetch(key, url, still));
+        this.Pump();
     }
 
-    private async Task FetchAsync(string key, Uri url, CancellationToken token)
+    /// <summary>Starts the fetches the free slots take: the stills first, then the tiles painted last. On the UI thread.</summary>
+    private void Pump()
+    {
+        while (this._running < Parallel && this._queue.Count > 0 && !this._disposed)
+        {
+            int best = 0;
+            for (int i = 1; i < this._queue.Count; i++)
+            {
+                if (this.Before(this._queue[i], this._queue[best]))
+                {
+                    best = i;
+                }
+            }
+
+            var fetch = this._queue[best];
+            this._queue.RemoveAt(best);
+            this._running++;
+            _ = this.FetchAsync(fetch, this._cancel.Token);
+        }
+    }
+
+    private bool Before(Fetch a, Fetch b) =>
+        a.Still != b.Still ? a.Still : this._seen.GetValueOrDefault(a.Key) > this._seen.GetValueOrDefault(b.Key);
+
+    private async Task FetchAsync(Fetch fetch, CancellationToken token)
     {
         Entry? entry = null;
         try
         {
-            await this._slots.WaitAsync(token);
-            try
+            using var response = await Downloader.GetAsync(fetch.Url, token);
+            if (response.IsSuccessStatusCode)
             {
-                using var response = await Downloader.GetAsync(url, token);
-                if (response.IsSuccessStatusCode)
-                {
-                    byte[] bytes = await response.Content.ReadAsByteArrayAsync(token);
-                    entry = await Task.Run(() => Entry.Decode(key, bytes), token);
-                }
-            }
-            finally
-            {
-                this._slots.Release();
+                byte[] bytes = await response.Content.ReadAsByteArrayAsync(token);
+                entry = await Task.Run(() => Entry.Decode(fetch.Key, bytes), token);
             }
         }
         catch (Exception e) when (e is UrlLoadException or HttpRequestException or OperationCanceledException or ObjectDisposedException)
         {
             // No thumbnail: the tile stays blank, its title and heart still there.
+        }
+        finally
+        {
+            this._running--;
         }
 
         if (token.IsCancellationRequested || this._disposed || this._owner.IsDisposed)
@@ -131,9 +179,10 @@ internal sealed class OnlineThumbnails : IDisposable
             return;
         }
 
+        this.Pump();
         try
         {
-            this._owner.BeginInvoke(() => this.Store(key, entry, token));
+            this._owner.BeginInvoke(() => this.Store(fetch, entry, token));
         }
         catch (InvalidOperationException)
         {
@@ -141,9 +190,9 @@ internal sealed class OnlineThumbnails : IDisposable
         }
     }
 
-    private void Store(string key, Entry? entry, CancellationToken token)
+    private void Store(Fetch fetch, Entry? entry, CancellationToken token)
     {
-        if (token.IsCancellationRequested || this._disposed || !this._pending.Remove(key))
+        if (token.IsCancellationRequested || this._disposed || !this._pending.Remove((fetch.Key, fetch.Still)))
         {
             entry?.Dispose();
             return;
@@ -151,22 +200,55 @@ internal sealed class OnlineThumbnails : IDisposable
 
         if (entry is null)
         {
-            this._failed.Add(key);
-            this.Loaded?.Invoke(key);
+            this._failed.Add((fetch.Key, fetch.Still));
+            this.Loaded?.Invoke(fetch.Key);
             return;
         }
 
-        this._entries[key] = this._order.AddLast(entry);
-        while (this._order.Count > MaxCached)
+        if (fetch.Still)
         {
-            var oldest = this._order.First!.Value;
-            this._order.RemoveFirst();
-            this._entries.Remove(oldest.Key);
-            oldest.Dispose();
+            // Come after the animated one: not needed any more.
+            if (this._entries.ContainsKey(fetch.Key))
+            {
+                entry.Dispose();
+                return;
+            }
+
+            Add(this._stills, this._stillOrder, entry, MaxStills);
+        }
+        else
+        {
+            if (this._stills.Remove(fetch.Key, out var still))
+            {
+                this._stillOrder.Remove(still);
+                still.Value.Dispose();
+            }
+
+            Add(this._entries, this._order, entry, MaxCached);
         }
 
-        this.Loaded?.Invoke(key);
+        this.Loaded?.Invoke(fetch.Key);
     }
+
+    private static void Add(Dictionary<string, LinkedListNode<Entry>> entries, LinkedList<Entry> order, Entry entry, int cap)
+    {
+        if (entries.Remove(entry.Key, out var existing))
+        {
+            order.Remove(existing);
+            existing.Value.Dispose();
+        }
+
+        entries[entry.Key] = order.AddLast(entry);
+        while (order.Count > cap)
+        {
+            var oldest = order.First!.Value;
+            order.RemoveFirst();
+            entries.Remove(oldest.Key);
+            oldest.Dispose();
+        }
+    }
+
+    private sealed record Fetch(string Key, Uri Url, bool Still);
 
     /// <summary>A GIF held whole — its stream kept, as GDI+ needs it — with when each frame ends, and the frame decoded last.</summary>
     private sealed class Entry : IDisposable

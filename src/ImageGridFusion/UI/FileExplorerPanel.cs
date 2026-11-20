@@ -843,6 +843,12 @@ internal sealed partial class FileExplorerPanel : Panel
     }
 
     /// <summary>
+    /// The steps below 100 % the tiles' pictures climb, in percent, and how many load at once — the ⚙ menu's: every
+    /// tile climbs again, its picture kept meanwhile. See workfiles/20261120-explorer-progressive-thumbnails.md.
+    /// </summary>
+    public void SetThumbnailSteps(IReadOnlyList<int> steps, int workers) => this._grid.SetThumbnailSteps(steps, workers);
+
+    /// <summary>
     /// The sort drop-down's order of the files: inside each relevance tier of a search, alone for
     /// <c>*</c> and a browsed folder; the list shown is ordered again at once. Setting it raises nothing.
     /// </summary>

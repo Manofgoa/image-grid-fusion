@@ -765,6 +765,11 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainSettingsExplorerGroupsTip" xml:space="preserve"><value>Les groupes de fichiers nommés par une machine que la vue dossiers met à part, chacun après les fichiers nommés ; un fichier d'un groupe désactivé passe au groupe suivant qui lui convient, sinon parmi les fichiers nommés ; mémorisé d'une session à l'autre</value></data>
   <data name="MainSettingsExplorerPages" xml:space="preserve"><value>Pages par chargement de l'explorateur</value></data>
   <data name="MainSettingsExplorerPagesTip" xml:space="preserve"><value>Combien d'écrans de tuiles l'explorateur de fichiers charge à la fois, les suivants au fil du défilement de la liste ; mémorisé d'une session à l'autre</value></data>
+  <data name="MainSettingsThumbnailSteps" xml:space="preserve"><value>Paliers des miniatures</value></data>
+  <data name="MainSettingsThumbnailStepsTip" xml:space="preserve"><value>Les résolutions par lesquelles passent les miniatures de l'explorateur avant d'être nettes, en part de la taille de la tuile : une image grossière de chaque tuile tout de suite, les visibles affinées en premier ; 100 % est toujours le dernier palier ; mémorisé d'une session à l'autre</value></data>
+  <data name="MainSettingsThumbnailStepPercent" xml:space="preserve"><value>{0} %</value></data>
+  <data name="MainSettingsThumbnailWorkers" xml:space="preserve"><value>Miniatures chargées à la fois</value></data>
+  <data name="MainSettingsThumbnailWorkersTip" xml:space="preserve"><value>Combien de miniatures de l'explorateur se chargent à la fois — moins pour un lecteur réseau ou un NAS ; mémorisé d'une session à l'autre</value></data>
   <data name="MainSettingsFaceAnalysis" xml:space="preserve"><value>Analyse des visages</value></data>
   <data name="MainSettingsFaceAnalysisTip" xml:space="preserve"><value>Indique si l'explorateur de fichiers cherche les visages dans les images et PDF du dossier de base et les regroupe en personnes, pour sa vue Personnes — sur cet ordinateur uniquement ; désactivée tant qu'on ne l'active pas, mémorisée d'une session à l'autre</value></data>
   <data name="MainSettingsFaceGrouping" xml:space="preserve"><value>Regroupement des visages</value></data>
@@ -889,6 +894,8 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainStatusNotSavedExplorerGroups" xml:space="preserve"><value>Groupes de l'explorateur de fichiers non mémorisés : {0}</value></data>
   <data name="MainStatusNotSavedExplorerOrder" xml:space="preserve"><value>Ordre de l'explorateur de fichiers non mémorisé : {0}</value></data>
   <data name="MainStatusNotSavedExplorerPages" xml:space="preserve"><value>Pages par chargement de l'explorateur non mémorisées : {0}</value></data>
+  <data name="MainStatusNotSavedThumbnailSteps" xml:space="preserve"><value>Paliers des miniatures non mémorisés : {0}</value></data>
+  <data name="MainStatusNotSavedThumbnailWorkers" xml:space="preserve"><value>Miniatures chargées à la fois non mémorisées : {0}</value></data>
   <data name="MainStatusNotSavedExplorerPanel" xml:space="preserve"><value>État du panneau de l'explorateur de fichiers non mémorisé : {0}</value></data>
   <data name="MainStatusNotSavedExplorerTileSize" xml:space="preserve"><value>Taille des tuiles de l'explorateur non mémorisée : {0}</value></data>
   <data name="MainStatusNotSavedExplorerView" xml:space="preserve"><value>Vue de l'explorateur de fichiers non mémorisée : {0}</value></data>

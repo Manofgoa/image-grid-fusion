@@ -234,6 +234,10 @@ internal static class UiIcons
     public static readonly UiIcon AddSource = UiIcon.Emoji("➕");
     public static readonly UiIcon RemoveSource = UiIcon.Emoji("➖");
     public static readonly UiIcon Pages = UiIcon.Emoji("\U0001F4C4");
+
+    // The tiles' progressive pictures (workfiles/20261120-explorer-progressive-thumbnails.md): their steps, their workers.
+    public static readonly UiIcon ThumbnailSteps = UiIcon.Emoji("\U0001FA9C");
+    public static readonly UiIcon ThumbnailWorkers = UiIcon.Emoji("\U0001F477");
     public static readonly UiIcon Download = UiIcon.Emoji("⬇️");
     public static readonly UiIcon ComponentUpdates = UiIcon.Emoji("\U0001F4E6");
 

@@ -3,6 +3,7 @@ using System.Drawing.Imaging;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using ImageGridFusion.Explorer;
+using ImageGridFusion.Imaging;
 
 namespace ImageGridFusion.UI;
 
@@ -136,6 +137,29 @@ internal static class FaceCrops
         return (pixels, width, height);
     }
 
+    /// <summary>
+    /// The face's lowest step: cut out of the file's thumbnail in Windows' cache — rough on a small face, never a
+    /// full decode — fitted into <paramref name="box"/>; null when Windows holds no thumbnail of the file. See
+    /// workfiles/20261120-explorer-progressive-thumbnails.md § Per Kind of Tile.
+    /// </summary>
+    public static Bitmap? FromThumbnail(string fullPath, RectangleF face, Size box)
+    {
+        using var thumbnail = ShellThumbnail.TryLoad(fullPath, ShellThumbnail.FolderSide, cacheOnly: true);
+        if (thumbnail is null)
+        {
+            return null;
+        }
+
+        var crop = Crop(face, thumbnail.Width, thumbnail.Height);
+        double scale = Math.Min(1, Math.Min((double)box.Width / crop.Width, (double)box.Height / crop.Height));
+        var fitted = new Bitmap(Math.Max(1, (int)Math.Round(crop.Width * scale)), Math.Max(1, (int)Math.Round(crop.Height * scale)), PixelFormat.Format32bppPArgb);
+        using var g = Graphics.FromImage(fitted);
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+        g.DrawImage(thumbnail, new Rectangle(0, 0, fitted.Width, fitted.Height), crop, GraphicsUnit.Pixel);
+        return fitted;
+    }
+
     /// <summary>Forgets the last file decoded, its memory given back.</summary>
     public static void Release()
     {
@@ -149,7 +173,7 @@ internal static class FaceCrops
     /// Where the face's picture is cut, in the image's pixels: a 4:3 rectangle <see cref="HeightShare"/>
     /// times as tall as the face, centered on it a little low, shrunk to fit the image and slid inside it.
     /// </summary>
-    private static Rectangle Crop(RectangleF face, int width, int height)
+    internal static Rectangle Crop(RectangleF face, int width, int height)
     {
         float faceW = face.Width * width;
         float faceH = face.Height * height;
