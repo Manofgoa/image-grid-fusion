@@ -15,9 +15,12 @@ Every axis matters (scoping, 2026-11-20): the exe's size, the memory at rest, th
 start-up time. Every feature stays **shipped** — nothing new becomes a downloadable component. The distribution
 form is **compared** here before the user decides.
 
+**Every option is on** (user, 2026-11-20): the app is optimised for a user with every analysis and feature turned
+on. Turning an option off is no reason for an optimisation — nothing here gains only while a feature is off.
+
 The measurements below show that the exe's weight is one assembly the app barely uses — the Windows SDK's WinRT
-projection — and that the memory at rest holds indexes the app loads whether their feature is on or not. Splitting
-the app into projects addresses neither (§ Project Split, Rejected).
+projection — and that the memory at rest holds the indexes' embeddings in their widest form. Splitting the app into
+projects addresses neither (§ Project Split, Rejected).
 
 ---
 
@@ -66,8 +69,8 @@ Read in the code (`FileExplorerPanel.LoadAndScanAsync`): at start-up the explore
 | Index | Loaded | Weight |
 |---|---|---|
 | `files.content` (OCR texts, tags, captions) | Always | Up to 32 KB of text a file; the word boxes decoded only when the arrow needs them (RULES.md § Content OCR Passes) |
-| `files.faces` (`FaceIndex`) | **Always — Face analysis off included** (off by default) | An embedding per face, then `Regroup()` computes the groups at once |
-| `files.vision` (`VisionIndex`) | **Always — Visual analysis off included** (off by default) | 768 `float` per image — ~3 KB, ~30 MB for 10 000 images — per root, each secondary source's too |
+| `files.faces` (`FaceIndex`) | Always | 128 `float` per face (SFace) — 512 bytes —, then `Regroup()` computes the groups at once |
+| `files.vision` (`VisionIndex`) | Always | 768 `float` per image — ~3 KB, ~30 MB for 10 000 images — one `float[]` object per file, per root, each secondary source's too |
 
 Already bounded, nothing to do: the thumbnail cache (LRU, 200 items / 64 MB), the online thumbnails (200), the
 enlargements (`SourceImage.KeptUpscales`, 2), the ONNX sessions (released after 5 minutes or at the end of their pass,
@@ -87,8 +90,8 @@ Splitting the app into projects, each a DLL loaded when its feature is first use
   (`ImageLook`, `Compositor`, `GridPreview`) made public — across a codebase whose rules lean on one definition per
   thing.
 
-What does weigh, and what this workfile acts on: the WinRT projection (size), the indexes loaded for features that
-are off (memory at rest), what is kept while the window is hidden (memory at rest).
+What does weigh, and what this workfile acts on: the WinRT projection (size), the embeddings' width (memory at
+rest), what is kept while the window is hidden (memory at rest).
 
 ---
 
@@ -110,6 +113,14 @@ before going further (§ WinRT Projection).
 
 ## WinRT Projection
 
+**What a projection is.** Windows offers some of its features — reading a PDF, taking a frame out of a video, the
+OCR, the AudioGraph — through its WinRT API, described in metadata files (`.winmd`), not in .NET. For C# to call
+them, a **projection** assembly declares each Windows type as a C# class that forwards its calls to Windows. Microsoft
+ships one projection covering **all of Windows** — Bluetooth, maps, sensors, Xbox, payments… —, the 24.9 MB
+`Microsoft.Windows.SDK.NET.dll`, brought in as soon as the target names a Windows version. Its classes are
+descriptions only: the features themselves live in Windows. A projection restricted to the eight namespaces the app
+calls does the same work for those, in a fraction of the bytes; the app's code calling them is unchanged.
+
 - The target becomes **`net10.0-windows`** (no SDK version), which drops `Microsoft.Windows.SDK.NET.dll`; the
   supported OS stays Windows 10 2004 (`SupportedOSPlatformVersion` 10.0.19041.0).
 - **`Microsoft.Windows.CsWinRT`** generates the projection at build time from the Windows SDK's metadata,
@@ -124,16 +135,18 @@ before going further (§ WinRT Projection).
 
 ---
 
-## Indexes Loaded on Need
+## Embeddings in Memory
 
-- **`files.faces`** is loaded — and the groups computed — only while **Face analysis** is on: at start-up when it
-  is on, when it is turned on otherwise. Turned off, the index and the groups are released. Each secondary source
-  alike.
-- **`files.vision`** is loaded only while **Visual analysis** is on, the same way. Turned off, released.
-- **The embeddings are kept as `Half`** in memory (`VisionIndex`): half the weight, the file unchanged on disk —
-  read as `float`, converted at load, converted back at write. The dot products convert on the fly; a similarity
-  differing by ~1e-3 keeps the same ranking in practice (to be pinned by a test).
-- `files.content` stays loaded at start-up: the content search is on by default and reads it at the first query.
+Every index stays loaded at start-up, as today: with every option on, each is needed.
+
+- **The vision embeddings are kept as `Half`** in memory (`VisionIndex`): half the weight, the file unchanged on
+  disk — read as `float`, converted at load, converted back at write. The dot products convert on the fly; a
+  similarity differing by ~1e-3 keeps the same ranking in practice (pinned by a test).
+- **In one flat array per root** rather than one `float[]` per file: one object instead of thousands, no per-array
+  header, the dot products running over a contiguous block.
+- **The face embeddings stay `float`**: 512 bytes a face, and the grouping compares them to thresholds a rounding
+  could tip.
+- `files.content` stays as it is: its word boxes are already decoded on demand.
 
 ---
 
@@ -174,7 +187,8 @@ Before the first change and after each part, the same three numbers, kept in `##
 |---|---|
 | Exe size | `dotnet publish -c Release`, the exe's bytes |
 | Start-up | Time from the process start to the window shown (`MainForm.OnShown`), median of 5 launches |
-| Memory at rest | The process's private bytes 30 s after start-up, the explorer on its favorites, the grid empty — with the user's real index next to the exe measured (§ Open Questions) |
+| Memory at rest | The process's private bytes 30 s after start-up, **every analysis on**, the explorer on its favorites, the grid empty — with the user's real index next to the exe measured (§ Open Questions) |
+| Memory under load | The peak private bytes of an MP4 export of a grid of videos (`GridExport.Result.PeakPrivateBytes`), every analysis on |
 
 ---
 
@@ -183,8 +197,7 @@ Before the first change and after each part, the same three numbers, kept in `##
 | Behaviour to pin | Test file | Create / Update |
 |---|---|---|
 | An embedding stored as `Half` gives a dot product within 1e-3 of the `float` one, and the same ranking over a set of embeddings | `tests/ImageGridFusion.Tests/Explorer/VisionIndexHalfTests.cs` | Create |
-| `files.vision` written then read keeps its embeddings (format unchanged on disk) | `tests/ImageGridFusion.Tests/Explorer/VisionIndexHalfTests.cs` | Create |
-| Which indexes load for which settings (faces with Face analysis, vision with Visual analysis) — the decision extracted into a pure function | `tests/ImageGridFusion.Tests/Explorer/IndexLoadsTests.cs` | Create |
+| `files.vision` written then read keeps its embeddings (format unchanged on disk), each file's found in the flat array | `tests/ImageGridFusion.Tests/Explorer/VisionIndexHalfTests.cs` | Create |
 
 The WinRT projection, the release while hidden and the GC setting are checked by measurement and by hand, not by unit
 tests.
@@ -211,6 +224,14 @@ projection of the eight namespaces used proposed; the faces and vision indexes l
 the embeddings as `Half` in memory; caches released while hidden; `GCConserveMemory` tried; the WebView2 docs left out
 of the publish.
 
+### Iteration 2 — 2026-11-20
+
+The user: optimise as if **every option were on** — turning an option off does not justify an optimisation. The
+faces and vision indexes loaded only while their analysis is on are dropped: every index stays loaded at start-up.
+The embeddings part becomes the vision embeddings as `Half` in **one flat array per root**, the face embeddings kept
+as `float`. The measurements run with every analysis on, and add the memory under load. The user did not follow the
+projection part: § WinRT Projection opens with what a projection is.
+
 ---
 
 ## Implementation Log
@@ -232,10 +253,11 @@ of the publish.
 | 3 | Could rare features become downloadable components? | No — everything shipped | 2026-11-20 |
 | 4 | Simple or tricky subject? | Simple — one scout pass | 2026-11-20 |
 | 5 | Is .NET included in the exe or required on the machine? | Required: the exe is framework-dependent (answered by the agent) | 2026-11-20 |
-| 6 | Option D, the trimmed WinRT projection, with the spike's 10 MB floor? | | |
-| 7 | Option B too (IL only), or keep ReadyToRun? | | |
-| 8 | Release the caches while the window is hidden in the tray? | | |
-| 9 | Which index measures the memory at rest? | | |
+| 6 | Option D, the trimmed WinRT projection, with the spike's 10 MB floor? | Not answered — the user asked what a projection is (Iteration 2) | 2026-11-20 |
+| 7 | Option B too (IL only), or keep ReadyToRun? | Not answered (Iteration 2) | 2026-11-20 |
+| 8 | Release the caches while the window is hidden in the tray? | Not answered (Iteration 2) | 2026-11-20 |
+| 9 | Which index measures the memory at rest? | Not answered (Iteration 2) | 2026-11-20 |
+| 10 | — (user's message) | Optimise with every option on; an option off justifies no optimisation; the projections not understood | 2026-11-20 |
 
 ---
 
