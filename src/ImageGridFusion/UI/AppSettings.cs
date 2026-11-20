@@ -20,6 +20,7 @@ internal static class AppSettings
     private const string BorderColorName = "BorderColor";
     private const string TwitterCornersName = "TwitterCornersByDefault";
     private const string VideoMaxSideName = "VideoMaxSide";
+    private const string DownloadHistoryLimitName = "DownloadHistoryLimit";
     private const string ExplorerFolderName = "ExplorerFolder";
     private const string ExplorerPanelOpenName = "ExplorerPanelOpen";
     private const string ExplorerWidthName = "ExplorerWidth";
@@ -154,6 +155,16 @@ internal static class AppSettings
 
     /// <summary>Saves the video size; throws an <see cref="IsSaveError"/> exception on failure.</summary>
     public static void SaveVideoMaxSide(int side) => Save((VideoMaxSideName, side));
+
+    /// <summary>
+    /// How many of the URL zone's previous loads the download history keeps — one of
+    /// <see cref="Web.DownloadHistory.Limits"/>, 0 for None; <see cref="Web.DownloadHistory.DefaultLimit"/> when unset or
+    /// foreign (workfiles/20261120-download-history.md § The Limit).
+    /// </summary>
+    public static int DownloadHistoryLimit => Web.DownloadHistory.LimitOf(Int(DownloadHistoryLimitName));
+
+    /// <summary>Remembers the download history's limit; throws an <see cref="IsSaveError"/> exception on failure.</summary>
+    public static void SaveDownloadHistoryLimit(int limit) => Save((DownloadHistoryLimitName, limit));
 
     /// <summary>The UI language when nothing was saved: English.</summary>
     public const string DefaultLanguage = "en";

@@ -89,6 +89,7 @@ internal static class Program
         // The emoji icons the cache does not hold are drawn once the window shows — at once when it starts hidden, its tray
         // menu needing them —, and kept there by the normal instance only (workfiles/20261105-initial-load-speed.md).
         IconCache.Default.Writes = !newInstance;
+        Web.DownloadHistory.InstanceWrites = !newInstance;
         UiIcon.Deferring = !hidden;
 
         // Before the main window: its zoom slider takes its range from it.

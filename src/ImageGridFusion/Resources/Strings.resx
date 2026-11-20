@@ -75,6 +75,7 @@
   <data name="CompUpscaleTitle" xml:space="preserve"><value>Upscale — {0}</value></data>
   <data name="CompUrlCompanionsHint" xml:space="preserve"><value>{0} for a larger format · {1} · {2}</value></data>
   <data name="CompUrlCompanionsLink" xml:space="preserve"><value>Install yt-dlp companions…</value></data>
+  <data name="CompUrlLoadAgain" xml:space="preserve"><value>Click Load to download it again</value></data>
   <data name="CompUrlSignInLink" xml:space="preserve"><value>Sign in to X…</value></data>
   <data name="CompUrlSignInAgainLink" xml:space="preserve"><value>Sign in to X again…</value></data>
   <data name="CompUrlRatingSensitive" xml:space="preserve"><value>Sensitive</value></data>
@@ -239,6 +240,13 @@ The features needing them are offered them again.</value></data>
   <data name="ExplorerDecisionUnmerged" xml:space="preserve"><value>Un-merged: {0} out of {1}</value></data>
   <data name="ExplorerDeletePresetPrompt" xml:space="preserve"><value>Delete this effect preset of {0}?{1}</value></data>
   <data name="ExplorerDeletePresetTitle" xml:space="preserve"><value>Delete effect preset</value></data>
+  <data name="ExplorerDownloadDate" xml:space="preserve"><value>Loaded on {0:g}</value></data>
+  <data name="ExplorerDownloadGoneTip" xml:space="preserve"><value>The file is gone: a click puts its URL back into the URL zone</value></data>
+  <data name="ExplorerDownloadsCount" xml:space="preserve"><value>Downloads ({0})</value></data>
+  <data name="ExplorerDownloadsNotRead" xml:space="preserve"><value>Download history not read: {0}</value></data>
+  <data name="ExplorerDownloadsNotSaved" xml:space="preserve"><value>Download history not saved: {0}</value></data>
+  <data name="ExplorerDownloadsPlaceholder" xml:space="preserve"><value>Search the downloads by name or URL</value></data>
+  <data name="ExplorerDownloadsReset" xml:space="preserve"><value>Download history unreadable: set aside as {0}, started empty</value></data>
   <data name="ExplorerDropAddTo" xml:space="preserve"><value>Add to %1</value></data>
   <data name="ExplorerDroppedImage" xml:space="preserve"><value>the dropped image</value></data>
   <data name="ExplorerFaceEngineFailed" xml:space="preserve"><value>The face engine could not start: {0}</value></data>
@@ -306,7 +314,10 @@ The features needing them are offered them again.</value></data>
   <data name="ExplorerLookingForFaces" xml:space="preserve"><value> · looking for faces…</value></data>
   <data name="ExplorerLowQuality" xml:space="preserve"><value>Low quality</value></data>
   <data name="ExplorerMenuCopy" xml:space="preserve"><value>Copy</value></data>
+  <data name="ExplorerMenuRemoveDownload" xml:space="preserve"><value>Remove from history</value></data>
+  <data name="ExplorerMenuRemoveDownloadConfirm" xml:space="preserve"><value>Remove this download</value></data>
   <data name="ExplorerMenuSave" xml:space="preserve"><value>Save…</value></data>
+  <data name="ExplorerModeDownloads" xml:space="preserve"><value>Downloads</value></data>
   <data name="ExplorerSaveFilterType" xml:space="preserve"><value>{0} file (*{1})</value></data>
   <data name="ExplorerStatusSaved" xml:space="preserve"><value>Saved {0} in {1}</value></data>
   <data name="ExplorerStatusSaveFailed" xml:space="preserve"><value>Save failed: {0}</value></data>
@@ -495,6 +506,8 @@ In the folder view, the folders come first, A→Z.</value></data>
   <data name="MainCutoutInvertTip" xml:space="preserve"><value>Keeps what the cutout leaves out instead</value></data>
   <data name="MainCutoutSoftenTip" xml:space="preserve"><value>Fades the edge over a few pixels</value></data>
   <data name="MainCutoutToleranceTip" xml:space="preserve"><value>How close to the edges' color a pixel must be to be removed — Plain mode</value></data>
+  <data name="MainDownloadHistoryNone" xml:space="preserve"><value>None</value></data>
+  <data name="MainDownloadsDropAsk" xml:space="preserve"><value>{0} entries of the download history will be removed, with their thumbnails. The downloaded files are left.</value></data>
   <data name="MainEffectAnimations" xml:space="preserve"><value>Animations</value></data>
   <data name="MainEffectAnimationsKey" xml:space="preserve"><value>A</value></data>
   <data name="MainEffectBackground" xml:space="preserve"><value>Background</value></data>
@@ -763,10 +776,13 @@ Restart the app now?</value></data>
   <data name="MainSettings" xml:space="preserve"><value>Settings</value></data>
   <data name="MainSettingsCaptions" xml:space="preserve"><value>Captions</value></data>
   <data name="MainSettingsCaptionsTip" xml:space="preserve"><value>Whether the file explorer writes a sentence in English saying what every image shows, found by the search and shown in the Details view — slow: a few seconds an image; off until turned on, remembered between sessions</value></data>
+  <data name="MainSettingsClearDownloads" xml:space="preserve"><value>Clear history…</value></data>
   <data name="MainSettingsComponentUpdates" xml:space="preserve"><value>Component updates…</value></data>
   <data name="MainSettingsComponentUpdatesTip" xml:space="preserve"><value>Lists every component the app downloads — engines, runtimes, web tools, emoji fonts — with their versions, to install, update or put back one or all of them</value></data>
   <data name="MainSettingsContentSearch" xml:space="preserve"><value>Search file contents (OCR)</value></data>
   <data name="MainSettingsContentSearchTip" xml:space="preserve"><value>Whether the file explorer's search also finds files by the text inside them — recognised in images and a PDF's first page, read in text and HTML files — extracted in the background after the files are indexed; remembered between sessions</value></data>
+  <data name="MainSettingsDownloadHistory" xml:space="preserve"><value>Download history</value></data>
+  <data name="MainSettingsDownloadHistoryTip" xml:space="preserve"><value>How many of the URL zone's loads the Downloads view keeps, with their thumbnails</value></data>
   <data name="MainSettingsExplorerFolder" xml:space="preserve"><value>File explorer folder…</value></data>
   <data name="MainSettingsExplorerFolderTip" xml:space="preserve"><value>The folder the file explorer searches, with its subfolders; remembered between sessions</value></data>
   <data name="MainSettingsExplorerGroups" xml:space="preserve"><value>File explorer groups</value></data>
@@ -802,6 +818,9 @@ Restart the app now?</value></data>
   <data name="MainSettingsXSignedIn" xml:space="preserve"><value>Signed in to X</value></data>
   <data name="MainSettingsXSignOut" xml:space="preserve"><value>Sign out</value></data>
   <data name="MainSettingsXSignOutTip" xml:space="preserve"><value>Deletes the X session the app keeps</value></data>
+  <data name="MainStatusDownloadHistory" xml:space="preserve"><value>Download history: {0} entries at most</value></data>
+  <data name="MainStatusDownloadsCleared" xml:space="preserve"><value>Download history cleared</value></data>
+  <data name="MainStatusNotSavedDownloadHistory" xml:space="preserve"><value>Download history setting not saved: {0}</value></data>
   <data name="MainStatusSurface" xml:space="preserve"><value>Surface {0} of {1}</value></data>
   <data name="MainSurfaceAdd" xml:space="preserve"><value>Add</value></data>
   <data name="MainSurfaceAddTip" xml:space="preserve"><value>Adds an empty surface after the active one, and makes it the surface edited</value></data>

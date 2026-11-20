@@ -144,6 +144,33 @@ internal sealed class UrlZone : Panel
         Save,
     }
 
+    /// <summary>
+    /// A load succeeded: its URL, its result, its facts and its thumbnail at <see cref="DownloadHistory.ThumbnailSide"/>
+    /// — for the download history, which owns the thumbnail (workfiles/20261120-download-history.md § An Entry).
+    /// </summary>
+    public event EventHandler<LoadedMedia>? Loaded;
+
+    /// <summary>What <see cref="Loaded"/> gives: the thumbnail, null when none could be made, to be disposed by the handler.</summary>
+    public sealed record LoadedMedia(Uri Url, UrlLoadResult Result, Size? Dimensions, TimeSpan? Duration, Bitmap? Thumbnail);
+
+    /// <summary>
+    /// A previous load whose file is gone (the Downloads view): its URL put back into the field and focused, any load
+    /// running cancelled, the caption inviting to click Load — nothing downloaded by itself
+    /// (workfiles/20261120-download-history.md § The Downloads View).
+    /// </summary>
+    public void ShowUrl(string url)
+    {
+        this.CancelLoad();
+        this._path = null;
+        this._installFor = null;
+        this._url.Text = url;
+        this._preview.Display(PreviewState.Empty, null, video: false);
+        this._toolTip.SetToolTip(this._preview, null);
+        this.SetCaption(Strings.CompUrlLoadAgain, error: false);
+        this._url.Focus();
+        this._url.SelectAll();
+    }
+
     /// <summary>The URL field has the focus: the keys editing text are its own.</summary>
     public bool IsEditingText => this._url.Focused;
 
@@ -264,11 +291,21 @@ internal sealed class UrlZone : Panel
         try
         {
             var result = await Task.Run(() => load(url, progress, cts.Token), cts.Token);
-            var (thumbnail, facts) = await Task.Run(() => Inspect(result.Path, side));
+            var (thumbnail, facts, kept) = await Task.Run(() => Inspect(result.Path, side, DownloadHistory.ThumbnailSide));
             if (this._loading != cts)
             {
                 thumbnail?.Dispose();
+                kept?.Dispose();
                 return;
+            }
+
+            if (url is not null && this.Loaded is { } loaded)
+            {
+                loaded(this, new LoadedMedia(url, result, facts.Size, facts.Duration, kept));
+            }
+            else
+            {
+                kept?.Dispose();
             }
 
             var origin = UrlCaption.Origin(result.Rating, result.WithAccount);
@@ -383,9 +420,10 @@ internal sealed class UrlZone : Panel
     /// tells of the media: its dimensions as the app loads it and, for a content that plays frame by frame (a video, an
     /// animated GIF), its duration; each null when it cannot be read. Off the UI thread.
     /// </summary>
-    private static (Bitmap? Thumbnail, MediaFacts Facts) Inspect(string path, int side)
+    private static (Bitmap? Thumbnail, MediaFacts Facts, Bitmap? Kept) Inspect(string path, int side, int keptSide)
     {
         Bitmap? thumbnail = null;
+        Bitmap? kept = null;
         var facts = new MediaFacts(null, null);
         try
         {
@@ -395,15 +433,17 @@ internal sealed class UrlZone : Panel
                 facts = new MediaFacts(source.Bitmap.Size, source.Pages is { HasFrames: true, LoopDuration: var length } && length > TimeSpan.Zero ? length : null);
             }
 
-            using var shell = ShellThumbnail.TryLoad(path, side);
-            thumbnail = shell is not null ? Fit(shell, side) : source is null ? null : Fit(source.Bitmap, side);
+            using var shell = ShellThumbnail.TryLoad(path, Math.Max(side, keptSide));
+            Image? picture = shell ?? (Image?)source?.Bitmap;
+            thumbnail = picture is null ? null : Fit(picture, side);
+            kept = picture is null ? null : Fit(picture, keptSide);
         }
         catch (Exception e) when (e is ArgumentException or OutOfMemoryException or IOException or System.Runtime.InteropServices.ExternalException)
         {
             // No thumbnail, or no facts: the caption leaves out what is unknown.
         }
 
-        return (thumbnail, facts);
+        return (thumbnail, facts, kept);
     }
 
     /// <summary><paramref name="image"/> scaled to fit a square of <paramref name="side"/>, its ratio kept.</summary>
