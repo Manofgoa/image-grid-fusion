@@ -374,11 +374,13 @@ internal static class GridExport
             var canvas = Animation.EvenSize(CanvasSizer.For(job.Cells(current), job.Layout, job.Ratio, job.Borders, job.VideoMaxSide, sizing, job.BackgroundImage(current), job.Exact));
             var rate = video ? job.FrameRateFor(choice.Level) : FrameRate.Default;
             bool fast = video && choice.FastComposition;
-            var clock = Stopwatch.StartNew();
             encoder = video
                 ? VideoEncoder.Create(path, canvas, job.Length, maxFrames is null ? job.Sounds : [], job.Fade, new VideoEncoding(gpu, choice.QualityVsSpeed, rate))
                 : GifEncoder.Create(path, canvas);
             probe.Sample(0, encoder, $"encoder created, canvas {canvas.Width} x {canvas.Height}, {rate.PerSecond:0.###} fps, {(encoder is VideoEncoder { UsesGpu: true } ? "GPU" : "CPU")}, {choice.Level}");
+
+            // The frames' time, the encoder's opening left out: a trial's few frames measure the export's pace.
+            var clock = Stopwatch.StartNew();
 
             // The contents and the motions on the grid's clock, from the range's start; the encoders on the video's own.
             int count = rate.FrameCount(job.Length);
