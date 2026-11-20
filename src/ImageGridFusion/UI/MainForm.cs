@@ -1200,6 +1200,7 @@ internal sealed partial class MainForm : Form
         this._saveButton.MouseEnter += (_, _) => this.RefreshPngSizeTooltips();
         this._copyButton.Menu = this._copyMenu;
         this._saveButton.Menu = this._saveMenu;
+        this.SetUpExportChoices();
         _cancelButton.Click += (_, _) => _export?.Cancel();
         UpdateEffectIcons();
         FitEffectRows();
@@ -1598,6 +1599,7 @@ internal sealed partial class MainForm : Form
             this._cellMenu.Dispose();
             _copyMenu.Dispose();
             _saveMenu.Dispose();
+            this._trials?.Dispose();
             _toolTip.Dispose();
             _resetButton.Image?.Dispose();
             _effectResetButton.Image?.Dispose();
@@ -3796,6 +3798,7 @@ internal sealed partial class MainForm : Form
     /// </summary>
     private async Task<Bitmap?> RenderStillAsync(int maxLongSide)
     {
+        await this.StopTrialsAsync();
         if (!this.EnsureUpscaled())
         {
             return null;
@@ -3860,6 +3863,8 @@ internal sealed partial class MainForm : Form
     /// </summary>
     private async Task<GridExport.Result?> ExportAnimationAsync(string path, GridExport.Format format)
     {
+        // A trial render closes the preview's readers too: it ends before the export takes them.
+        await this.StopTrialsAsync();
         if (!this.EnsureUpscaled())
         {
             return null;
@@ -3877,7 +3882,7 @@ internal sealed partial class MainForm : Form
         GridExport.Job job;
         try
         {
-            job = GridExport.Job.Capture(_preview.Images, _preview.ActiveLayout, _preview.CanvasRatio, ActiveBorders, ActiveSoundtrack, ActiveFade, this.ActiveSeams, this.ActiveCascade, AppSettings.VideoMaxSide, layers: this.ActiveLayers, background: this.ActiveGridBackground, exact: this._preview.ExactSize, range: this._range);
+            job = this.CaptureAnimationJob();
         }
         catch (Exception ex) when (ex is ExternalException or OutOfMemoryException)
         {
@@ -3888,19 +3893,28 @@ internal sealed partial class MainForm : Form
         using (job)
         {
             bool gif = format == GridExport.Format.Gif;
+            var choice = CurrentExportChoice;
+            bool gpu = !gif && choice.UsesGpu(HardwareEncoding.Available);
             this.BeginWriting(path, format);
             var cancellation = BeginExport(gif ? Strings.MainStatusExportingGif0 : Strings.MainStatusExportingVideo0, cancellable: true);
+            var clock = Stopwatch.StartNew();
             var progress = new Progress<double>(done =>
             {
                 // Reports still queued when the export ends are dropped: they would hide its outcome.
                 if (IsExporting)
                 {
-                    ShowStatus(Texts.Format(gif ? Strings.MainStatusExportingGif : Strings.MainStatusExportingVideo, done));
+                    ShowStatus(gif ? Texts.Format(Strings.MainStatusExportingGif, done) : ExportingVideoText(done, clock.Elapsed));
                 }
             });
             try
             {
-                return await Task.Run(() => GridExport.RenderAnimation(job, format, path, progress, cancellation, ExportLogPath()));
+                var result = await Task.Run(() => GridExport.RenderAnimation(job, format, path, progress, cancellation, ExportLogPath(), choice, gpu));
+                if (!gif)
+                {
+                    this.KeepThroughput(choice, gpu, result);
+                }
+
+                return result;
             }
             catch (OperationCanceledException)
             {
@@ -3923,6 +3937,24 @@ internal sealed partial class MainForm : Form
             }
         }
     }
+
+    /// <summary>
+    /// The grid as an animated export captures it: its contents, layers and background, its global effects, its range;
+    /// the stills copied, which may fail for want of memory.
+    /// </summary>
+    private GridExport.Job CaptureAnimationJob() =>
+        GridExport.Job.Capture(_preview.Images, _preview.ActiveLayout, _preview.CanvasRatio, ActiveBorders, ActiveSoundtrack, ActiveFade, this.ActiveSeams, this.ActiveCascade, AppSettings.VideoMaxSide, layers: this.ActiveLayers, background: this.ActiveGridBackground, exact: this._preview.ExactSize, range: this._range);
+
+    /// <summary>
+    /// The status line while an MP4 is exported: its progress, the time elapsed and, once it can be told, the time left
+    /// (workfiles/20261120-long-video-export-speed.md § The Estimate).
+    /// </summary>
+    private static string ExportingVideoText(double done, TimeSpan elapsed) =>
+        ExportDuration.Left(elapsed, done) is { } left
+            ? Texts.Format(Strings.MainStatusExportingVideoTimed, done, DurationText(elapsed), DurationText(left))
+            : elapsed >= TimeSpan.FromSeconds(1)
+            ? Texts.Format(Strings.MainStatusExportingVideoElapsed, done, DurationText(elapsed))
+            : Texts.Format(Strings.MainStatusExportingVideo, done);
 
     /// <summary>
     /// Where a Debug build logs the memory probe of an animated export
@@ -4045,7 +4077,20 @@ internal sealed partial class MainForm : Form
             video.Length,
             SoundSummary(video),
             encoding,
-            video.PeakPrivateBytes);
+            video.PeakPrivateBytes,
+            format == GridExport.Format.Mp4 ? EncoderSummary(video) : null);
+
+    /// <summary>
+    /// Which encoder wrote an MP4 — the CPU's taking over a failing GPU's said so — and its frame rate when not 30 fps
+    /// (workfiles/20261120-long-video-export-speed.md).
+    /// </summary>
+    private static string EncoderSummary(GridExport.Result video)
+    {
+        string encoder = video.GpuFailed ? Strings.MainSummaryGpuFailed : Texts.Format(Strings.MainSummaryEncoder, video.UsedGpu ? "GPU" : "CPU");
+        return video.Rate == FrameRate.Default
+            ? encoder
+            : $"{encoder} · {Texts.Format(Strings.MainSummaryFrameRate, Texts.Number(video.Rate.PerSecond, "0.##"))}";
+    }
 
     /// <summary>What the last video holds, for the status line and the tooltips — from what was kept, its file not read again.</summary>
     private static string AnimationSummary(string done, LastVideo last) =>
@@ -4058,7 +4103,8 @@ internal sealed partial class MainForm : Form
             last.Video.Length,
             SoundSummary(last.Video),
             last.Encoding,
-            last.Video.PeakPrivateBytes);
+            last.Video.PeakPrivateBytes,
+            last.Format == GridExport.Format.Mp4 ? EncoderSummary(last.Video) : null);
 
     /// <summary>The files whose sound is in the video, then the ones Windows could not re-encode.</summary>
     private static string SoundSummary(GridExport.Result video)
@@ -4076,7 +4122,7 @@ internal sealed partial class MainForm : Form
     /// process held during an animated export, shows when it was sampled
     /// (workfiles/20261010-optimisation-lack-of-memory.md § 3).
     /// </summary>
-    private static string Summary(string done, string format, Size size, long bytes, int frames, TimeSpan length, string? sound, TimeSpan encoding, long peakBytes = 0)
+    private static string Summary(string done, string format, Size size, long bytes, int frames, TimeSpan length, string? sound, TimeSpan encoding, long peakBytes = 0, string? encoder = null)
     {
         var fields = new List<string>
         {
@@ -4093,6 +4139,11 @@ internal sealed partial class MainForm : Form
         }
 
         fields.Add(Texts.Format(Strings.MainSummaryEncodedIn, Seconds(encoding)));
+        if (encoder is not null)
+        {
+            fields.Add(encoder);
+        }
+
         if (peakBytes > 0)
         {
             fields.Add(Texts.Format(Strings.MainSummaryPeak, FileSize(peakBytes)));

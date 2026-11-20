@@ -498,6 +498,9 @@ Dans la vue Dossiers, les dossiers viennent en premier, de A à Z.</value></data
   <data name="MainCutoutInvertTip" xml:space="preserve"><value>Garde à la place ce que le détourage laisse de côté</value></data>
   <data name="MainCutoutSoftenTip" xml:space="preserve"><value>Adoucit le bord sur quelques pixels</value></data>
   <data name="MainCutoutToleranceTip" xml:space="preserve"><value>À quel point un pixel doit être proche de la couleur des bords pour être retiré — mode Uni</value></data>
+  <data name="MainDurationHours" xml:space="preserve"><value>{0} h {1:00} min</value></data>
+  <data name="MainDurationMinutes" xml:space="preserve"><value>{0} min {1:00} s</value></data>
+  <data name="MainDurationSeconds" xml:space="preserve"><value>{0} s</value></data>
   <data name="MainEffectAnimations" xml:space="preserve"><value>Animations</value></data>
   <data name="MainEffectAnimationsKey" xml:space="preserve"><value>A</value></data>
   <data name="MainEffectBackground" xml:space="preserve"><value>Fond</value></data>
@@ -530,6 +533,26 @@ Dans la vue Dossiers, les dossiers viennent en premier, de A à Z.</value></data
   <data name="MainExplorerGroupSeries" xml:space="preserve"><value>Séries</value></data>
   <data name="MainExplorerGroupSources" xml:space="preserve"><value>Sources</value></data>
   <data name="MainExplorerGroupSourcesTip" xml:space="preserve"><value>Fichiers nommés par un outil de téléchargement ou une application, un groupe par source</value></data>
+  <data name="MainExportChoiceEstimate" xml:space="preserve"><value>{0} — ≈ {1} · ≈ {2}</value></data>
+  <data name="MainExportChoiceEstimating" xml:space="preserve"><value>{0} — estimation… · ≈ {1}</value></data>
+  <data name="MainExportChoiceSize" xml:space="preserve"><value>{0} — ≈ {1}</value></data>
+  <data name="MainExportEncoder" xml:space="preserve"><value>Encodeur vidéo</value></data>
+  <data name="MainExportEncoderAuto" xml:space="preserve"><value>Auto ({0})</value></data>
+  <data name="MainExportEncoderAutoTip" xml:space="preserve"><value>L’encodeur du GPU s’il y en a un, sinon celui du CPU</value></data>
+  <data name="MainExportEncoderCpu" xml:space="preserve"><value>CPU</value></data>
+  <data name="MainExportEncoderCpuTip" xml:space="preserve"><value>L’encodeur logiciel de Windows : le fichier tel que tout export l’écrivait jusqu’ici</value></data>
+  <data name="MainExportEncoderGpu" xml:space="preserve"><value>GPU</value></data>
+  <data name="MainExportEncoderGpuMissing" xml:space="preserve"><value>Aucun encodeur H.264 GPU n’a été trouvé sur cet ordinateur</value></data>
+  <data name="MainExportEncoderGpuTip" xml:space="preserve"><value>L’encodeur matériel de la carte graphique ; celui du CPU prend le relais s’il échoue</value></data>
+  <data name="MainExportEncoderTip" xml:space="preserve"><value>L’encodeur H.264 qui écrit les vidéos MP4, pour Copier comme pour Enregistrer : celui du GPU est bien plus rapide, sa qualité à débit égal un peu différente</value></data>
+  <data name="MainExportLevel" xml:space="preserve"><value>Vitesse / qualité</value></data>
+  <data name="MainExportLevelBalanced" xml:space="preserve"><value>Équilibré</value></data>
+  <data name="MainExportLevelBalancedTip" xml:space="preserve"><value>La cadence de la vidéo source et un encodeur plus rapide ; la composition en haute qualité</value></data>
+  <data name="MainExportLevelFast" xml:space="preserve"><value>Rapide</value></data>
+  <data name="MainExportLevelFastTip" xml:space="preserve"><value>La cadence de la vidéo source et l’encodeur le plus rapide</value></data>
+  <data name="MainExportLevelQuality" xml:space="preserve"><value>Qualité</value></data>
+  <data name="MainExportLevelQualityTip" xml:space="preserve"><value>30 i/s, l’équilibre propre de l’encodeur, la composition en haute qualité : le fichier comme avant</value></data>
+  <data name="MainExportLevelTip" xml:space="preserve"><value>Ce que les vidéos MP4 échangent contre de la vitesse, pour Copier comme pour Enregistrer — chaque choix avec sa durée et sa taille estimées</value></data>
   <data name="MainFadeDurationTip" xml:space="preserve"><value>Le temps que met le son à monter depuis le silence au début de la vidéo, et à y retomber à la fin</value></data>
   <data name="MainFadeLinearTip" xml:space="preserve"><value>Linéaire : le gain monte en ligne droite — perçu comme une montée rapide qui se stabilise</value></data>
   <data name="MainFadeSquaredTip" xml:space="preserve"><value>Quadratique : le son monte lentement, puis plus vite — perçu comme une montée régulière</value></data>
@@ -708,7 +731,11 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainOutputEstimate" xml:space="preserve"><value>≈ {0}</value></data>
   <data name="MainOutputReadout" xml:space="preserve"><value>{0} · {1} · {2} × {3}</value></data>
   <data name="MainOutputReadoutNoSize" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="MainOutputReadoutTimed" xml:space="preserve"><value>{0} · {1} · export {2} · {3} × {4}</value></data>
+  <data name="MainOutputTipDuration" xml:space="preserve"><value>Export : ≈ {0} avec l’encodeur {1}, {2} — {3}</value></data>
+  <data name="MainOutputTipDurationNone" xml:space="preserve"><value>Durée d’export : pas encore mesurée avec l’encodeur {0}, {1} — ouvrir Copier ▾ ou Enregistrer ▾ pour l’estimer</value></data>
   <data name="MainOutputTipKnown" xml:space="preserve"><value>Ce que produisent Copier et Enregistrer : la taille du fichier donné par le dernier Copier ou Enregistrer, la grille inchangée depuis</value></data>
+  <data name="MainOutputTipMeasured" xml:space="preserve"><value>mesurée sur les exports et les rendus d’essai précédents</value></data>
   <data name="MainOutputTipMp4" xml:space="preserve"><value>Ce que produisent Copier et Enregistrer, une vidéo MP4 : sa taille au pire, la vidéo à {0} Mb/s pendant {1}, son conteneur compris</value></data>
   <data name="MainOutputTipMp4Sound" xml:space="preserve"><value>Ce que produisent Copier et Enregistrer, une vidéo MP4 : sa taille au pire, la vidéo à {0} Mb/s pendant {1} plus sa piste son, son conteneur compris</value></data>
   <data name="MainOutputTipNone" xml:space="preserve"><value>Rien à exporter : le format, la taille et les dimensions de ce que produisent Copier et Enregistrer s'affichent ici</value></data>
@@ -809,6 +836,9 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainSettingsXSignedIn" xml:space="preserve"><value>Connecté à X</value></data>
   <data name="MainSettingsXSignOut" xml:space="preserve"><value>Se déconnecter</value></data>
   <data name="MainSettingsXSignOutTip" xml:space="preserve"><value>Supprime la session X que garde l'app</value></data>
+  <data name="MainStatusExportingVideoElapsed" xml:space="preserve"><value>Export de la vidéo… {0:P0} · {1} écoulé</value></data>
+  <data name="MainStatusExportingVideoTimed" xml:space="preserve"><value>Export de la vidéo… {0:P0} · {1} écoulé · {2} restant</value></data>
+  <data name="MainStatusNotSavedExportChoice" xml:space="preserve"><value>Choix d’export non mémorisé : {0}</value></data>
   <data name="MainStatusSurface" xml:space="preserve"><value>Surface {0} sur {1}</value></data>
   <data name="MainSurfaceAdd" xml:space="preserve"><value>Ajouter</value></data>
   <data name="MainSurfaceAddTip" xml:space="preserve"><value>Ajoute une surface vide après la surface active, et en fait la surface modifiée</value></data>
@@ -839,6 +869,9 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainSurfaceMoveLater" xml:space="preserve"><value>Reculer</value></data>
   <data name="MainSurfaceMoveLaterTip" xml:space="preserve"><value>Joue la surface active une place plus tard dans la séquence</value></data>
   <data name="MainStatusNotSavedFrenchSearch" xml:space="preserve"><value>Recherche en français non mémorisée : {0}</value></data>
+  <data name="MainSummaryEncoder" xml:space="preserve"><value>encodeur {0}</value></data>
+  <data name="MainSummaryFrameRate" xml:space="preserve"><value>{0} i/s</value></data>
+  <data name="MainSummaryGpuFailed" xml:space="preserve"><value>encodeur CPU — celui du GPU a échoué</value></data>
   <data name="MainXSignInTitle" xml:space="preserve"><value>Se connecter à X</value></data>
   <data name="MainXSignOutTitle" xml:space="preserve"><value>Compte X</value></data>
   <data name="MainXSignOutConfirm" xml:space="preserve"><value>Se déconnecter de X ? La session que garde l'app est supprimée : les publications que X ne montre qu'aux comptes connectés ne se chargeront plus.</value></data>

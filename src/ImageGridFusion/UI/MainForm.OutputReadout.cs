@@ -43,8 +43,12 @@ internal sealed partial class MainForm
     /// <summary>An animated export running: the file it writes, its format's name and its dimensions.</summary>
     private sealed record ExportWriting(string Path, string Format, Size? Size);
 
-    /// <summary>What the main part of Copy / Save would produce: an MP4 or a PNG, its dimensions, its worst-case size and how it was reckoned.</summary>
-    private sealed record MainOutputFigure(bool Video, Size Size, long Estimate, string Basis);
+    /// <summary>
+    /// What the main part of Copy / Save would produce: an MP4 or a PNG, its dimensions, its worst-case size and how it
+    /// was reckoned; an MP4's export duration when one was measured with the choice in force
+    /// (workfiles/20261120-long-video-export-speed.md § The Estimate).
+    /// </summary>
+    private sealed record MainOutputFigure(bool Video, Size Size, long Estimate, string Basis, TimeSpan? Duration = null);
 
     /// <summary>Puts the readout just left of Copy and starts its timer.</summary>
     private void SetUpOutputReadout()
@@ -88,7 +92,9 @@ internal sealed partial class MainForm
         var known = this._knownOutput is { } k && k.Video == output.Video && k.GridVersion == this._preview.ContentVersion && k.Size == output.Size ? k : null;
         string size = known is not null ? FileSizes.Text(known.Bytes) : Texts.Format(Strings.MainOutputEstimate, FileSizes.Text(output.Estimate));
         this.ShowOutput(
-            Texts.Format(Strings.MainOutputReadout, format, size, output.Size.Width, output.Size.Height),
+            output.Duration is { } duration
+                ? Texts.Format(Strings.MainOutputReadoutTimed, format, size, DurationText(duration), output.Size.Width, output.Size.Height)
+                : Texts.Format(Strings.MainOutputReadout, format, size, output.Size.Width, output.Size.Height),
             known is not null ? Strings.MainOutputTipKnown : output.Basis);
     }
 
@@ -110,23 +116,21 @@ internal sealed partial class MainForm
                 : null;
         }
 
-        if (this.PngSize(AppSettings.VideoMaxSide) is not { } canvas)
+        // The size at the frame rate of the level in force, and the duration measured with the choice in force.
+        var choice = CurrentExportChoice;
+        if (this.ChoiceFigureOf(choice) is not { } figure)
         {
             return null;
         }
 
-        var size = Animation.EvenSize(canvas);
         var length = this.VideoLengthNow;
-        if (length <= TimeSpan.Zero)
-        {
-            return null;
-        }
 
         // The export carries a sound track with the soundtrack or a heard content, the cells' and those beside them.
         bool sound = this.ActiveSoundtrack is not null || Animation.Heard(this._preview.Images.Concat(this.ActiveBesideCells)).Count > 0;
-        string megabits = Texts.Number(OutputEstimate.VideoBitrate(size) / 1e6, "0.#");
-        string basis = Texts.Format(sound ? Strings.MainOutputTipMp4Sound : Strings.MainOutputTipMp4, megabits, Seconds(length));
-        return new MainOutputFigure(true, size, OutputEstimate.Mp4UpperBound(size, length, sound), basis);
+        string megabits = Texts.Number(OutputEstimate.VideoBitrate(figure.Size, figure.Rate.PerSecond) / 1e6, "0.#");
+        string basis = Texts.Format(sound ? Strings.MainOutputTipMp4Sound : Strings.MainOutputTipMp4, megabits, Seconds(length))
+            + Environment.NewLine + this.DurationTip(choice, figure);
+        return new MainOutputFigure(true, figure.Size, figure.Bytes, basis, figure.Duration);
     }
 
     /// <summary>
@@ -156,7 +160,7 @@ internal sealed partial class MainForm
     private void ShowOutput(string text, string tip)
     {
         // As wide as a figure in megabytes, so the buttons stay put while the digits change and when the grid empties.
-        string widest = Texts.Format(Strings.MainOutputReadout, "MP4", Texts.Format(Strings.MainOutputEstimate, FileSizes.Text(999L << 20)), 8888, 8888);
+        string widest = Texts.Format(Strings.MainOutputReadoutTimed, "MP4", Texts.Format(Strings.MainOutputEstimate, FileSizes.Text(999L << 20)), DurationText(TimeSpan.FromSeconds(59 * 60 + 58)), 8888, 8888);
         var minimum = new Size(TextRenderer.MeasureText(widest, this._outputReadout.Font).Width, 0);
         if (this._outputReadout.MinimumSize != minimum)
         {

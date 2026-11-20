@@ -69,6 +69,13 @@ public abstract class PageSource : IDisposable
     /// </summary>
     public virtual AnimationReader OpenAnimation() => throw new NotSupportedException("This source is not animated.");
 
+    /// <summary>
+    /// An animation reader whose frames may come <paramref name="scale"/> times their size — below 1, where the
+    /// source can resize them as it decodes (a video); at their own size otherwise
+    /// (workfiles/20261120-long-video-export-speed.md, Iteration 7).
+    /// </summary>
+    public virtual AnimationReader OpenAnimation(double scale) => this.OpenAnimation();
+
     /// <summary>Page the slider shows at <paramref name="time"/> in the loop.</summary>
     public virtual int PageAt(TimeSpan time) => 0;
 

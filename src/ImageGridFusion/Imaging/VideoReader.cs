@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using ImageGridFusion.Composition;
@@ -14,6 +15,12 @@ internal sealed class VideoReader : AnimationReader
     /// <summary>Beyond this jump forward, seeking beats decoding every frame in between.</summary>
     private static readonly TimeSpan SeekAhead = TimeSpan.FromSeconds(2);
 
+    /// <summary>Frames given back by <see cref="Recycle"/> kept to be drawn into again: a few, the export's queue deep.</summary>
+    private const int KeptFrames = 4;
+
+    // Frames given back, the size of this video's: drawn into again rather than allocated (§ 2 B).
+    private readonly ConcurrentQueue<Bitmap> _kept = new();
+
     private readonly IMFSourceReader _reader;
     private Format _format;
 
@@ -25,19 +32,47 @@ internal sealed class VideoReader : AnimationReader
     /// <summary>Time of the frame returned last; <c>null</c> when none since the last seek.</summary>
     private long? _shownTime;
 
+    /// <summary>Where the decoder was last placed: the file's start when opened, the time of the last seek.</summary>
+    private long _placedAt;
+
     private VideoReader(IMFSourceReader reader)
     {
         _reader = reader;
         _format = ReadFormat();
     }
 
-    public static VideoReader Open(string path)
+    public static VideoReader Open(string path) => Open(path, 1);
+
+    /// <summary>
+    /// Opens <paramref name="path"/>, its frames <paramref name="scale"/> times their size when below 1 — resized by
+    /// Media Foundation's video processor as they are decoded, so an export drawing them small neither copies nor
+    /// scales full frames (workfiles/20261120-long-video-export-speed.md, Iteration 7). A resize refused opens the
+    /// frames at their own size.
+    /// </summary>
+    public static VideoReader Open(string path, double scale)
+    {
+        if (scale < 1)
+        {
+            try
+            {
+                return Open(path, scale, resize: true);
+            }
+            catch (COMException)
+            {
+                // The video processor refused the size: the frames at their own size.
+            }
+        }
+
+        return Open(path, 1, resize: false);
+    }
+
+    private static VideoReader Open(string path, double scale, bool resize)
     {
         var attributes = MediaFoundation.CreateAttributes();
         IMFSourceReader? reader = null;
         try
         {
-            attributes.SetUINT32(MediaFoundation.Keys.EnableVideoProcessing, 1);
+            attributes.SetUINT32(resize ? MediaFoundation.Keys.EnableAdvancedVideoProcessing : MediaFoundation.Keys.EnableVideoProcessing, 1);
             reader = MediaFoundation.CreateSourceReader(path, attributes);
             reader.SetStreamSelection(MediaFoundation.AllStreams, false);
             reader.SetStreamSelection(MediaFoundation.FirstVideoStream, true);
@@ -47,6 +82,15 @@ internal sealed class VideoReader : AnimationReader
             {
                 type.SetGUID(MediaFoundation.Keys.MajorType, MediaFoundation.Formats.Video);
                 type.SetGUID(MediaFoundation.Keys.Subtype, MediaFoundation.Formats.Rgb32);
+                if (resize)
+                {
+                    var shown = NativeVisibleSize(reader);
+                    int width = Math.Max(2, (int)Math.Round(shown.Width * scale / 2) * 2);
+                    int height = Math.Max(2, (int)Math.Round(shown.Height * scale / 2) * 2);
+                    MediaFoundation.SetPair(type, MediaFoundation.Keys.FrameSize, width, height);
+                    MediaFoundation.SetPair(type, MediaFoundation.Keys.PixelAspectRatio, 1, 1);
+                }
+
                 Marshal.ThrowExceptionForHR(reader.SetCurrentMediaType(MediaFoundation.FirstVideoStream, IntPtr.Zero, type));
             }
             finally
@@ -67,17 +111,37 @@ internal sealed class VideoReader : AnimationReader
         }
     }
 
+    public override void Recycle(Bitmap frame)
+    {
+        if (this._kept.Count < KeptFrames && frame.Size == this._format.Visible.Size && frame.PixelFormat == PixelFormat.Format32bppRgb)
+        {
+            this._kept.Enqueue(frame);
+        }
+        else
+        {
+            frame.Dispose();
+        }
+    }
+
     public override void Dispose()
     {
         MediaFoundation.Release(_ahead);
         _ahead = null;
         MediaFoundation.Release(_reader);
+        while (this._kept.TryDequeue(out var frame))
+        {
+            frame.Dispose();
+        }
     }
 
     protected override Bitmap? Read(TimeSpan time)
     {
         long target = time.Ticks;
-        if (_shownTime is { } shown && (target < shown || target - shown > SeekAhead.Ticks))
+        // A time far past where the decoder stands is sought, a frame shown or not: a first frame minutes into a long
+        // video — its starting point, its trim — was decoded from the file's start otherwise, the preview blank and
+        // the export at 0 % meanwhile (workfiles/20261120-long-video-export-speed.md, Iteration 6).
+        long from = _shownTime ?? _placedAt;
+        if (target < from || target - from > SeekAhead.Ticks)
         {
             Seek(target);
         }
@@ -127,7 +191,16 @@ internal sealed class VideoReader : AnimationReader
         _ahead = null;
         _ended = false;
         _shownTime = null;
-        _reader.SetCurrentPosition(Guid.Empty, PropVariant.FromLong(Math.Max(0, target)));
+        _placedAt = Math.Max(0, target);
+        try
+        {
+            _reader.SetCurrentPosition(Guid.Empty, PropVariant.FromLong(_placedAt));
+        }
+        catch (COMException)
+        {
+            // Past the file's end: nothing more to read, the last frame shown stays.
+            _ended = true;
+        }
     }
 
     /// <summary>Reads the next frame into <see cref="_ahead"/>; false at the end of the video.</summary>
@@ -173,8 +246,9 @@ internal sealed class VideoReader : AnimationReader
         Bitmap? bitmap = null;
         try
         {
-            // Inside the try: a bitmap refused for want of memory leaves no buffer behind.
-            bitmap = new Bitmap(_format.Visible.Width, _format.Visible.Height, PixelFormat.Format32bppRgb);
+            // Inside the try: a bitmap refused for want of memory leaves no buffer behind. A turned video's frame is
+            // turned in place, so only an upright one draws into a frame given back.
+            bitmap = this.KeptFrame() ?? new Bitmap(_format.Visible.Width, _format.Visible.Height, PixelFormat.Format32bppRgb);
             IntPtr scan0;
             int pitch;
             var buffer2D = buffer as IMF2DBuffer;
@@ -195,12 +269,8 @@ internal sealed class VideoReader : AnimationReader
             var data = bitmap.LockBits(new Rectangle(Point.Empty, bitmap.Size), ImageLockMode.WriteOnly, PixelFormat.Format32bppRgb);
             try
             {
-                var row = new byte[bitmap.Width * 4];
-                for (int y = 0; y < bitmap.Height; y++)
-                {
-                    Marshal.Copy(scan0 + (y + _format.Visible.Y) * pitch + _format.Visible.X * 4, row, 0, row.Length);
-                    Marshal.Copy(row, 0, data.Scan0 + y * data.Stride, row.Length);
-                }
+                // One native copy, each side with its own stride (workfiles/20261120-long-video-export-speed.md § 2 C).
+                MediaFoundation.CopyImage(data.Scan0, data.Stride, scan0 + _format.Visible.Y * pitch + _format.Visible.X * 4, pitch, bitmap.Width * 4, bitmap.Height);
             }
             finally
             {
@@ -233,6 +303,22 @@ internal sealed class VideoReader : AnimationReader
         }
     }
 
+    /// <summary>A frame given back, the size of this video's and upright; <c>null</c> when none is kept.</summary>
+    private Bitmap? KeptFrame()
+    {
+        while (this._format.Rotation == RotateFlipType.RotateNoneFlipNone && this._kept.TryDequeue(out var frame))
+        {
+            if (frame.Size == this._format.Visible.Size)
+            {
+                return frame;
+            }
+
+            frame.Dispose();
+        }
+
+        return null;
+    }
+
     private Format ReadFormat()
     {
         _reader.GetCurrentMediaType(MediaFoundation.FirstVideoStream, out var type);
@@ -240,24 +326,45 @@ internal sealed class VideoReader : AnimationReader
         {
             var (width, height) = MediaFoundation.GetPair(type, MediaFoundation.Keys.FrameSize);
             int stride = MediaFoundation.TryGetInt(type, MediaFoundation.Keys.DefaultStride) ?? width * 4;
-            var visible = new Rectangle(0, 0, width, height);
+            return new Format(width, height, stride, Visible(type, width, height), Rotation(type));
+        }
+        finally
+        {
+            MediaFoundation.Release(type);
+        }
+    }
 
-            // Decoders pad frames to whole macroblocks (1080 → 1088): the aperture is what is meant to show.
-            var aperture = new byte[16];
-            if (type.GetBlob(MediaFoundation.Keys.MinimumDisplayAperture, aperture, aperture.Length, out int size) >= 0 && size == 16)
+    /// <summary>
+    /// The part of a <paramref name="width"/> × <paramref name="height"/> frame meant to show: decoders pad frames to
+    /// whole macroblocks (1080 → 1088), the aperture says what shows.
+    /// </summary>
+    private static Rectangle Visible(IMFMediaType type, int width, int height)
+    {
+        var aperture = new byte[16];
+        if (type.GetBlob(MediaFoundation.Keys.MinimumDisplayAperture, aperture, aperture.Length, out int size) >= 0 && size == 16)
+        {
+            var area = new Rectangle(
+                BitConverter.ToInt16(aperture, 2),
+                BitConverter.ToInt16(aperture, 6),
+                BitConverter.ToInt32(aperture, 8),
+                BitConverter.ToInt32(aperture, 12));
+            if (area.Width > 0 && area.Height > 0 && new Rectangle(0, 0, width, height).Contains(area))
             {
-                var area = new Rectangle(
-                    BitConverter.ToInt16(aperture, 2),
-                    BitConverter.ToInt16(aperture, 6),
-                    BitConverter.ToInt32(aperture, 8),
-                    BitConverter.ToInt32(aperture, 12));
-                if (area.Width > 0 && area.Height > 0 && new Rectangle(0, 0, width, height).Contains(area))
-                {
-                    visible = area;
-                }
+                return area;
             }
+        }
 
-            return new Format(width, height, stride, visible, Rotation(type));
+        return new Rectangle(0, 0, width, height);
+    }
+
+    /// <summary>The size the decoder's own frames show at, before any resize.</summary>
+    private static Size NativeVisibleSize(IMFSourceReader reader)
+    {
+        Marshal.ThrowExceptionForHR(reader.GetNativeMediaType(MediaFoundation.FirstVideoStream, 0, out var type));
+        try
+        {
+            var (width, height) = MediaFoundation.GetPair(type, MediaFoundation.Keys.FrameSize);
+            return Visible(type, width, height).Size;
         }
         finally
         {

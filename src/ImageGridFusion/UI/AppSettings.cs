@@ -20,6 +20,9 @@ internal static class AppSettings
     private const string BorderColorName = "BorderColor";
     private const string TwitterCornersName = "TwitterCornersByDefault";
     private const string VideoMaxSideName = "VideoMaxSide";
+    private const string ExportEncoderName = "ExportEncoder";
+    private const string ExportLevelName = "ExportLevel";
+    private const string ExportThroughputsName = "ExportThroughputs";
     private const string ExplorerFolderName = "ExplorerFolder";
     private const string ExplorerPanelOpenName = "ExplorerPanelOpen";
     private const string ExplorerWidthName = "ExplorerWidth";
@@ -156,6 +159,35 @@ internal static class AppSettings
 
     /// <summary>Saves the video size; throws an <see cref="IsSaveError"/> exception on failure.</summary>
     public static void SaveVideoMaxSide(int side) => Save((VideoMaxSideName, side));
+
+    /// <summary>
+    /// The H.264 encoder the MP4 exports ask for, checked in the Copy ▾ and Save ▾ menus; Auto when nothing was saved or
+    /// the value is none (workfiles/20261120-long-video-export-speed.md § Choices).
+    /// </summary>
+    public static VideoEncoderChoice ExportEncoder =>
+        Enum.TryParse<VideoEncoderChoice>(Text(ExportEncoderName), out var value) && Enum.IsDefined(value) ? value : VideoEncoderChoice.Auto;
+
+    /// <summary>The speed / quality level of the MP4 exports, checked in the Copy ▾ and Save ▾ menus; Quality when nothing was saved.</summary>
+    public static ExportLevel ExportLevel =>
+        Enum.TryParse<ExportLevel>(Text(ExportLevelName), out var value) && Enum.IsDefined(value) ? value : ExportLevel.Quality;
+
+    /// <summary>Saves the export's encoder and level; throws an <see cref="IsSaveError"/> exception on failure.</summary>
+    public static void SaveExportChoice(ExportChoice choice) =>
+        Save((ExportEncoderName, choice.Encoder.ToString()), (ExportLevelName, choice.Level.ToString()));
+
+    /// <summary>
+    /// The throughputs measured per encoder and level by the exports and the trial renders (<see cref="ExportDuration"/>),
+    /// what the duration estimates read; empty when none was saved.
+    /// </summary>
+    public static Dictionary<string, double> ExportThroughputs => ExportDuration.Parse(Text(ExportThroughputsName));
+
+    /// <summary>Keeps <paramref name="throughput"/> under <paramref name="key"/>; throws an <see cref="IsSaveError"/> exception on failure.</summary>
+    public static void SaveExportThroughput(string key, double throughput)
+    {
+        var throughputs = ExportThroughputs;
+        throughputs[key] = throughput;
+        Save((ExportThroughputsName, ExportDuration.Format(throughputs)));
+    }
 
     /// <summary>The UI language when nothing was saved: English.</summary>
     public const string DefaultLanguage = "en";

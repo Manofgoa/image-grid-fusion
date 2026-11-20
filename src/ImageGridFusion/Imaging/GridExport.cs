@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
 using ImageGridFusion.Composition;
 
 namespace ImageGridFusion.Imaging;
@@ -164,6 +166,15 @@ internal static partial class GridExport
             ? new Item(null, i.BandColor, i.DrawnPages, TimeSpan.Zero, i.DrawnLook, i.StartPage, TimeSpan.Zero, Sharpening: i.Sharpening, Sharpens: i.Sharpens)
             : new Item(new Bitmap(i.DrawnBitmap), i.BandColor, null, TimeSpan.Zero, i.DrawnLook, 0, TimeSpan.Zero, Sharpening: i.Sharpening, Sharpens: i.Sharpens);
 
+        /// <summary>
+        /// The MP4's frame rate at <paramref name="level"/> (<see cref="ExportChoice.FrameRateFor"/>): its playing contents'
+        /// own rates at their speeds, a motion asking for 30 fps.
+        /// </summary>
+        public FrameRate FrameRateFor(ExportLevel level) =>
+            ExportChoice.FrameRateFor(level, this.Items
+                .Where(i => i.Plays || i.Look.Motion is not null)
+                .Select(i => new PlayingContent(i.Plays ? i.Source?.FrameRate : null, i.Speed, i.Look.Motion is not null)));
+
         /// <summary>The cells' part of <paramref name="frames"/>, one per item.</summary>
         public ArraySegment<Frame> Cells(Frame[] frames) => new(frames, 0, this.CellCount);
 
@@ -269,21 +280,93 @@ internal static partial class GridExport
     /// <summary>
     /// What an export produced: the files whose sound was mixed in, the ones left out, their sound not
     /// re-encodable, and the most private memory the process held while it ran, sampled every few frames
-    /// (<see cref="MemoryProbe"/>; 0 for a still).
+    /// (<see cref="MemoryProbe"/>; 0 for a still); for an animated export, its frame rate, how long it took, each
+    /// stage's busy time, and whether the GPU encoder wrote it — or failed, the CPU's writing it instead
+    /// (workfiles/20261120-long-video-export-speed.md).
     /// </summary>
-    public sealed record Result(Size Size, TimeSpan Length, int Frames, IReadOnlyList<string> MixedSounds, IReadOnlyList<string> FailedSounds, long PeakPrivateBytes = 0);
+    public sealed record Result(Size Size, TimeSpan Length, int Frames, IReadOnlyList<string> MixedSounds, IReadOnlyList<string> FailedSounds, long PeakPrivateBytes = 0)
+    {
+        /// <summary>The video's frame rate.</summary>
+        public FrameRate Rate { get; init; } = FrameRate.Default;
+
+        /// <summary>The time the frames took, from the encoder created to the file completed.</summary>
+        public TimeSpan Elapsed { get; init; }
+
+        /// <summary>Each stage's busy time; <c>null</c> for a still.</summary>
+        public PipelineTimes? Times { get; init; }
+
+        /// <summary>Whether the GPU's hardware encoder wrote the video.</summary>
+        public bool UsedGpu { get; init; }
+
+        /// <summary>Whether the GPU encoder was asked for and failed, the CPU's writing the video instead.</summary>
+        public bool GpuFailed { get; init; }
+    }
+
+    /// <summary>Decoded frames queued ahead of the composition, and composed canvases queued ahead of the encoder.</summary>
+    private const int DecodeAhead = 2;
+    private const int ComposeAhead = 1;
+
+    /// <summary>The frames composed at once, each on its own thread (workfiles/20261120-long-video-export-speed.md, Iteration 7).</summary>
+    private const int Composers = 2;
 
     /// <summary>
-    /// Writes the animation to <paramref name="path"/> in <paramref name="format"/>: 30 fps, as long as
-    /// the longest loop, the others starting over — or, for a grid of stills with a soundtrack, as long
-    /// as the soundtrack. The canvas is sized once, from the frames at the
-    /// start. Blocks: meant to run off the UI thread. Deletes the incomplete file when cancelled or failing.
-    /// With <paramref name="logPath"/>, the memory probe logs there what the export holds as it goes.
+    /// Below this scale of its frames as drawn, a video is decoded at the size it is drawn at; above, at its own
+    /// (Iteration 7). An Animations motion zooms in by up to 20 %: its frames decoded that much larger.
     /// </summary>
-    public static Result RenderAnimation(Job job, Format format, string path, IProgress<double>? progress, CancellationToken cancellation, string? logPath = null)
+    private const double ReducedDecodeBelow = 0.9;
+    private const double MotionMargin = 1.25;
+
+    /// <summary>
+    /// Writes the animation to <paramref name="path"/> in <paramref name="format"/>, as long as the longest loop, the
+    /// others starting over — or, for a grid of stills with a soundtrack, as long as the soundtrack. The canvas is sized
+    /// once, from the frames at the start. An MP4 follows <paramref name="choice"/>: its frame rate, its encoder — the
+    /// GPU's when <paramref name="gpu"/>, the CPU's taking over when it fails — and its quality-vs-speed
+    /// (workfiles/20261120-long-video-export-speed.md); a GIF is written at 30 fps as before. Decoding, composing
+    /// and encoding run at once (<see cref="FramePipeline"/>). Blocks: meant to run off the UI thread. Deletes the
+    /// incomplete file when cancelled or failing. With <paramref name="logPath"/>, the memory probe logs there what the
+    /// export holds as it goes, and each stage's time at the end.
+    /// </summary>
+    public static Result RenderAnimation(Job job, Format format, string path, IProgress<double>? progress, CancellationToken cancellation, string? logPath = null, ExportChoice? choice = null, bool gpu = false)
     {
+        choice ??= ExportChoice.Default;
+        bool video = format == Format.Mp4;
+        try
+        {
+            return Render(job, format, path, progress, cancellation, logPath, choice, video && gpu, maxFrames: null);
+        }
+        catch (Exception e) when (video && gpu && e is COMException or InvalidOperationException && !cancellation.IsCancellationRequested)
+        {
+            // The GPU's encoder refused the stream, or failed while writing: the CPU's writes the whole video again.
+            TryDelete(path);
+            return Render(job, format, path, progress, cancellation, logPath, choice, gpu: false, maxFrames: null) with { GpuFailed = true };
+        }
+    }
+
+    /// <summary>
+    /// Renders the first <paramref name="frames"/> frames of the MP4 with <paramref name="choice"/> into
+    /// <paramref name="path"/>, silent, then deletes it: what a trial render measures, standing in for an export while
+    /// none was measured with that choice (workfiles/20261120-long-video-export-speed.md § The Estimate).
+    /// </summary>
+    public static Result TrialRender(Job job, string path, ExportChoice choice, bool gpu, int frames, CancellationToken cancellation)
+    {
+        try
+        {
+            return Render(job, Format.Mp4, path, null, cancellation, null, choice, gpu, frames);
+        }
+        finally
+        {
+            TryDelete(path);
+        }
+    }
+
+    private static Result Render(Job job, Format format, string path, IProgress<double>? progress, CancellationToken cancellation, string? logPath, ExportChoice choice, bool gpu, int? maxFrames)
+    {
+        bool video = format == Format.Mp4;
         var readers = new AnimationReader?[job.Items.Count];
-        var frames = new Frame[job.Items.Count];
+        var current = new Frame[job.Items.Count];
+        var held = new SharedFrame?[job.Items.Count];
+        CanvasPool? canvases = null;
+        var copies = new List<Bitmap>();
         IFrameEncoder? encoder = null;
         bool finished = false;
         using var probe = new MemoryProbe(logPath);
@@ -291,81 +374,383 @@ internal static partial class GridExport
         {
             for (int i = 0; i < job.Items.Count; i++)
             {
-                frames[i] = FirstFrame(job.Items[i], play: true, out readers[i]);
+                current[i] = FirstFrame(job.Items[i], play: true, out readers[i]);
             }
 
             probe.Sample(0, null, "readers open");
 
-            // The layers never size the canvas; their frames are rewritten into this array at each frame.
-            var layers = new LayerFrame[job.LayerPlaces.Count];
-            job.Layers(frames, layers);
-            var canvas = Animation.EvenSize(CanvasSizer.For(job.Cells(frames), job.Layout, job.Ratio, job.Borders, job.VideoMaxSide, layers, job.BackgroundImage(frames), job.Exact));
-            using var bitmap = new Bitmap(canvas.Width, canvas.Height, PixelFormat.Format32bppRgb);
-            using var g = Graphics.FromImage(bitmap);
-            encoder = format == Format.Gif
-                ? GifEncoder.Create(path, canvas)
-                : VideoEncoder.Create(path, canvas, job.Length, job.Sounds, job.Fade);
-            probe.Sample(0, encoder, $"encoder created, canvas {canvas.Width} x {canvas.Height}");
-
-            // The contents and the motions on the grid's clock, from the range's start; the encoders on the video's own.
-            int count = Animation.FrameCount(job.Length);
-            for (int k = 0; k < count; k++)
+            // The layers never size the canvas.
+            var sizing = new LayerFrame[job.LayerPlaces.Count];
+            job.Layers(current, sizing);
+            var canvas = Animation.EvenSize(CanvasSizer.For(job.Cells(current), job.Layout, job.Ratio, job.Borders, job.VideoMaxSide, sizing, job.BackgroundImage(current), job.Exact));
+            var rate = video ? job.FrameRateFor(choice.Level) : FrameRate.Default;
+            if (video)
             {
-                cancellation.ThrowIfCancellationRequested();
-                var at = Animation.FrameTime(k);
-                var time = job.Start + at;
-                for (int i = 0; (k > 0 || job.Start > TimeSpan.Zero) && i < readers.Length; i++)
-                {
-                    if (readers[i]?.FrameAt(job.ContentTime(i, time)) is { } next)
-                    {
-                        frames[i].Bitmap.Dispose();
-                        frames[i] = frames[i] with { Bitmap = next };
-                    }
-                }
-
-                // The motions of the Animations effects, on the video's clock.
-                for (int i = 0; i < frames.Length; i++)
-                {
-                    frames[i] = frames[i] with { Time = time };
-                }
-
-                // Neither format keeps an alpha channel: a cell without background is flattened on white,
-                // cleared at each frame so the previous one does not show through.
-                g.Clear(Color.White);
-                job.Layers(frames, layers);
-                Compositor.Draw(g, job.Cells(frames), job.Layout, canvas, job.Borders, job.Seams, layers: layers, background: job.Background, backgroundImage: job.BackgroundImage(frames));
-                encoder.WriteFrame(bitmap, at, Animation.FrameTime(k + 1) - at);
-                if ((k + 1) % MemoryProbe.EveryFrames == 0)
-                {
-                    probe.Sample(k + 1, encoder);
-                }
-
-                progress?.Report((k + 1) / (double)count);
+                ReduceDecoding(job, readers, current, canvas);
             }
 
+            // Each playing source's frame is shared by the frames showing it, the decoding stage holding the newest.
+            for (int i = 0; i < readers.Length; i++)
+            {
+                if (readers[i] is { } reader)
+                {
+                    held[i] = new SharedFrame(current[i].Bitmap, reader);
+                }
+            }
+
+            canvases = new CanvasPool(canvas, Composers + ComposeAhead + 1);
+
+            // GDI+ draws a bitmap from one thread at a time: each composer but the first draws its own copy of the
+            // frames every frame shows — the stills, a frozen page —, made here, before they start.
+            var stills = new Bitmap?[Composers][];
+            for (int c = 0; c < Composers; c++)
+            {
+                stills[c] = new Bitmap?[current.Length];
+                for (int i = 0; i < current.Length; i++)
+                {
+                    if (held[i] is null && current[i].Bitmap is { } still)
+                    {
+                        stills[c][i] = c == 0 ? still : Copy(still, copies);
+                    }
+                }
+            }
+
+            int composers = -1;
+            using var composer = new ThreadLocal<int>(() => Interlocked.Increment(ref composers) % Composers);
+            encoder = video
+                ? VideoEncoder.Create(path, canvas, job.Length, maxFrames is null ? job.Sounds : [], job.Fade, new VideoEncoding(gpu, choice.QualityVsSpeed, rate))
+                : GifEncoder.Create(path, canvas);
+            probe.Sample(0, encoder, $"encoder created, canvas {canvas.Width} x {canvas.Height}, {rate.PerSecond:0.###} fps, {(encoder is VideoEncoder { UsesGpu: true } ? "GPU" : "CPU")}, {choice.Level}");
+
+            // The frames' time, the encoder's opening left out: a trial's few frames measure the export's pace.
+            var clock = Stopwatch.StartNew();
+
+            // The contents and the motions on the grid's clock, from the range's start; the encoders on the video's own.
+            int count = rate.FrameCount(job.Length);
+            if (maxFrames is { } most)
+            {
+                count = Math.Min(count, most);
+            }
+
+            var times = new PipelineTimes();
+            var writer = encoder;
+            var pool = canvases;
+            FramePipeline.Run(
+                count,
+                k => Decode(job, readers, current, held, k, rate),
+                (_, step, stop) => Compose(job, step, stills[composer.Value], canvas, pool, stop),
+                (k, composed) =>
+                {
+                    try
+                    {
+                        var at = rate.FrameTime(k);
+                        writer.WriteFrame(composed, at, rate.FrameTime(k + 1) - at);
+                    }
+                    finally
+                    {
+                        pool.Give(composed);
+                    }
+
+                    if ((k + 1) % MemoryProbe.EveryFrames == 0)
+                    {
+                        probe.Sample(k + 1, writer);
+                    }
+
+                    progress?.Report((k + 1) / (double)count);
+                },
+                step => step.Release(),
+                pool.Give,
+                DecodeAhead,
+                ComposeAhead,
+                times,
+                cancellation,
+                Composers);
+
+            long finishing = Stopwatch.GetTimestamp();
             encoder.Finish();
+            times.AddConsume(Stopwatch.GetElapsedTime(finishing));
+            var elapsed = clock.Elapsed;
             probe.Sample(count, encoder, "finished");
+            probe.Times(times, elapsed, count);
             finished = true;
-            return encoder is VideoEncoder video
-                ? new Result(canvas, job.Length, count, video.MixedSounds, video.FailedSounds, probe.PeakPrivateBytes)
+            var result = encoder is VideoEncoder written
+                ? new Result(canvas, job.Length, count, written.MixedSounds, written.FailedSounds, probe.PeakPrivateBytes) { UsedGpu = written.UsesGpu }
                 : new Result(canvas, job.Length, count, [], [], probe.PeakPrivateBytes);
+            return result with { Rate = rate, Elapsed = elapsed, Times = times };
         }
         finally
         {
             encoder?.Dispose();
             for (int i = 0; i < readers.Length; i++)
             {
-                readers[i]?.Dispose();
-                if (job.Items[i].Source is not null)
+                // A playing source's last frame given back before its reader goes; a frozen one's page disposed.
+                if (held[i] is { } last)
                 {
-                    frames[i].Bitmap?.Dispose();
+                    last.Release();
                 }
+                else if (job.Items[i].Source is not null)
+                {
+                    current[i].Bitmap?.Dispose();
+                }
+
+                readers[i]?.Dispose();
             }
 
+            canvases?.Dispose();
+            copies.ForEach(c => c.Dispose());
             if (!finished)
             {
                 TryDelete(path);
             }
+        }
+    }
+
+    /// <summary>
+    /// Reopens the reader of each video playing in a cell drawn smaller than its frames — the canvas reduced, a small
+    /// cell — so its frames are decoded at about the size they are drawn at, never larger than their own
+    /// (workfiles/20261120-long-video-export-speed.md, Iteration 7). The first frames, decoded already, stay as they are.
+    /// </summary>
+    private static void ReduceDecoding(Job job, AnimationReader?[] readers, Frame[] current, Size canvas)
+    {
+        if (job.Layout is not { } layout)
+        {
+            return;
+        }
+
+        var cells = Compositor.Cells(layout, canvas, job.Borders);
+        for (int i = 0; i < job.CellCount && i < cells.Length; i++)
+        {
+            if (readers[i] is null || job.Items[i].Source is not { FrameRate: not null } source)
+            {
+                continue;
+            }
+
+            double scale = CanvasSizer.DrawnScale(cells[i], current[i].Sizing) * (job.Items[i].Look.Motion is not null ? MotionMargin : 1);
+            if (scale > 0 && scale < ReducedDecodeBelow)
+            {
+                readers[i]!.Dispose();
+                readers[i] = source.OpenAnimation(scale);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A decoded frame, shared by the frames showing it: given back to its reader once the decoding stage has moved
+    /// past it and the last frame showing it is composed — never earlier, two frames being composed at once.
+    /// </summary>
+    private sealed class SharedFrame(Bitmap bitmap, AnimationReader reader)
+    {
+        // Locked while a composer draws it: GDI+ draws a bitmap from one thread at a time.
+        // The decoding stage's hold, then one per frame showing it.
+        private int _holds = 1;
+
+        public Bitmap Bitmap { get; } = bitmap;
+
+        public void Hold() => Interlocked.Increment(ref this._holds);
+
+        public void Release()
+        {
+            if (Interlocked.Decrement(ref this._holds) == 0)
+            {
+                reader.Recycle(this.Bitmap);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A frame's contents, as the decoding stage hands them to the composition: every cell's frame at the time shown,
+    /// and, per item, the shared frame it holds — <c>null</c> for a still or a frozen page.
+    /// </summary>
+    private sealed record Step(Frame[] Frames, SharedFrame?[] Holds)
+    {
+        /// <summary>Lets go of the shared frames: the frame composed, or dropped.</summary>
+        public void Release()
+        {
+            for (int i = 0; i < this.Holds.Length; i++)
+            {
+                this.Holds[i]?.Release();
+                this.Holds[i] = null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Decodes frame <paramref name="k"/>: each playing source's frame at its time, replacing its previous one in
+    /// <paramref name="current"/> and <paramref name="held"/> — the decoding stage's own — when it changed.
+    /// </summary>
+    private static Step Decode(Job job, AnimationReader?[] readers, Frame[] current, SharedFrame?[] held, int k, FrameRate rate)
+    {
+        var time = job.Start + rate.FrameTime(k);
+        for (int i = 0; (k > 0 || job.Start > TimeSpan.Zero) && i < readers.Length; i++)
+        {
+            if (readers[i] is { } reader && reader.FrameAt(job.ContentTime(i, time)) is { } next)
+            {
+                held[i]?.Release();
+                held[i] = new SharedFrame(next, reader);
+                current[i] = current[i] with { Bitmap = next };
+            }
+        }
+
+        // The motions of the Animations effects, on the video's clock.
+        var frames = new Frame[current.Length];
+        var holds = new SharedFrame?[current.Length];
+        for (int i = 0; i < current.Length; i++)
+        {
+            frames[i] = current[i] with { Time = time };
+            if (held[i] is { } shared)
+            {
+                shared.Hold();
+                holds[i] = shared;
+            }
+        }
+
+        return new Step(frames, holds);
+    }
+
+    /// <summary>
+    /// Composes a frame into a canvas of the pool — the stills drawn from <paramref name="stills"/>, the composer's own,
+    /// each shared frame locked meanwhile, in the items' order so two composers never wait for each other in turn —,
+    /// then lets go of the frames it showed.
+    /// </summary>
+    private static Bitmap Compose(Job job, Step step, Bitmap?[] stills, Size size, CanvasPool canvases, CancellationToken stop)
+    {
+        var locked = new List<SharedFrame>();
+        try
+        {
+            var canvas = canvases.Take(stop);
+            try
+            {
+                for (int i = 0; i < step.Frames.Length; i++)
+                {
+                    if (step.Holds[i] is { } shared)
+                    {
+                        Monitor.Enter(shared);
+                        locked.Add(shared);
+                    }
+                    else if (stills[i] is { } still)
+                    {
+                        step.Frames[i] = step.Frames[i] with { Bitmap = still };
+                    }
+                }
+
+                using var g = Graphics.FromImage(canvas);
+
+                // Neither format keeps an alpha channel: a cell without background is flattened on white, cleared at
+                // each frame so the previous one does not show through.
+                g.Clear(Color.White);
+                var layers = new LayerFrame[job.LayerPlaces.Count];
+                job.Layers(step.Frames, layers);
+                Compositor.Draw(g, job.Cells(step.Frames), job.Layout, size, job.Borders, job.Seams, layers: layers, background: job.Background, backgroundImage: job.BackgroundImage(step.Frames));
+                return canvas;
+            }
+            catch
+            {
+                canvases.Give(canvas);
+                throw;
+            }
+        }
+        finally
+        {
+            for (int i = locked.Count - 1; i >= 0; i--)
+            {
+                Monitor.Exit(locked[i]);
+            }
+
+            step.Release();
+        }
+    }
+
+    /// <summary>
+    /// A copy of <paramref name="bitmap"/>'s pixels — a 32-bit one in its own format, copied row by row; another
+    /// converted to 32-bit ARGB —, kept in <paramref name="copies"/> to be disposed. Never <see cref="Image.Clone"/>,
+    /// which may leave both sharing their pixels.
+    /// </summary>
+    private static Bitmap Copy(Bitmap bitmap, List<Bitmap> copies)
+    {
+        var format = bitmap.PixelFormat;
+        Bitmap copy;
+        if (format is PixelFormat.Format32bppRgb or PixelFormat.Format32bppArgb or PixelFormat.Format32bppPArgb)
+        {
+            copy = new Bitmap(bitmap.Width, bitmap.Height, format);
+            var area = new Rectangle(Point.Empty, bitmap.Size);
+            var from = bitmap.LockBits(area, ImageLockMode.ReadOnly, format);
+            try
+            {
+                var to = copy.LockBits(area, ImageLockMode.WriteOnly, format);
+                try
+                {
+                    MediaFoundation.CopyImage(to.Scan0, to.Stride, from.Scan0, from.Stride, bitmap.Width * 4, bitmap.Height);
+                }
+                finally
+                {
+                    copy.UnlockBits(to);
+                }
+            }
+            finally
+            {
+                bitmap.UnlockBits(from);
+            }
+        }
+        else
+        {
+            copy = new Bitmap(bitmap);
+        }
+
+        copy.SetResolution(bitmap.HorizontalResolution, bitmap.VerticalResolution);
+        copies.Add(copy);
+        return copy;
+    }
+
+    /// <summary>
+    /// The canvases the frames are composed into: at most a few, the composers' and the queue's, a composer waiting
+    /// for one to be given back by the encoder — so frames composed out of order never pile up (§ Export Memory).
+    /// </summary>
+    private sealed class CanvasPool(Size size, int most) : IDisposable
+    {
+        private readonly SemaphoreSlim _room = new(most, most);
+        private readonly ConcurrentQueue<Bitmap> _free = new();
+        private readonly List<Bitmap> _all = [];
+
+        public Bitmap Take(CancellationToken stop)
+        {
+            this._room.Wait(stop);
+            if (this._free.TryDequeue(out var canvas))
+            {
+                return canvas;
+            }
+
+            try
+            {
+                canvas = new Bitmap(size.Width, size.Height, PixelFormat.Format32bppRgb);
+            }
+            catch
+            {
+                this._room.Release();
+                throw;
+            }
+
+            lock (this._all)
+            {
+                this._all.Add(canvas);
+            }
+
+            return canvas;
+        }
+
+        public void Give(Bitmap canvas)
+        {
+            this._free.Enqueue(canvas);
+            this._room.Release();
+        }
+
+        public void Dispose()
+        {
+            lock (this._all)
+            {
+                this._all.ForEach(c => c.Dispose());
+            }
+
+            this._room.Dispose();
         }
     }
 
@@ -475,6 +860,33 @@ internal static partial class GridExport
                     statistics?.ByteCountQueued.ToString() ?? "",
                     statistics?.OutstandingSinkSampleRequests.ToString() ?? "",
                     note));
+                this._log.Flush();
+            }
+            catch (IOException)
+            {
+                // A line lost: the export goes on.
+            }
+        }
+
+        /// <summary>
+        /// Logs each stage's busy time against the whole run's (workfiles/20261120-long-video-export-speed.md § 1): the
+        /// stage nearest the run's time is the one the export waits for.
+        /// </summary>
+        public void Times(PipelineTimes times, TimeSpan elapsed, int frames)
+        {
+            if (this._log is null)
+            {
+                return;
+            }
+
+            try
+            {
+                double perFrame(TimeSpan t) => frames > 0 ? t.TotalMilliseconds / frames : 0;
+                this._log.WriteLine(
+                    $"stages	{frames} frames in {elapsed.TotalSeconds:0.00} s ({(elapsed.TotalSeconds > 0 ? frames / elapsed.TotalSeconds : 0):0.0} fps)" +
+                    $"	decode {times.Produce.TotalSeconds:0.00} s ({perFrame(times.Produce):0.0} ms/frame)" +
+                    $"	compose {times.Transform.TotalSeconds:0.00} s ({perFrame(times.Transform):0.0} ms/frame)" +
+                    $"	encode {times.Consume.TotalSeconds:0.00} s ({perFrame(times.Consume):0.0} ms/frame)");
                 this._log.Flush();
             }
             catch (IOException)
