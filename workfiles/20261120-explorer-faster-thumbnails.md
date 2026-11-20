@@ -191,7 +191,9 @@ The choices the run took on its own; no project rule was broken.
   scan's — are unchanged; its bar slate grey; its ⚙ icon 🎴, *Forget thumbnails…* the shared 🗑️.
 - **Names**: the setting `ThumbnailsPass`; the ⚙ entries *Thumbnails pass* / *Passe des miniatures* and *Forget
   thumbnails…* / *Oublier les miniatures…*, after *Thumbnails loaded at once*.
-- **A `--new-instance`** reads the cache and writes nothing (`ThumbnailStores.Writes`).
+- **A `--new-instance` writes the cache too**, like the index, so a test instance fills it; **one writer per pack** — a
+  pack another process writes already is opened for reading only —, so two instances of one exe never append to the same
+  file. The first draft made a `--new-instance` read only, as the icon cache: a test instance would never have filled it.
 - **Two Test Impact rows not written**: the schedule's (unchanged — the disk read lives in `ThumbnailCache.Run`, on the
   Shell) and the setting's default (`AppSettings` reads the exe's settings file); the pass's compaction keys tested
   instead.
@@ -206,7 +208,7 @@ says so rather than staying blank.
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
 | Code | 4 | 2026-11-20 | `ThumbnailStore`, `ThumbnailStores`, `ThumbnailPass`; `ThumbnailCache.Run`; the pass in `Extract`; ⚙ entries |
-| Unit tests | 4 | 2026-11-20 | `ThumbnailDiskCacheTests` — 12 tests; the thumbnail suites, 27 passing |
+| Unit tests | 4 | 2026-11-20 | `ThumbnailDiskCacheTests` — 13 tests; the thumbnail suites, 28 passing |
 | README | 4 | 2026-11-20 | File explorer and ⚙ menu, both languages |
 | RULES.md / GLOSSARY | 4 | 2026-11-20 | § Explorer Thumbnails, § Content OCR Passes; a *Disk thumbnail cache* row in both glossaries |
 
