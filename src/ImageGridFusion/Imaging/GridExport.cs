@@ -306,6 +306,16 @@ internal static class GridExport
     private const int DecodeAhead = 2;
     private const int ComposeAhead = 1;
 
+    /// <summary>The frames composed at once, each on its own thread (workfiles/20261120-long-video-export-speed.md, Iteration 7).</summary>
+    private const int Composers = 2;
+
+    /// <summary>
+    /// Below this scale of its frames as drawn, a video is decoded at the size it is drawn at; above, at its own
+    /// (Iteration 7). An Animations motion zooms in by up to 20 %: its frames decoded that much larger.
+    /// </summary>
+    private const double ReducedDecodeBelow = 0.9;
+    private const double MotionMargin = 1.25;
+
     /// <summary>
     /// Writes the animation to <paramref name="path"/> in <paramref name="format"/>, as long as the longest loop, the
     /// others starting over — or, for a grid of stills with a soundtrack, as long as the soundtrack. The canvas is sized
@@ -354,8 +364,9 @@ internal static class GridExport
         bool video = format == Format.Mp4;
         var readers = new AnimationReader?[job.Items.Count];
         var current = new Frame[job.Items.Count];
-        var canvases = new List<Bitmap>();
-        var free = new ConcurrentQueue<Bitmap>();
+        var held = new SharedFrame?[job.Items.Count];
+        CanvasPool? canvases = null;
+        var copies = new List<Bitmap>();
         IFrameEncoder? encoder = null;
         bool finished = false;
         using var probe = new MemoryProbe(logPath);
@@ -373,6 +384,39 @@ internal static class GridExport
             job.Layers(current, sizing);
             var canvas = Animation.EvenSize(CanvasSizer.For(job.Cells(current), job.Layout, job.Ratio, job.Borders, job.VideoMaxSide, sizing, job.BackgroundImage(current), job.Exact));
             var rate = video ? job.FrameRateFor(choice.Level) : FrameRate.Default;
+            if (video)
+            {
+                ReduceDecoding(job, readers, current, canvas);
+            }
+
+            // Each playing source's frame is shared by the frames showing it, the decoding stage holding the newest.
+            for (int i = 0; i < readers.Length; i++)
+            {
+                if (readers[i] is { } reader)
+                {
+                    held[i] = new SharedFrame(current[i].Bitmap, reader);
+                }
+            }
+
+            canvases = new CanvasPool(canvas, Composers + ComposeAhead + 1);
+
+            // GDI+ draws a bitmap from one thread at a time: each composer but the first draws its own copy of the
+            // frames every frame shows — the stills, a frozen page —, made here, before they start.
+            var stills = new Bitmap?[Composers][];
+            for (int c = 0; c < Composers; c++)
+            {
+                stills[c] = new Bitmap?[current.Length];
+                for (int i = 0; i < current.Length; i++)
+                {
+                    if (held[i] is null && current[i].Bitmap is { } still)
+                    {
+                        stills[c][i] = c == 0 ? still : Copy(still, copies);
+                    }
+                }
+            }
+
+            int composers = -1;
+            using var composer = new ThreadLocal<int>(() => Interlocked.Increment(ref composers) % Composers);
             encoder = video
                 ? VideoEncoder.Create(path, canvas, job.Length, maxFrames is null ? job.Sounds : [], job.Fade, new VideoEncoding(gpu, choice.QualityVsSpeed, rate))
                 : GifEncoder.Create(path, canvas);
@@ -389,17 +433,24 @@ internal static class GridExport
             }
 
             var times = new PipelineTimes();
-            var layers = new LayerFrame[job.LayerPlaces.Count];
             var writer = encoder;
+            var pool = canvases;
             FramePipeline.Run(
                 count,
-                k => Decode(job, readers, current, k, rate),
-                (_, step) => Compose(job, step, readers, canvas, canvases, free, layers),
+                k => Decode(job, readers, current, held, k, rate),
+                (_, step, stop) => Compose(job, step, stills[composer.Value], canvas, pool, stop),
                 (k, composed) =>
                 {
-                    var at = rate.FrameTime(k);
-                    writer.WriteFrame(composed, at, rate.FrameTime(k + 1) - at);
-                    free.Enqueue(composed);
+                    try
+                    {
+                        var at = rate.FrameTime(k);
+                        writer.WriteFrame(composed, at, rate.FrameTime(k + 1) - at);
+                    }
+                    finally
+                    {
+                        pool.Give(composed);
+                    }
+
                     if ((k + 1) % MemoryProbe.EveryFrames == 0)
                     {
                         probe.Sample(k + 1, writer);
@@ -407,16 +458,17 @@ internal static class GridExport
 
                     progress?.Report((k + 1) / (double)count);
                 },
-                step => Retire(step, readers),
-                free.Enqueue,
+                step => step.Release(),
+                pool.Give,
                 DecodeAhead,
                 ComposeAhead,
                 times,
-                cancellation);
+                cancellation,
+                Composers);
 
             long finishing = Stopwatch.GetTimestamp();
             encoder.Finish();
-            times.Consume += Stopwatch.GetElapsedTime(finishing);
+            times.AddConsume(Stopwatch.GetElapsedTime(finishing));
             var elapsed = clock.Elapsed;
             probe.Sample(count, encoder, "finished");
             probe.Times(times, elapsed, count);
@@ -431,14 +483,21 @@ internal static class GridExport
             encoder?.Dispose();
             for (int i = 0; i < readers.Length; i++)
             {
-                readers[i]?.Dispose();
-                if (job.Items[i].Source is not null)
+                // A playing source's last frame given back before its reader goes; a frozen one's page disposed.
+                if (held[i] is { } last)
+                {
+                    last.Release();
+                }
+                else if (job.Items[i].Source is not null)
                 {
                     current[i].Bitmap?.Dispose();
                 }
+
+                readers[i]?.Dispose();
             }
 
-            canvases.ForEach(c => c.Dispose());
+            canvases?.Dispose();
+            copies.ForEach(c => c.Dispose());
             if (!finished)
             {
                 TryDelete(path);
@@ -447,80 +506,252 @@ internal static class GridExport
     }
 
     /// <summary>
-    /// A frame's contents, as the decoding stage hands them to the composition: every cell's frame at the time
-    /// shown, and the frames it replaced — used last by the frame before, given back once that one is composed.
+    /// Reopens the reader of each video playing in a cell drawn smaller than its frames — the canvas reduced, a small
+    /// cell — so its frames are decoded at about the size they are drawn at, never larger than their own
+    /// (workfiles/20261120-long-video-export-speed.md, Iteration 7). The first frames, decoded already, stay as they are.
     /// </summary>
-    private sealed record Step(Frame[] Frames, List<(int Item, Bitmap Frame)> Retired);
+    private static void ReduceDecoding(Job job, AnimationReader?[] readers, Frame[] current, Size canvas)
+    {
+        if (job.Layout is not { } layout)
+        {
+            return;
+        }
+
+        var cells = Compositor.Cells(layout, canvas, job.Borders);
+        for (int i = 0; i < job.CellCount && i < cells.Length; i++)
+        {
+            if (readers[i] is null || job.Items[i].Source is not { FrameRate: not null } source)
+            {
+                continue;
+            }
+
+            double scale = CanvasSizer.DrawnScale(cells[i], current[i].Sizing) * (job.Items[i].Look.Motion is not null ? MotionMargin : 1);
+            if (scale > 0 && scale < ReducedDecodeBelow)
+            {
+                readers[i]!.Dispose();
+                readers[i] = source.OpenAnimation(scale);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A decoded frame, shared by the frames showing it: given back to its reader once the decoding stage has moved
+    /// past it and the last frame showing it is composed — never earlier, two frames being composed at once.
+    /// </summary>
+    private sealed class SharedFrame(Bitmap bitmap, AnimationReader reader)
+    {
+        // Locked while a composer draws it: GDI+ draws a bitmap from one thread at a time.
+        // The decoding stage's hold, then one per frame showing it.
+        private int _holds = 1;
+
+        public Bitmap Bitmap { get; } = bitmap;
+
+        public void Hold() => Interlocked.Increment(ref this._holds);
+
+        public void Release()
+        {
+            if (Interlocked.Decrement(ref this._holds) == 0)
+            {
+                reader.Recycle(this.Bitmap);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A frame's contents, as the decoding stage hands them to the composition: every cell's frame at the time shown,
+    /// and, per item, the shared frame it holds — <c>null</c> for a still or a frozen page.
+    /// </summary>
+    private sealed record Step(Frame[] Frames, SharedFrame?[] Holds)
+    {
+        /// <summary>Lets go of the shared frames: the frame composed, or dropped.</summary>
+        public void Release()
+        {
+            for (int i = 0; i < this.Holds.Length; i++)
+            {
+                this.Holds[i]?.Release();
+                this.Holds[i] = null;
+            }
+        }
+    }
 
     /// <summary>
     /// Decodes frame <paramref name="k"/>: each playing source's frame at its time, replacing its previous one in
-    /// <paramref name="current"/> — the decoding stage's own — when it changed.
+    /// <paramref name="current"/> and <paramref name="held"/> — the decoding stage's own — when it changed.
     /// </summary>
-    private static Step Decode(Job job, AnimationReader?[] readers, Frame[] current, int k, FrameRate rate)
+    private static Step Decode(Job job, AnimationReader?[] readers, Frame[] current, SharedFrame?[] held, int k, FrameRate rate)
     {
         var time = job.Start + rate.FrameTime(k);
-        var retired = new List<(int, Bitmap)>();
         for (int i = 0; (k > 0 || job.Start > TimeSpan.Zero) && i < readers.Length; i++)
         {
-            if (readers[i]?.FrameAt(job.ContentTime(i, time)) is { } next)
+            if (readers[i] is { } reader && reader.FrameAt(job.ContentTime(i, time)) is { } next)
             {
-                retired.Add((i, current[i].Bitmap));
+                held[i]?.Release();
+                held[i] = new SharedFrame(next, reader);
                 current[i] = current[i] with { Bitmap = next };
             }
         }
 
         // The motions of the Animations effects, on the video's clock.
         var frames = new Frame[current.Length];
+        var holds = new SharedFrame?[current.Length];
         for (int i = 0; i < current.Length; i++)
         {
             frames[i] = current[i] with { Time = time };
+            if (held[i] is { } shared)
+            {
+                shared.Hold();
+                holds[i] = shared;
+            }
         }
 
-        return new Step(frames, retired);
+        return new Step(frames, holds);
     }
 
     /// <summary>
-    /// Composes a frame into a free canvas — a new one while none is free —, after giving back the frames its step
-    /// replaced: the frame before was composed already.
+    /// Composes a frame into a canvas of the pool — the stills drawn from <paramref name="stills"/>, the composer's own,
+    /// each shared frame locked meanwhile, in the items' order so two composers never wait for each other in turn —,
+    /// then lets go of the frames it showed.
     /// </summary>
-    private static Bitmap Compose(Job job, Step step, AnimationReader?[] readers, Size size, List<Bitmap> canvases, ConcurrentQueue<Bitmap> free, LayerFrame[] layers)
+    private static Bitmap Compose(Job job, Step step, Bitmap?[] stills, Size size, CanvasPool canvases, CancellationToken stop)
     {
-        Retire(step, readers);
-        if (!free.TryDequeue(out var canvas))
+        var locked = new List<SharedFrame>();
+        try
         {
-            canvas = new Bitmap(size.Width, size.Height, PixelFormat.Format32bppRgb);
-            lock (canvases)
+            var canvas = canvases.Take(stop);
+            try
             {
-                canvases.Add(canvas);
+                for (int i = 0; i < step.Frames.Length; i++)
+                {
+                    if (step.Holds[i] is { } shared)
+                    {
+                        Monitor.Enter(shared);
+                        locked.Add(shared);
+                    }
+                    else if (stills[i] is { } still)
+                    {
+                        step.Frames[i] = step.Frames[i] with { Bitmap = still };
+                    }
+                }
+
+                using var g = Graphics.FromImage(canvas);
+
+                // Neither format keeps an alpha channel: a cell without background is flattened on white, cleared at
+                // each frame so the previous one does not show through.
+                g.Clear(Color.White);
+                var layers = new LayerFrame[job.LayerPlaces.Count];
+                job.Layers(step.Frames, layers);
+                Compositor.Draw(g, job.Cells(step.Frames), job.Layout, size, job.Borders, job.Seams, layers: layers, background: job.Background, backgroundImage: job.BackgroundImage(step.Frames));
+                return canvas;
+            }
+            catch
+            {
+                canvases.Give(canvas);
+                throw;
             }
         }
+        finally
+        {
+            for (int i = locked.Count - 1; i >= 0; i--)
+            {
+                Monitor.Exit(locked[i]);
+            }
 
-        using var g = Graphics.FromImage(canvas);
-
-        // Neither format keeps an alpha channel: a cell without background is flattened on white, cleared at each
-        // frame so the previous one does not show through.
-        g.Clear(Color.White);
-        job.Layers(step.Frames, layers);
-        Compositor.Draw(g, job.Cells(step.Frames), job.Layout, size, job.Borders, job.Seams, layers: layers, background: job.Background, backgroundImage: job.BackgroundImage(step.Frames));
-        return canvas;
+            step.Release();
+        }
     }
 
-    /// <summary>The frames <paramref name="step"/> replaced, given back to their readers — kept to be drawn into again, or disposed.</summary>
-    private static void Retire(Step step, AnimationReader?[]? readers)
+    /// <summary>
+    /// A copy of <paramref name="bitmap"/>'s pixels — a 32-bit one in its own format, copied row by row; another
+    /// converted to 32-bit ARGB —, kept in <paramref name="copies"/> to be disposed. Never <see cref="Image.Clone"/>,
+    /// which may leave both sharing their pixels.
+    /// </summary>
+    private static Bitmap Copy(Bitmap bitmap, List<Bitmap> copies)
     {
-        foreach (var (item, frame) in step.Retired)
+        var format = bitmap.PixelFormat;
+        Bitmap copy;
+        if (format is PixelFormat.Format32bppRgb or PixelFormat.Format32bppArgb or PixelFormat.Format32bppPArgb)
         {
-            if (readers?[item] is { } reader)
+            copy = new Bitmap(bitmap.Width, bitmap.Height, format);
+            var area = new Rectangle(Point.Empty, bitmap.Size);
+            var from = bitmap.LockBits(area, ImageLockMode.ReadOnly, format);
+            try
             {
-                reader.Recycle(frame);
+                var to = copy.LockBits(area, ImageLockMode.WriteOnly, format);
+                try
+                {
+                    MediaFoundation.CopyImage(to.Scan0, to.Stride, from.Scan0, from.Stride, bitmap.Width * 4, bitmap.Height);
+                }
+                finally
+                {
+                    copy.UnlockBits(to);
+                }
             }
-            else
+            finally
             {
-                frame.Dispose();
+                bitmap.UnlockBits(from);
             }
         }
+        else
+        {
+            copy = new Bitmap(bitmap);
+        }
 
-        step.Retired.Clear();
+        copy.SetResolution(bitmap.HorizontalResolution, bitmap.VerticalResolution);
+        copies.Add(copy);
+        return copy;
+    }
+
+    /// <summary>
+    /// The canvases the frames are composed into: at most a few, the composers' and the queue's, a composer waiting
+    /// for one to be given back by the encoder — so frames composed out of order never pile up (§ Export Memory).
+    /// </summary>
+    private sealed class CanvasPool(Size size, int most) : IDisposable
+    {
+        private readonly SemaphoreSlim _room = new(most, most);
+        private readonly ConcurrentQueue<Bitmap> _free = new();
+        private readonly List<Bitmap> _all = [];
+
+        public Bitmap Take(CancellationToken stop)
+        {
+            this._room.Wait(stop);
+            if (this._free.TryDequeue(out var canvas))
+            {
+                return canvas;
+            }
+
+            try
+            {
+                canvas = new Bitmap(size.Width, size.Height, PixelFormat.Format32bppRgb);
+            }
+            catch
+            {
+                this._room.Release();
+                throw;
+            }
+
+            lock (this._all)
+            {
+                this._all.Add(canvas);
+            }
+
+            return canvas;
+        }
+
+        public void Give(Bitmap canvas)
+        {
+            this._free.Enqueue(canvas);
+            this._room.Release();
+        }
+
+        public void Dispose()
+        {
+            lock (this._all)
+            {
+                this._all.ForEach(c => c.Dispose());
+            }
+
+            this._room.Dispose();
+        }
     }
 
     /// <summary>
