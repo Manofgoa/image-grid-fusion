@@ -541,7 +541,7 @@ drafted by `workfiles/20260925-global-fade.md`). § Effects above covers the cel
 | Persistence | Not persisted | Not persisted |
 
 - A global effect may read an **app setting** kept outside its state and remembered between
-  sessions — the Twitter corners' default, set from the ⚙ menu and stored in the settings file
+  sessions — the Twitter corners' default, set from the ⚙ menu's **Grid** submenu and stored in the settings file
   (`UI/AppSettings.cs`, see § App Settings). The effect's own state stays not persisted (origin:
   `workfiles/20260926-cell-borders.md`).
 - An option of a global effect may **remember its last chosen value** as its start-up value — the
@@ -783,7 +783,7 @@ Portrait 4:5, Story 9:16, Landscape 16:9, Custom — given by `GridPreview.Canva
   | PNG — Copy / Save | 8192 (`CanvasSizer.MaxLongSide`) |
   | PNG — a *PNG max size* entry | The entry's: 1280, 1920, 2560, 3840 or 7680 |
   | JPEG for sharing | 4096 (`CanvasSizer.MaxSharedLongSide`), then reduced to 2560 |
-  | MP4 / GIF | The **Video size**, an app setting of the ⚙ menu (`AppSettings.VideoMaxSide`: 1920 by default, 2560 or 4096) |
+  | MP4 / GIF | The **Video size**, an app setting of the ⚙ menu's **Grid** submenu (`AppSettings.VideoMaxSide`: 1920 by default, 2560 or 4096) |
 
   The cap is captured in `GridExport.Job` as the export starts (`VideoMaxSide`, `StillMaxSide`), so
   every canvas-sized buffer of a video export shrinks with it (origin:
@@ -1171,7 +1171,7 @@ What the URL zone loads (origin: `workfiles/20261009-url-content.md`), `Web/`:
     (`%TEMP%\ImageGridFusion\x-sign-in\`) deleted once its browser exits; the app reads X's cookies, never the password.
   - **The session** is `x-account.bin` next to the exe (`Web/XSession`), its cookies encrypted with DPAPI for the
     current Windows user; unreadable, it is deleted and the status line says so. Written only by signing in or out — a
-    `--new-instance` too —, from the ⚙ menu's **X account** submenu or the zone's link.
+    `--new-instance` too —, from the ⚙ menu's **Online services › X account** submenu or the zone's link.
   - **yt-dlp gets a cookies file of its own** per run (`XSession.WriteCookiesFile`, in `%TEMP%\ImageGridFusion\x-cookies\`),
     deleted after it: yt-dlp writes its jar back there, never into the session's file.
 - **Ctrl+L** focuses its field from anywhere, under Ctrl+F's guard, the file explorer opened when collapsed
@@ -1204,7 +1204,7 @@ The places the file explorer showed, walked back and forward like a browser's (o
 How the file explorer's tiles get their pictures (origin: `workfiles/20261120-explorer-progressive-thumbnails.md`),
 `UI/ThumbnailCache.cs`, `Explorer/ThumbnailSchedule.cs`:
 
-- **Steps**: a tile's picture climbs **steps** — shares of the size it is drawn at, the ⚙ menu's *Thumbnail steps* among
+- **Steps**: a tile's picture climbs **steps** — shares of the size it is drawn at, the ⚙ menu's *File explorer › Thumbnail steps* among
   5, 10, 25, 33, 50 % (`AppSettings.ThumbnailStepPercents`, 10 → 25 → 50 by default), 100 % always last
   (`ThumbnailSteps.Sides`). A file's steps below 100 % are read from **Windows' cache only** (`ShellThumbnail.TryLoad`'s
   `cacheOnly`): never an extraction, a miss sending the tile straight to 100 %. A folder has one step; a face's lowest is
@@ -1215,7 +1215,7 @@ How the file explorer's tiles get their pictures (origin: `workfiles/20261120-ex
   (`ThumbnailGrid.UpdateWanted`); a tile no longer loaded is dropped, its step in flight refused. A new kind of tile
   picture is a `ThumbnailKind`, its steps in `ThumbnailCache.LevelsOf` and its load in `ThumbnailCache.Run`.
 - **Shared workers**: every `ThumbnailCache` — the tiles', the Details strips' — is loaded by `ThumbnailWorkers`, as many
-  at once as the ⚙ menu's *Thumbnails loaded at once* (`AppSettings.ThumbnailWorkers`, 1 to 8, 4 by default), each taking
+  at once as the ⚙ menu's *File explorer › Thumbnails loaded at once* (`AppSettings.ThumbnailWorkers`, 1 to 8, 4 by default), each taking
   the step that comes first across the caches.
 - **Memory**: the lowest step of every tile is kept apart from the others, so a tile the main cache dropped shows it at
   once; only the tiles nearest the view climb past it — as many as the main cache holds — so a picture loaded never
@@ -1231,7 +1231,7 @@ stickers (origin: `workfiles/20261105-online-library-giphy.md`, `workfiles/20261
 
 - **A view of the views drop-down per kind of media** (`ExplorerMode`: `GiphyGifs`, `GiphyStickers`), never a row
   of tabs nor a toggle: its entry after its icon, last in the Ctrl+F cycle, skipped while it cannot answer — no
-  key (`FileExplorerPanel.NextMode`). Each is **shown or hidden** from the ⚙ menu's library submenu, an app setting
+  key (`FileExplorerPanel.NextMode`). Each is **shown or hidden** from the library's submenu of the ⚙ menu's **Online services**, an app setting
   (`AppSettings.GiphyViewsShown`, shown by default): hidden, it is out of the drop-down and of the cycle
   (`FileExplorerPanel.IsOffered`), and the view shown hidden gives the folder view. A new library, or a new kind of
   one, is another value there.
@@ -1254,7 +1254,7 @@ stickers (origin: `workfiles/20261105-online-library-giphy.md`, `workfiles/20261
   the settings file (`AppSettings.GiphyCalls`) so a restart does not reset it, shown at the end of the
   breadcrumb; a new route calling the API counts its call there. Each page received says on the status line
   how many results it brought.
-- **The key is the user's**, in `settings.json` only (`AppSettings.GiphyApiKey`), set from the ⚙ menu's GIPHY
+- **The key is the user's**, in `settings.json` only (`AppSettings.GiphyApiKey`), set from the ⚙ menu's **Online services › GIPHY**
   submenu or the view's invitation; never in the repository, never shipped. The content rating every request
   carries is an app setting of the same submenu too (`AppSettings.GiphyRating`, `r` by default).
 - **The attribution** GIPHY's terms require — **Powered by GIPHY** — shows at the end of the view's breadcrumb
@@ -1331,7 +1331,7 @@ How the content search reads the images and PDF pages (origin:
 The faces of the indexed images grouped into people, in the file explorer's **People view** (origin:
 `workfiles/20261027-face-detection.md`):
 
-- **Opt-in**: the face analysis is **off by default**, an app setting of the ⚙ menu (*Face analysis*,
+- **Opt-in**: the face analysis is **off by default**, an app setting of the ⚙ menu (*Analysis › People › Face analysis*,
   `AppSettings.FaceAnalysis`); every face, embedding and decision stays on this machine. *Forget faces…*
   deletes `index\files.faces` and `people.json` after a confirmation and turns the analysis off.
 - **The face engine is never shipped**: YuNet (detection, MIT) and SFace (recognition, Apache 2.0), two
@@ -1365,7 +1365,7 @@ The faces of the indexed images grouped into people, in the file explorer's **Pe
   - A face joins its person, else the closest **seed** above the threshold plus `SeedMargin`, the clearest
     faces first; the seeds are then merged by **average linkage**, the closest pair first, while a pair
     reaches the threshold, its poorer side's margin included.
-  - The threshold is the **strictness level**'s, an app setting of the ⚙ menu (*Face grouping*,
+  - The threshold is the **strictness level**'s, an app setting of the ⚙ menu (*Analysis › People › Face grouping*,
     `AppSettings.FaceGrouping`): Very loose, Loose, **Normal** (the default), Strict, Very strict
     (`FaceGrouping.Thresholds`, set on real faces). Changing it regroups at once; the decisions stay.
   - A face close to no one under `FaceQuality.LowFloor` is a **low-quality face**, set apart from the faces
@@ -1412,7 +1412,7 @@ The faces of the indexed images grouped into people, in the file explorer's **Pe
 What the indexed images **show**, analysed offline and searched under 💡 in French and English (origin:
 `workfiles/20261027-image-content-analysis.md`):
 
-- **Opt-in, two settings** of the ⚙ menu, off by default, independent: *Visual analysis*
+- **Opt-in, two settings** of the ⚙ menu's *Analysis › Image content*, off by default, independent: *Visual analysis*
   (`AppSettings.VisualAnalysis`: the Vision pass, the tags, the similarity tier, *Find similar images*) and
   *Captions* (`AppSettings.Captions`: the Caption pass). Each offers its engine's download when turned on
   without it — a **No** turns it off again. *Forget visual analysis…* deletes `index\files.vision` and the
@@ -1460,7 +1460,7 @@ What the indexed images **show**, analysed offline and searched under 💡 in Fr
   cosines are high for every pair of images and low for every text, so a score is read against the
   query's own scores over the index — `z = (score − mean) / spread` (`FileSearch.SearchSimilar`,
   `VisionSimilarity.Spread`) — and kept from the **strictness level**'s cutoff (`VisionSimilarity.Cutoffs`),
-  an app setting of the ⚙ menu (*Similar images*, `AppSettings.SimilarImages`): Very loose, Loose,
+  an app setting of the ⚙ menu (*Analysis › Image content › Similar images*, `AppSettings.SimilarImages`): Very loose, Loose,
   **Normal** (the default), Strict, Very strict, one for both features. A **text's** result must also stand
   out of the image's own scores for the vocabulary's concepts (`VisionTags.ConceptEmbeddings`) by the
   cutoff plus `VisionSimilarity.TextMargin` — an image matching any text is not a match — each image's
@@ -1478,7 +1478,7 @@ What the indexed images **show**, analysed offline and searched under 💡 in Fr
   (`UI/IndexToolTip`): each icon a Segoe UI Emoji glyph in a colour of its own, as the tiles' light bulb —
   GDI draws no full-colour emoji. The explorer's tiles only; a new kind of indexed content adds its line
   there.
-- **The French search** (origin: `workfiles/20261117-french-explorer-search.md`): an app setting of the ⚙ menu, off by
+- **The French search** (origin: `workfiles/20261117-french-explorer-search.md`): an app setting of the ⚙ menu's *Analysis › Image content*, off by
   default, opt-in like *Captions* (`AppSettings.FrenchSearch`) — a search under 💡 translated from French into English by
   the **translation engine**, Opus-MT fr-en (CC-BY 4.0, `TranslationEngineFiles`), never shipped, installed from the
   Component updates window into **`translation-engine\` next to the exe**, the window opened on its row when the setting is
@@ -1507,8 +1507,8 @@ The file explorer's lists in sections under titled headers (origin: `workfiles/2
   folders*, the **series** (`NamePatterns.Series`), *Named files*, one section per **name group**
   (`NamePatterns.Groups`), then the sources found by themselves (`NamePatterns.DetectSources`). A file takes a name
   group first, else a detected source, else a series. A new pattern is a `NameGroup` of `NamePatterns.Groups` — its
-  place the fallback order — its id kept in the settings, its icon and tooltip in the ⚙ menu's **File explorer
-  groups** (`MainForm.GroupIcon` / `GroupTip`); a new known source, a row of `NamePatterns.KnownSources`.
+  place the fallback order — its id kept in the settings, its icon and tooltip in the ⚙ menu's **File explorer ›
+  Groups** (`MainForm.GroupIcon` / `GroupTip`); a new known source, a row of `NamePatterns.KnownSources`.
 - **The search** (`FileExplorerPanel.SearchSections`): *Path* then *Content*, by `FileSearch.IsPathTier`; a new tier
   says on which side it falls there. A file whose name and content both hold every word ranks first
   (`Rank.ByNameAndContent`), sections on or off.
@@ -1538,7 +1538,7 @@ one definition, `FileSearch.LevelOf`:
 Other folders shown in the folder view beside the base folder, each indexed apart (origin:
 `workfiles/20261105-secondary-file-sources.md`), `Explorer/SecondarySources`, `UI/FileExplorerPanel.Sources.cs`:
 
-- **Kept in the settings** (`AppSettings.SecondarySources`), managed in the ⚙ menu's window (`UI/SecondarySourcesWindow`);
+- **Kept in the settings** (`AppSettings.SecondarySources`), managed in the ⚙ menu's *File explorer › Secondary sources…* window (`UI/SecondarySourcesWindow`);
   a source never overlaps the base folder nor another source (`SecondarySources.Refusal`), so a file belongs to one
   index only — the base folder chosen is refused too when it would overlap one.
 - **One index per source**, its four files in `index\secondary-sources\<id>\` (`IndexFiles.Of`), never the base folder's
@@ -1679,6 +1679,21 @@ Apply to every setting remembered between sessions (origin:
 - A setting that cannot be saved says so in the status line; one that cannot be read falls back to
   its default.
 
+## Settings Menu
+
+The ⚙ menu is grouped by meaning (origin: `workfiles/20261120-settings-menu-semantic-grouping.md`), built in one
+place, `MainForm`'s constructor:
+
+- **Its first level**: *Language / Langue*, *Start with Windows*, then the subject submenus — **Grid**, **File
+  explorer**, **Analysis** (**Text (OCR)**, **People**, **Image content**), **Online services** (GIPHY, X account) —
+  then *Memory*, *Component updates…*, *Keyboard shortcuts…*, *Open app folder*.
+- **A new entry goes into the submenu of its subject**, never on the first level; a subject with no submenu yet gets
+  one once it has two entries or more, its icon in `UiIcons` (§ Icons).
+- **Inside a submenu**: the toggle turning a feature on first, its settings after it, a destructive action
+  (*Forget…*) last, after a separator.
+- **No greyed caption**: a submenu's name says its subject, and a label inside it does not repeat it (*Pages per
+  load*, not *File explorer pages per load*).
+
 ## UI Language
 
 The app shows its texts in **English** (the default) or **French**, the **UI language** chosen in the ⚙
@@ -1813,14 +1828,14 @@ A guide shows **before** its stop is reached (origin: `workfiles/20260926-guides
   the stops only, none on an axis whose stops coincide, none while `Shift` ignores them. One
   computation, `PanMagnet.Approach`.
 - The approach distance is a share of the cell's width or height, **10 % by default**: an **app
-  setting** of the ⚙ menu, *Guides show from* (`GridPreview.GuideApproach`, `AppSettings.GuideApproach`),
+  setting** of the ⚙ menu, *Grid › Guides show from* (`GridPreview.GuideApproach`, `AppSettings.GuideApproach`),
   0 % to 25 % by 5 — 0 showing a guide only once its stop holds the image.
 - Its **opacity grows linearly** with the closeness, from **20 %** at the reach to full at the stop, the
   halo fading with it (`GridPreview.PaintGuideLines`); a stop holding the image draws it as before.
 - A **gap bar** — solid, at 90° to the guide, full opacity, no end ticks — **links the image to the
   anchor**: from **one point of the image** to the **guide** itself. That point is **the same for every
   axis and every stop** — never the edges for one stop and the center for another — an **app setting**
-  of the ⚙ menu, *Gap bars from* (`GridPreview.GapBarsFromEdges`): the image's **center** line (the
+  of the ⚙ menu, *Grid › Gap bars from* (`GridPreview.GapBarsFromEdges`): the image's **center** line (the
   default), or its **edge nearest the guide** (`GridPreview.GapBarStart`).
 - The bar crosses its guide through the **image's center** — during a drag and after an arrow key
   alike, never the mouse — kept inside the cell's extent (`GridPreview.GapBarAt`). It is **not clipped

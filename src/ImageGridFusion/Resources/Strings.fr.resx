@@ -761,18 +761,23 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainSeamsDepthTip" xml:space="preserve"><value>Jusqu'où les fonds des cellules voisines se fondent l'un dans l'autre depuis les bords qu'elles partagent, en part du petit côté de la plus petite cellule</value></data>
   <data name="MainSeamsUnavailable" xml:space="preserve"><value>Les bordures laissent un espace entre les cellules : elles ne se touchent plus</value></data>
   <data name="MainSettings" xml:space="preserve"><value>Paramètres</value></data>
+  <data name="MainSettingsAnalysis" xml:space="preserve"><value>Analyse</value></data>
   <data name="MainSettingsCaptions" xml:space="preserve"><value>Descriptions</value></data>
   <data name="MainSettingsCaptionsTip" xml:space="preserve"><value>Indique si l'explorateur de fichiers écrit, en anglais, une phrase disant ce que montre chaque image, trouvée par la recherche et affichée dans la vue Détails — lent : quelques secondes par image ; désactivées tant qu'on ne les active pas, mémorisées d'une session à l'autre</value></data>
   <data name="MainSettingsComponentUpdates" xml:space="preserve"><value>Mises à jour des composants…</value></data>
   <data name="MainSettingsComponentUpdatesTip" xml:space="preserve"><value>Liste chaque composant que l'application télécharge — moteurs, environnements d'exécution, outils web, polices d'emojis — avec leurs versions, pour en installer, mettre à jour ou remettre un ou tous</value></data>
-  <data name="MainSettingsContentSearch" xml:space="preserve"><value>Rechercher dans le contenu des fichiers (OCR)</value></data>
+  <data name="MainSettingsContentSearch" xml:space="preserve"><value>Rechercher dans le contenu des fichiers</value></data>
   <data name="MainSettingsContentSearchTip" xml:space="preserve"><value>Indique si la recherche de l'explorateur de fichiers trouve aussi les fichiers par le texte qu'ils contiennent — reconnu dans les images et la première page d'un PDF, lu dans les fichiers texte et HTML — extrait en arrière-plan une fois les fichiers indexés ; mémorisé d'une session à l'autre</value></data>
-  <data name="MainSettingsExplorerFolder" xml:space="preserve"><value>Dossier de l'explorateur de fichiers…</value></data>
+  <data name="MainSettingsExplorer" xml:space="preserve"><value>Explorateur de fichiers</value></data>
+  <data name="MainSettingsExplorerFolder" xml:space="preserve"><value>Dossier de base…</value></data>
   <data name="MainSettingsExplorerFolderTip" xml:space="preserve"><value>Le dossier dans lequel l'explorateur de fichiers cherche, avec ses sous-dossiers ; mémorisé d'une session à l'autre</value></data>
-  <data name="MainSettingsExplorerGroups" xml:space="preserve"><value>Groupes de l'explorateur de fichiers</value></data>
+  <data name="MainSettingsExplorerGroups" xml:space="preserve"><value>Groupes</value></data>
   <data name="MainSettingsExplorerGroupsTip" xml:space="preserve"><value>Les groupes de fichiers nommés par une machine que la vue dossiers met à part, chacun après les fichiers nommés ; un fichier d'un groupe désactivé passe au groupe suivant qui lui convient, sinon parmi les fichiers nommés ; mémorisé d'une session à l'autre</value></data>
-  <data name="MainSettingsExplorerPages" xml:space="preserve"><value>Pages par chargement de l'explorateur</value></data>
+  <data name="MainSettingsExplorerPages" xml:space="preserve"><value>Pages par chargement</value></data>
   <data name="MainSettingsExplorerPagesTip" xml:space="preserve"><value>Combien d'écrans de tuiles l'explorateur de fichiers charge à la fois, les suivants au fil du défilement de la liste ; mémorisé d'une session à l'autre</value></data>
+  <data name="MainSettingsGrid" xml:space="preserve"><value>Grille</value></data>
+  <data name="MainSettingsOnline" xml:space="preserve"><value>Services en ligne</value></data>
+  <data name="MainSettingsTextOcr" xml:space="preserve"><value>Texte (OCR)</value></data>
   <data name="MainSettingsThumbnailSteps" xml:space="preserve"><value>Paliers des miniatures</value></data>
   <data name="MainSettingsThumbnailStepsTip" xml:space="preserve"><value>Les résolutions par lesquelles passent les miniatures de l'explorateur avant d'être nettes, en part de la taille de la tuile : une image grossière de chaque tuile tout de suite, les visibles affinées en premier ; 100 % est toujours le dernier palier ; mémorisé d'une session à l'autre</value></data>
   <data name="MainSettingsThumbnailStepPercent" xml:space="preserve"><value>{0} %</value></data>
@@ -782,7 +787,6 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainSettingsFaceAnalysisTip" xml:space="preserve"><value>Indique si l'explorateur de fichiers cherche les visages dans les images et PDF du dossier de base et les regroupe en personnes, pour sa vue Personnes — sur cet ordinateur uniquement ; désactivée tant qu'on ne l'active pas, mémorisée d'une session à l'autre</value></data>
   <data name="MainSettingsFaceGrouping" xml:space="preserve"><value>Regroupement des visages</value></data>
   <data name="MainSettingsFaceGroupingTip" xml:space="preserve"><value>À quel point des visages doivent se ressembler pour être regroupés en une même personne dans la vue Personnes — plus strict mélange moins de personnes, plus souple en sépare moins ; vos noms, fusions et visages retirés sont conservés ; mémorisé d'une session à l'autre</value></data>
-  <data name="MainSettingsFileContents" xml:space="preserve"><value>Contenu des fichiers</value></data>
   <data name="MainSettingsForgetFaces" xml:space="preserve"><value>Oublier les visages…</value></data>
   <data name="MainSettingsForgetFacesTip" xml:space="preserve"><value>Supprime chaque visage trouvé et chaque personne nommée, masquée ou fusionnée — files.faces et people.json — et désactive l'analyse des visages</value></data>
   <data name="MainSettingsForgetVisual" xml:space="preserve"><value>Oublier l'analyse visuelle…</value></data>
