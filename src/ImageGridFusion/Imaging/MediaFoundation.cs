@@ -45,6 +45,15 @@ internal static class MediaFoundation
         public static readonly Guid AudioAverageBytesPerSecond = new("1aab75c8-cfef-451c-ab95-ac034b8e1731");
         public static readonly Guid AudioBlockAlignment = new("322de230-9eeb-43bd-ab7a-ff412251541d");
         public static readonly Guid Duration = new("6c990d33-bb8e-477a-8598-0d5d96fcd88a");
+
+        /// <summary>MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS: the writer may take a hardware encoder.</summary>
+        public static readonly Guid EnableHardwareTransforms = new("a634a91c-822b-41b9-a494-4de4643612b0");
+
+        /// <summary>MF_SINK_WRITER_D3D_MANAGER: the DXGI device manager the writer hands to a hardware encoder.</summary>
+        public static readonly Guid SinkWriterD3DManager = new("ec822da2-e1e9-4b29-a0d8-563c719f5269");
+
+        /// <summary>CODECAPI_AVEncCommonQualityVsSpeed: 0 the fastest encoding, 100 the best.</summary>
+        public static readonly Guid QualityVsSpeed = new("98332df8-03cd-476b-89fa-3f9e442dec9f");
     }
 
     public static class Formats
@@ -127,6 +136,13 @@ internal static class MediaFoundation
         return statistics;
     }
 
+    /// <summary>
+    /// Copies <paramref name="lines"/> rows of <paramref name="widthInBytes"/> from <paramref name="source"/> to
+    /// <paramref name="destination"/>, each with its own stride: one native copy, no managed buffer between them.
+    /// </summary>
+    public static void CopyImage(IntPtr destination, int destinationStride, IntPtr source, int sourceStride, int widthInBytes, int lines) =>
+        Marshal.ThrowExceptionForHR(MFCopyImage(destination, destinationStride, source, sourceStride, widthInBytes, lines));
+
     /// <summary>Releases a COM object now: samples and buffers come from small pools that run dry otherwise.</summary>
     public static void Release(object? comObject)
     {
@@ -138,6 +154,9 @@ internal static class MediaFoundation
 
     [DllImport("mfplat.dll", ExactSpelling = true)]
     private static extern int MFStartup(int version, int flags);
+
+    [DllImport("mfplat.dll", ExactSpelling = true)]
+    private static extern int MFCopyImage(IntPtr destination, int destinationStride, IntPtr source, int sourceStride, int widthInBytes, int lines);
 
     [DllImport("mfplat.dll", ExactSpelling = true)]
     private static extern int MFCreateAttributes(out IMFAttributes attributes, int initialSize);
@@ -375,4 +394,22 @@ internal interface IMFSinkWriter
     void DoFinalize();
     void GetServiceForStream(int streamIndex, in Guid service, in Guid iid, out IntPtr value);
     void GetStatistics(int streamIndex, ref SinkWriterStatistics statistics);
+}
+
+/// <summary>IMFSinkWriterEx: the writer's methods, then the transforms it inserted for a stream — its converter, its encoder.</summary>
+[ComImport, Guid("588d72ab-5bc1-496a-8714-b70617141b25"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+internal interface IMFSinkWriterEx
+{
+    void AddStream(IMFMediaType targetType, out int streamIndex);
+    void SetInputMediaType(int streamIndex, IMFMediaType inputType, IMFAttributes? encodingParameters);
+    void BeginWriting();
+    void WriteSample(int streamIndex, IMFSample sample);
+    void SendStreamTick(int streamIndex, long timestamp);
+    void PlaceMarker(int streamIndex, IntPtr context);
+    void NotifyEndOfSegment(int streamIndex);
+    void Flush(int streamIndex);
+    void DoFinalize();
+    void GetServiceForStream(int streamIndex, in Guid service, in Guid iid, out IntPtr value);
+    void GetStatistics(int streamIndex, ref SinkWriterStatistics statistics);
+    [PreserveSig] int GetTransformForStream(int streamIndex, int transformIndex, out Guid category, out IntPtr transform);
 }

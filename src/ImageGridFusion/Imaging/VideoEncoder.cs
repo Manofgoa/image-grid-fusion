@@ -9,7 +9,8 @@ namespace ImageGridFusion.Imaging;
 /// Writes an MP4 file with the Media Foundation Sink Writer: H.264 video from 32-bit RGB frames, and
 /// optionally the sounds of video files, each looped with its video and scaled by its volume, and of
 /// the soundtrack, looped on its own length, mixed — faded in and out with the fade global effect — and
-/// re-encoded to one AAC track. Used from a single thread-pool thread.
+/// re-encoded to one AAC track. Used from a single thread-pool thread. Written at the frame rate, by the encoder and
+/// at the quality-vs-speed its <see cref="VideoEncoding"/> asks for (workfiles/20261120-long-video-export-speed.md).
 /// </summary>
 internal sealed class VideoEncoder : IFrameEncoder
 {
@@ -33,17 +34,23 @@ internal sealed class VideoEncoder : IFrameEncoder
     private readonly Size _size;
     private readonly int _videoStream;
     private readonly Mixer? _sound;
+    private readonly HardwareEncoding.DeviceManager? _device;
     private long _queuedBytesLimit;
     private bool _statisticsUnavailable;
 
-    private VideoEncoder(IMFSinkWriter writer, Size size, int videoStream, Mixer? sound)
+    private VideoEncoder(IMFSinkWriter writer, Size size, int videoStream, Mixer? sound, HardwareEncoding.DeviceManager? device)
     {
         _writer = writer;
         _size = size;
         _videoStream = videoStream;
         _sound = sound;
+        this._device = device;
         this._queuedBytesLimit = (long)QueuedFramesAtFirst * size.Width * 4 * size.Height;
+        this.UsesGpu = device is not null && HardwareEncoding.UsesHardware(writer, videoStream);
     }
+
+    /// <summary>Whether the writer took the GPU's hardware encoder: asked for, and found.</summary>
+    public bool UsesGpu { get; }
 
     /// <summary>Files whose sound went into the mix.</summary>
     public IReadOnlyList<string> MixedSounds { get; private set; } = [];
@@ -56,15 +63,16 @@ internal sealed class VideoEncoder : IFrameEncoder
     /// of the video, faded in and out by <paramref name="fade"/> when one is on; a sound Windows cannot
     /// re-encode is left out, listed in <see cref="FailedSounds"/>.
     /// </summary>
-    public static VideoEncoder Create(string path, Size size, TimeSpan length, IReadOnlyList<MixedSound> sounds, SoundFade? fade = null)
+    public static VideoEncoder Create(string path, Size size, TimeSpan length, IReadOnlyList<MixedSound> sounds, SoundFade? fade = null, VideoEncoding? encoding = null)
     {
+        encoding ??= VideoEncoding.Default;
         var failed = new List<string>();
         var mixer = Mixer.Create(sounds, length.Ticks, fade, failed);
         if (mixer is not null)
         {
             try
             {
-                var encoder = Open(path, size, mixer);
+                var encoder = Open(path, size, mixer, encoding);
                 encoder.MixedSounds = mixer.Paths;
                 encoder.FailedSounds = failed;
                 return encoder;
@@ -75,7 +83,7 @@ internal sealed class VideoEncoder : IFrameEncoder
             }
         }
 
-        var silent = Open(path, size, sound: null);
+        var silent = Open(path, size, sound: null, encoding);
         silent.FailedSounds = failed;
         return silent;
     }
@@ -100,12 +108,8 @@ internal sealed class VideoEncoder : IFrameEncoder
             var data = frame.LockBits(new Rectangle(Point.Empty, _size), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
             try
             {
-                var row = new byte[stride];
-                for (int y = 0; y < _size.Height; y++)
-                {
-                    Marshal.Copy(data.Scan0 + y * data.Stride, row, 0, stride);
-                    Marshal.Copy(row, 0, destination + y * stride, stride);
-                }
+                // One native copy, row by row with each side's stride (workfiles/20261120-long-video-export-speed.md § 2 C).
+                MediaFoundation.CopyImage(destination, stride, data.Scan0, data.Stride, stride, _size.Height);
             }
             finally
             {
@@ -141,6 +145,7 @@ internal sealed class VideoEncoder : IFrameEncoder
     {
         _sound?.Dispose();
         MediaFoundation.Release(_writer);
+        this._device?.Dispose();
     }
 
     /// <summary>
@@ -194,62 +199,88 @@ internal sealed class VideoEncoder : IFrameEncoder
         }
     }
 
-    private static VideoEncoder Open(string path, Size size, Mixer? sound)
+    private static VideoEncoder Open(string path, Size size, Mixer? sound, VideoEncoding encoding)
     {
         IMFSinkWriter? writer = null;
+        IMFAttributes? attributes = null;
+        HardwareEncoding.DeviceManager? device = null;
         try
         {
-            writer = MediaFoundation.CreateSinkWriter(path, attributes: null);
-            int videoStream = AddVideoStream(writer, size);
+            // The GPU's encoder: the writer may take a hardware transform, handed a Direct3D device, which some drivers'
+            // encoders need to start. No device: the writer is left to the software encoder.
+            if (encoding.Gpu && (device = HardwareEncoding.CreateDeviceManager()) is not null)
+            {
+                attributes = MediaFoundation.CreateAttributes(2);
+                attributes.SetUINT32(MediaFoundation.Keys.EnableHardwareTransforms, 1);
+                attributes.SetUnknown(MediaFoundation.Keys.SinkWriterD3DManager, device.Manager);
+            }
+
+            writer = MediaFoundation.CreateSinkWriter(path, attributes);
+            int videoStream = AddVideoStream(writer, size, encoding);
             sound?.AddStream(writer);
             writer.BeginWriting();
-            return new VideoEncoder(writer, size, videoStream, sound);
+            return new VideoEncoder(writer, size, videoStream, sound, device);
         }
         catch
         {
             sound?.Dispose();
             MediaFoundation.Release(writer);
+            device?.Dispose();
             TryDelete(path);
             throw;
         }
+        finally
+        {
+            MediaFoundation.Release(attributes);
+        }
     }
 
-    private static int AddVideoStream(IMFSinkWriter writer, Size size)
+    private static int AddVideoStream(IMFSinkWriter writer, Size size, VideoEncoding encoding)
     {
-        // Enough for sharp stills and text at 30 fps: about 0.12 bit per pixel and frame — the output readout's
-        // estimate reads the same formula (workfiles/20261107-status-bar-file-size.md § Estimate).
-        long bitrate = OutputEstimate.VideoBitrate(size);
+        // Enough for sharp stills and text: about 0.12 bit per pixel and frame — the output readout's estimate reads the
+        // same formula (workfiles/20261107-status-bar-file-size.md § Estimate).
+        long bitrate = OutputEstimate.VideoBitrate(size, encoding.Rate.PerSecond);
 
         var output = MediaFoundation.CreateMediaType();
         var input = MediaFoundation.CreateMediaType();
+        IMFAttributes? parameters = null;
         try
         {
             output.SetGUID(MediaFoundation.Keys.MajorType, MediaFoundation.Formats.Video);
             output.SetGUID(MediaFoundation.Keys.Subtype, MediaFoundation.Formats.H264);
             output.SetUINT32(MediaFoundation.Keys.AverageBitrate, (int)bitrate);
             output.SetUINT32(MediaFoundation.Keys.Mpeg2Profile, MediaFoundation.H264HighProfile);
-            SetFrameFormat(output, size);
+            SetFrameFormat(output, size, encoding.Rate);
             writer.AddStream(output, out int stream);
 
             input.SetGUID(MediaFoundation.Keys.MajorType, MediaFoundation.Formats.Video);
             input.SetGUID(MediaFoundation.Keys.Subtype, MediaFoundation.Formats.Rgb32);
             input.SetUINT32(MediaFoundation.Keys.DefaultStride, size.Width * 4);
-            SetFrameFormat(input, size);
-            writer.SetInputMediaType(stream, input, null);
+            SetFrameFormat(input, size, encoding.Rate);
+
+            // The encoder's own balance unless a faster level asks for speed: the writer passes it on to the encoder.
+            if (encoding.QualityVsSpeed is { } balance)
+            {
+                parameters = MediaFoundation.CreateAttributes(1);
+                parameters.SetUINT32(MediaFoundation.Keys.QualityVsSpeed, balance);
+            }
+
+            writer.SetInputMediaType(stream, input, parameters);
             return stream;
         }
         finally
         {
+            MediaFoundation.Release(parameters);
             MediaFoundation.Release(input);
             MediaFoundation.Release(output);
         }
     }
 
-    private static void SetFrameFormat(IMFMediaType type, Size size)
+    private static void SetFrameFormat(IMFMediaType type, Size size, FrameRate rate)
     {
         type.SetUINT32(MediaFoundation.Keys.InterlaceMode, MediaFoundation.ProgressiveInterlace);
         MediaFoundation.SetPair(type, MediaFoundation.Keys.FrameSize, size.Width, size.Height);
-        MediaFoundation.SetPair(type, MediaFoundation.Keys.FrameRate, Animation.FramesPerSecond, 1);
+        MediaFoundation.SetPair(type, MediaFoundation.Keys.FrameRate, rate.Numerator, rate.Denominator);
         MediaFoundation.SetPair(type, MediaFoundation.Keys.PixelAspectRatio, 1, 1);
     }
 
@@ -764,3 +795,13 @@ internal sealed class VideoEncoder : IFrameEncoder
 /// plays once from the grid's time 0, silence following — a soundtrack not looped (workfiles/20261106-video-range.md).
 /// </summary>
 internal sealed record MixedSound(string Path, TimeSpan Loop, TimeSpan Start, double Gain, TimeSpan From = default, TimeSpan TurnAt = default, TimeSpan Cycle = default, double Speed = 1, TimeSpan At = default, bool Once = false);
+
+/// <summary>
+/// How an MP4's video is encoded (workfiles/20261120-long-video-export-speed.md § Choices): on the GPU when asked and
+/// found, at the encoder's quality-vs-speed — its own balance when <c>null</c> —, at <see cref="Rate"/>.
+/// </summary>
+internal sealed record VideoEncoding(bool Gpu, int? QualityVsSpeed, FrameRate Rate)
+{
+    /// <summary>The file every export wrote before: the software encoder, its own balance, 30 fps.</summary>
+    public static readonly VideoEncoding Default = new(false, null, FrameRate.Default);
+}
