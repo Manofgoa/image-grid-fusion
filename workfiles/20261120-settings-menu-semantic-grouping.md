@@ -75,7 +75,7 @@ the three analysis blocks are told apart by greyed captions only; every entry st
 
 ## Proposed Menu
 
-*Draft — Analysis, the Forget entries, Memory / Component updates and Online services agreed (Iteration 2); Grid and the rule still open.* The greyed captions disappear: a submenu's own name
+*Agreed (Iterations 2–3).* The greyed captions disappear: a submenu's own name
 replaces them.
 
 ```
@@ -141,8 +141,20 @@ replaces them.
 The docs name ⚙ menu entries ~23 times in each README, ~21 in each GLOSSARY, ~22 in RULES.md, 2–3 in
 SHORTCUTS. Each mention of an entry moved or renamed is updated to its new path — *the ⚙ menu's
 **File explorer › Pages per load*** — in the English and French versions in the same commit
-(`../CLAUDE.md` § French Versions). RULES.md gains a short § on the ⚙ menu's grouping, so a new setting
-lands in its group rather than at the first level.
+(`../CLAUDE.md` § French Versions).
+
+### New Rule — RULES.md § Settings Menu
+
+A new section of RULES.md, after § App Settings:
+
+- The ⚙ menu is **grouped by meaning**: its first level holds Language / Langue, Start with Windows, the
+  subject submenus — **Grid**, **File explorer**, **Analysis** (Text (OCR), People, Image content),
+  **Online services** — then Memory, Component updates…, Keyboard shortcuts…, Open app folder.
+- **A new entry goes into the submenu of its subject**, never on the first level; a subject with no
+  submenu yet gets one when it has two entries or more. Inside a submenu, the toggle turning a feature on
+  comes first, its settings after it, a destructive action (*Forget…*) last after a separator.
+- No greyed caption: a submenu's name says its subject. A label inside a submenu does not repeat it
+  (*Pages per load*, not *File explorer pages per load*).
 
 ---
 
@@ -168,9 +180,9 @@ UI languages.
       submenu?~~ → First level
 - [x] ~~GIPHY and X account: grouped under **Online services** (draft), or GIPHY under *File explorer*
       (its views live there) and X account left alone?~~ → **Online services**
-- [ ] *Twitter corners by default* and *Video size*: under **Grid** (draft), or Video size apart, in an
-      **Export** group?
-- [ ] A new rule in RULES.md fixing the groups, so a future setting lands in its group?
+- [x] ~~*Twitter corners by default* and *Video size*: under **Grid** (draft), or Video size apart, in an
+      **Export** group?~~ → Both under **Grid**
+- [x] ~~A new rule in RULES.md fixing the groups, so a future setting lands in its group?~~ → Yes, § Settings Menu
 
 ---
 
@@ -194,6 +206,11 @@ The draft confirmed on four points (Q&A 5–8): the three analysis blocks under 
 each *Forget…* entry at the end of its own group after a separator; *Memory* and *Component updates…*
 kept on the first level; GIPHY and X account under **Online services**.
 
+### Iteration 3 — 2026-11-20
+
+*Video size* stays under **Grid** with the other composition settings (Q&A 9). A RULES.md § Settings
+Menu is added to the plan, fixing the groups and where a new entry goes (Q&A 10). No open question left.
+
 ---
 
 ## Implementation Log
@@ -207,7 +224,7 @@ says so rather than staying blank.
 | Unit tests | | | None planned — nothing testable changes (§ Test Impact) |
 | README | | | |
 | GLOSSARY | | | |
-| RULES.md | | | |
+| RULES.md | | | New § Settings Menu, and the entries' mentions |
 | SHORTCUTS | | | |
 
 ---
@@ -226,8 +243,8 @@ Questions asked by the agent during design, with user responses.
 | 6 | Forget entries: in their group, or a Forget group? | At the end of their group, after a separator | 2026-11-20 |
 | 7 | Memory and Component updates: first level or an Engines submenu? | First level | 2026-11-20 |
 | 8 | GIPHY and X account: Online services, or GIPHY under File explorer? | Online services | 2026-11-20 |
-| 9 | Video size: under Grid, or an Export group? | | |
-| 10 | A RULES.md rule fixing the groups? | | |
+| 9 | Video size: under Grid, or an Export group? | Under Grid | 2026-11-20 |
+| 10 | A RULES.md rule fixing the groups? | Yes | 2026-11-20 |
 
 ---
 
