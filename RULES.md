@@ -1341,6 +1341,22 @@ What the indexed images **show**, analysed offline and searched under 💡 in Fr
   (`UI/IndexToolTip`): each icon a Segoe UI Emoji glyph in a colour of its own, as the tiles' light bulb —
   GDI draws no full-colour emoji. The explorer's tiles only; a new kind of indexed content adds its line
   there.
+- **The French search** (origin: `workfiles/20261117-french-explorer-search.md`): an app setting of the ⚙ menu, off by
+  default, opt-in like *Captions* (`AppSettings.FrenchSearch`) — a search under 💡 translated from French into English by
+  the **translation engine**, Opus-MT fr-en (CC-BY 4.0, `TranslationEngineFiles`), never shipped, installed from the
+  Component updates window into **`translation-engine\` next to the exe**, the window opened on its row when the setting is
+  turned on without it, the setting turned off again. It runs on the OCR engine's ONNX Runtime, loaded at the first search
+  needing it and released after 5 minutes unused (`QueryTranslator`). The query is the text typed, lowercased, its accents
+  kept, translated **as a whole**, off the UI thread once the typing pauses, kept for the session.
+  - **A second query** (`FileSearch.WithTranslation`): every word of the translation (`FileSearch.TranslatedWords`) found in
+    the file's content text — never its path, never the Tags, which hold the French words already (`ContentIndex.HitOf`'s
+    `translated`) — each under its best form, an English plural also without its final `s` (`FileSearch.FormsOf`); ranked
+    as the English query's content match would be, its levels scaled to the typed words' count, a file found both ways
+    keeping its better number. A translation equal to the query adds nothing.
+  - **Shown** after the count on the caption line — the search view's caption, the folder view's breadcrumb —
+    `3 results · vin → wine`; the excerpt, the arrow and the highlights on the English word.
+  - **The query only is translated**: the Caption slot stays English, nothing re-indexed. A new English-only slot is read
+    through the translation by itself; a new reader of a content word a translation found passes `translated` too.
 - Everything stays on this machine; out of the undo history.
 
 ## File Explorer Sections
