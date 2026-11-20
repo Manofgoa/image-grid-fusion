@@ -364,7 +364,8 @@ The effects a target carries, seen without selecting it (origin: `workfiles/2026
 - **Its icons take the mouse on their own area only**, before every other gesture: hovered, an icon's tooltip gives its
   effect's line (`ActiveEffects.Describe`, `Crop — 16:9`), the chip's the lines it stands for; clicked, it selects its
   target — the cell, the layer, the background's edit view — and that effect's tab (`EffectStripClicked`), turning
-  nothing on or off.
+  nothing on or off; with **Ctrl**, it also turns the effect off, its settings kept, as the tab's checkbox does
+  (`MainForm.StripClicked` → `ToggleEffect`), an effect already off left off.
 
 ### On-Cell Handles
 
