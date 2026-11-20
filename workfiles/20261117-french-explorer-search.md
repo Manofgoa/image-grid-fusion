@@ -61,16 +61,20 @@ Agreed with the user (Q&A 5 and 6).
   `Joined` or `Weak` in an OCR text, with its level (whole, word start, inside) — as if `wine` had been typed.
 - **Phrases are translated as a whole**: the model reads the query as one text — `pomme de terre` → *potato*,
   `vin rouge` → *red wine* — never word by word.
-- **Two queries, a file found by either**: the typed query as today, and its translation as a **second query** — its
-  English words split and folded like the typed ones (`FileSearch.Words`), **every one of them** found in the file (the
-  AND of `Rank.Of`), never mixed with the typed words. A file found by both keeps its better rank; a file found by the
-  translation alone is ranked as if the English query had been typed. A translation equal to the folded query adds
-  nothing (an English query typed, a proper name).
+- **Two queries, a file found by either** (`FileSearch.WithTranslation`): the typed query as today, and its translation
+  as a **second query** — its English words folded, taken from the punctuation around them, an apostrophe inside a word
+  kept (`FileSearch.TranslatedWords`), **every one of them** found in the file's content text, never mixed with the
+  typed words, never in its path. A file found by both keeps its better tier number; a file found by the translation
+  alone is ranked as a content match of the English query would be, its whole and word-start counts scaled to the typed
+  words' count (rounded down) so the numbers compare. A translation equal to the folded query adds nothing (an English
+  query typed, a proper name).
 - **Inflection**: left to the model (`vins` → *wines*). An English word of the translation ending in `s` is also looked
-  up **without its final `s`** (*wines* → *wine*), the better of the two taken: `vins` finds *a bottle of wine*. Only on
-  the translation's side — the typed words are looked up as typed.
-- **The excerpt**: `WordsAround` returns the words around the English word that matched, and the Details view
-  highlights it (`wine`), not the French word typed.
+  up **without its final `s`** (*wines* → *wine*), the better of the two taken (`FileSearch.FormsOf`): `vins` finds *a
+  bottle of wine*. Not after another `s` (*glass*) nor in a word of two letters (*is*). Only on the translation's side —
+  the typed words are looked up as typed.
+- **The excerpt**: `WordsAround` returns the words around the English word that matched — the form found, the tags not
+  read for it (`translated`, `FileExplorerPanel.IsTranslatedWord`) — and the Details view highlights it (`wine`) beside
+  the French words typed.
 - **Direction**: French → English only, whatever the UI language — an English query already reads the caption.
 - **Off the UI thread**: the translation of a query runs in the background, the typed query's results shown at once
   and the translation's merged in when it arrives; a query's translation kept for the session (a small cache by
@@ -79,10 +83,12 @@ Agreed with the user (Q&A 5 and 6).
   *Captions* and beside it: turned on without the translation engine, it opens the Component updates window on its row
   and goes back to off (§ Downloadable Components). Off, the search reads the typed words only. *Forget visual
   analysis…* leaves it alone — it stores nothing.
-- **The translation used is shown** at the end of the list's caption line (the breadcrumb's line), `vin → wine`, once
-  it has arrived and while it adds something — its tooltip saying the English words were looked for in the captions
-  and the texts read. Nothing shown while the setting is off, before the translation arrives, or when it equals the
-  query. Its texts in `Strings.resx` and `Strings.fr.resx`.
+- **The translation used is shown** after the count on the list's caption line — the search view's caption, the folder
+  view's breadcrumb — `3 results · vin → wine`, once it has arrived and while it adds something; the search view's
+  caption has a tooltip saying the English words were looked for in the captions and the texts read (the breadcrumb
+  keeps its own per-segment tooltips). Nothing shown while the setting is off or 💡 released, before the translation
+  arrives, or when it equals the query. Its texts in `Strings.resx` and `Strings.fr.resx`; the ⚙ entry's icon 🌐
+  (`UiIcons.Translate`). Code: `UI/FileExplorerPanel.Translation.cs`.
 
 ---
 
@@ -90,17 +96,21 @@ Agreed with the user (Q&A 5 and 6).
 
 The model and how it runs — proposed, the user's choice being an offline model (Q&A 5).
 
-- **Opus-MT fr-en** (Helsinki-NLP, MarianMT, CC-BY 4.0), its ONNX export quantized (`Xenova/opus-mt-fr-en`, about
-  100 MB with the decoder merged): an encoder, a decoder, its SentencePiece source model (`source.spm`) and its
-  vocabulary (`vocab.json`). A **component** like the others (§ Downloadable Components): never shipped, registered in
+- **Opus-MT fr-en** (Helsinki-NLP, MarianMT, CC-BY 4.0), its ONNX export quantized (`Xenova/opus-mt-fr-en`, pinned to
+  revision `6b166a18`, about 110 MB): the encoder and the plain decoder — no past cache, the few tokens of a query
+  recomputed at each step, 50 to 150 ms a query —, its SentencePiece source model (`source.spm`) and its vocabulary
+  (`vocab.json`), the pieces given their ids by the vocabulary (`MarianVocabulary`), EOS 0, the decoder starting from
+  the pad token 59513 and never generating it (`OpusMtTranslator`, `GreedyDecoder`), 32 tokens at most. A **component** like the others (§ Downloadable Components): never shipped, registered in
   `ComponentRegistry`, its pinned files and SHA-256 in a `TranslationEngineFiles`, installed from the Component
-  updates window into **`translation-engine\` next to the exe**.
+  updates window into **`translation-engine\` next to the exe** — the component `translation-opus-mt-fr-en`,
+  *Translation engine — Opus-MT fr-en*.
 - **Runs on the OCR engine's ONNX Runtime**, on the CPU, its row installed with it when missing, like the face and
   vision engines.
 - **Tokenized with `Microsoft.ML.Tokenizers`'s `SentencePieceTokenizer`**, already used for SigLIP 2's text model
   (`TextEncoder`); decoded greedily, the way `Captioner` decodes Florence-2, a few tokens for a query.
-- **Loaded at the first search needing it, released after 5 minutes unused**, like the text model; released by
-  `IComponentsHost.ReleaseAsync` before an update swaps its files.
+- **Loaded at the first search needing it, released after 5 minutes unused**, like the text model, on its timer
+  (`QueryTranslator.Release`); released at once before an update swaps its files (`FileExplorerPanel.SuspendEngines`,
+  through `IComponentsHost.ReleaseAsync`) and when the setting is turned off.
 - **Without it**, or with *French search* off, the search works as today, the typed words only.
 
 ---
@@ -188,16 +198,37 @@ of the translation is also looked up **without its final `s`**; the translation 
 *French search*, off by default, its engine offered when turned on; the translation used is **shown** at the end of
 the caption line, `vin → wine`. § Query Translation, § Documentation and § Test Impact updated. No question left open.
 
+### Iteration 4 — 2026-11-20 — ✅ Implemented
+
+Go given (Q&A 7): code, unit tests and documentation, in a worktree (`feature/french-explorer-search`). The design
+above is frozen as the run's scope.
+
+### Iteration 5 — 2026-11-20 — 🧭 Implementation choices
+
+Choices the run took where the frozen design left them open — no project rule broken:
+
+- **The plain decoder**, not the merged one: `decoder_model_quantized.onnx` takes no past cache, so a step recomputes
+  the few tokens of a query — 50 to 150 ms a query on the CPU, checked on the real model (`vin` → *wine*, `pomme de
+  terre` → *potato*, `chien sur la plage` → *dog on the beach*, `Macron` → *Macron*). About 110 MB with the encoder.
+- **The tier of a translated match**: its whole and word-start counts scaled to the typed words' count, rounded down, so
+  its number compares with the typed matches' (`FileSearch.WithTranslation`).
+- **The final `s`** is not dropped after another `s` (*glass*) nor from a word of two letters (*is*).
+- **The translation's words** are taken from the punctuation around them, an apostrophe inside a word kept (*cat's*).
+- **The tooltip** is the search view's caption's only: the folder view's breadcrumb keeps its own per-segment tooltips.
+- **Turned off**, the setting releases the engine at once; the translations stay kept for the session.
+- **The ⚙ entry** sits after *Captions*, its icon 🌐; the component is `translation-opus-mt-fr-en`.
+- **RULES.md**: one bullet in § Image Content Analysis; § Downloadable Components needed none — its rules are generic.
+
 ---
 
 ## Implementation Log
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | | | |
-| Unit tests | | | |
-| README | | | |
-| RULES.md, GLOSSARY | | | |
+| Code | 4 | 2026-11-20 | Engine (`TranslationEngineFiles`, `OpusMtTranslator`, `QueryTranslator`), search (`FileSearch.WithTranslation`, `ContentIndex`'s `translated`), ⚙ setting and caption line (`FileExplorerPanel.Translation.cs`) |
+| Unit tests | 4 | 2026-11-20 | `QueryTranslatorTests`, `ContentIndexTranslationTests`, `FileSearchTranslationTests` — 15 tests, passing |
+| README | 4 | 2026-11-20 | `README.md` / `README.fr.md` § What the images show |
+| RULES.md, GLOSSARY | 4 | 2026-11-20 | RULES.md § Image Content Analysis; GLOSSARY *French search*, *Translation engine*, *Caption* (EN and FR) |
 
 ---
 
@@ -211,6 +242,7 @@ the caption line, `vin → wine`. § Query Translation, § Documentation and § 
 | 4 | Straightforward or tricky to explore? | Straightforward — a single scout pass | 2026-11-17 |
 | 5 | Open Questions 1–4: the translation's source, the slots read, the grade, phrases | An offline model; the caption and the OCR texts; graded as the word itself; as a phrase | 2026-11-17 |
 | 6 | Open Questions 7–10: combining, plurals, activation, display | Two queries; also without the final `s`; a ⚙ setting, off by default; shown on the caption line | 2026-11-20 |
+| 7 | Go: scope and where | Code, unit tests and documentation; a worktree | 2026-11-20 |
 
 ---
 

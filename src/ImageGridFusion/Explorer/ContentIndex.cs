@@ -115,18 +115,20 @@ internal sealed class ContentIndex
     /// <summary>
     /// How a file's content holds <paramref name="foldedWord"/> — accents and case ignored — the best way
     /// any slot holds it (<see cref="ContentHit"/>); null when no slot does, or the file has no text yet.
+    /// <paramref name="translated"/>: a word of the query's translation, the tags — which hold the French words
+    /// already — not read (workfiles/20261117-french-explorer-search.md § Query Translation).
     /// </summary>
-    public ContentHit? HitOf(string relativePath, string foldedWord) =>
-        this._texts.TryGetValue(relativePath, out var text) && Find(text, foldedWord) is var (_, _, grade, level) ? new ContentHit(grade, level) : null;
+    public ContentHit? HitOf(string relativePath, string foldedWord, bool translated = false) =>
+        this._texts.TryGetValue(relativePath, out var text) && Find(text, foldedWord, translated) is var (_, _, grade, level) ? new ContentHit(grade, level) : null;
 
     /// <summary>
     /// The words of a file's text around the first one holding <paramref name="foldedWord"/> — accents
     /// and case ignored — <paramref name="around"/> on each side, an ellipsis where the text goes on;
-    /// null when the text does not hold it.
+    /// null when the text does not hold it. <paramref name="translated"/>: as <see cref="HitOf"/>.
     /// </summary>
-    public string? ExcerptOf(string relativePath, string foldedWord, int around)
+    public string? ExcerptOf(string relativePath, string foldedWord, int around, bool translated = false)
     {
-        if (this.WordsAround(relativePath, foldedWord) is not var (words, at))
+        if (this.WordsAround(relativePath, foldedWord, translated) is not var (words, at))
         {
             return null;
         }
@@ -141,11 +143,11 @@ internal sealed class ContentIndex
     /// The text of the slot that holds <paramref name="foldedWord"/> best — accents and case ignored —
     /// as words, with the index of the first one holding it, or of the first one of the run of words
     /// whose letters hold it once the spaces are removed; null when no slot holds it. The Details view
-    /// fits as many of them around it as its row holds.
+    /// fits as many of them around it as its row holds. <paramref name="translated"/>: as <see cref="HitOf"/>.
     /// </summary>
-    public (string[] Words, int At)? WordsAround(string relativePath, string foldedWord)
+    public (string[] Words, int At)? WordsAround(string relativePath, string foldedWord, bool translated = false)
     {
-        if (!this._texts.TryGetValue(relativePath, out var text) || Find(text, foldedWord) is not var (slot, joined, _, _))
+        if (!this._texts.TryGetValue(relativePath, out var text) || Find(text, foldedWord, translated) is not var (slot, joined, _, _))
         {
             return null;
         }
@@ -169,11 +171,11 @@ internal sealed class ContentIndex
     /// Where the OCR recognised <paramref name="foldedWord"/> — accents and case ignored — in fractions
     /// of the image, in the slot that holds it best: the box of the first word holding it, or the union
     /// of the boxes of the run of words whose letters hold it once the spaces are removed; null for a
-    /// file read as text, or a word it did not place.
+    /// file read as text, or a word it did not place. <paramref name="translated"/>: as <see cref="HitOf"/>.
     /// </summary>
-    public RectangleF? SpotOf(string relativePath, string foldedWord)
+    public RectangleF? SpotOf(string relativePath, string foldedWord, bool translated = false)
     {
-        if (!this._texts.TryGetValue(relativePath, out var text) || Find(text, foldedWord) is not var (slot, joined, _, _) || slot.Boxes is not { } boxes)
+        if (!this._texts.TryGetValue(relativePath, out var text) || Find(text, foldedWord, translated) is not var (slot, joined, _, _) || slot.Boxes is not { } boxes)
         {
             return null;
         }
@@ -368,8 +370,9 @@ internal sealed class ContentIndex
     /// whole word, then one holding it at a word's start or inside one. Within a grade, the slot holding it
     /// at its best level (<see cref="FileSearch.LevelOf"/>), the first in the slots' order on a tie; a word
     /// found joined is inside one. See workfiles/20261105-whole-word-search-ranking.md § Content Ranking.
+    /// A word of the query's translation (<paramref name="translated"/>) is not looked for in the tags.
     /// </summary>
-    private static (SlotText Slot, bool Joined, ContentGrade Grade, WordLevel Level)? Find(ContentText text, string foldedWord)
+    private static (SlotText Slot, bool Joined, ContentGrade Grade, WordLevel Level)? Find(ContentText text, string foldedWord, bool translated)
     {
         bool canJoin = foldedWord.Length >= FileSearch.JoinedMinLength;
         (SlotText Slot, bool Joined, ContentGrade Grade, WordLevel Level)? sure = null;
@@ -378,7 +381,7 @@ internal sealed class ContentIndex
         (SlotText Slot, bool Joined, ContentGrade Grade, WordLevel Level)? seen = null;
         for (int i = 0; i < text.Slots.Length; i++)
         {
-            if (text.Slots[i] is not { } slot)
+            if (text.Slots[i] is not { } slot || (translated && (ContentSlot)i == ContentSlot.Tags))
             {
                 continue;
             }

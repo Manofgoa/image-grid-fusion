@@ -35,6 +35,7 @@
   <data name="CompPurposeMobileSam" xml:space="preserve"><value>Picks the object under a click, for the Cutout's Pick mode</value></data>
   <data name="CompPurposeOcrModels" xml:space="preserve"><value>Reads the text in images and PDF pages for the content search (💡), in a pass of its own after Windows OCR</value></data>
   <data name="CompPurposeOnnxRuntime" xml:space="preserve"><value>Runs every engine's models: needed by all of them. Loaded once an engine has run: replaced at the next start</value></data>
+  <data name="CompPurposeOpusMt" xml:space="preserve"><value>Translates a search typed in French into English, so the search under 💡 finds the captions and the texts written in English (French search)</value></data>
   <data name="CompPurposeRealEsrgan" xml:space="preserve"><value>Enlarges a small image ×2 or ×4, for the Upscale effect's Quality model</value></data>
   <data name="CompPurposeRealEsrganCompact" xml:space="preserve"><value>Enlarges a small image ×2 or ×4 many times faster, a little less finely, for the Upscale effect's Fast model</value></data>
   <data name="CompPurposeSFace" xml:space="preserve"><value>Tells the faces apart, to group them into people in the People view</value></data>
@@ -405,6 +406,9 @@ In the folder view, the folders come first, A→Z.</value></data>
   <data name="ExplorerTipThumbnails" xml:space="preserve"><value>Thumbnails: tiles, as many per row as fit</value></data>
   <data name="ExplorerTipTileSize" xml:space="preserve"><value>Tile size: {0} px</value></data>
   <data name="ExplorerTitleFiles" xml:space="preserve"><value>Files</value></data>
+  <data name="ExplorerTranslation" xml:space="preserve"><value>{0} · {1} → {2}</value></data>
+  <data name="ExplorerTranslationFailed" xml:space="preserve"><value>The translation engine could not translate the search: {0}</value></data>
+  <data name="ExplorerTranslationTip" xml:space="preserve"><value>The search also looked for its English translation, {0}, in the captions and the texts read</value></data>
   <data name="ExplorerUnnamed" xml:space="preserve"><value>Unnamed</value></data>
   <data name="ExplorerUnnamedFaceOne" xml:space="preserve"><value>1 unnamed face</value></data>
   <data name="ExplorerUnnamedFaces" xml:space="preserve"><value>{0} unnamed faces</value></data>
@@ -678,6 +682,7 @@ Restart the app now?</value></data>
   <data name="MainNeedCutoutEngine" xml:space="preserve"><value>The Cutout's Subject and Pick modes need the cutout engine to find what to keep.</value></data>
   <data name="MainNeedFaceEngine" xml:space="preserve"><value>The face analysis groups the faces of the base folder's images into people with the face engine. Turn it on again once the engine is installed.</value></data>
   <data name="MainNeedOcrEngine" xml:space="preserve"><value>The content search reads the stylised, curved or inverted text Windows OCR misses with RapidOCR, a second OCR engine. Without it, Windows OCR alone reads the images.</value></data>
+  <data name="MainNeedTranslationEngine" xml:space="preserve"><value>The French search translates the queries with the translation engine. Turn it on again once the engine is installed.</value></data>
   <data name="MainNeedUpscaleEngine" xml:space="preserve"><value>The Upscale effect's {0} model enlarges an image with the upscale engine. Click Upscale again once it is installed.</value></data>
   <data name="MainNeedVisionEngine" xml:space="preserve"><value>The visual analysis tags the base folder's images and finds them by what they show with the vision engine. Turn it on again once the engine is installed.</value></data>
   <data name="MainNotifyCopied" xml:space="preserve"><value>{0} copied</value></data>
@@ -766,6 +771,8 @@ Restart the app now?</value></data>
   <data name="MainSettingsForgetFacesTip" xml:space="preserve"><value>Deletes every face found and every person named, hidden or merged — files.faces and people.json — and turns the face analysis off</value></data>
   <data name="MainSettingsForgetVisual" xml:space="preserve"><value>Forget visual analysis…</value></data>
   <data name="MainSettingsForgetVisualTip" xml:space="preserve"><value>Deletes every embedding, tag and caption — files.vision and the tags and captions of files.content — and turns the visual analysis and the captions off</value></data>
+  <data name="MainSettingsFrenchSearch" xml:space="preserve"><value>French search</value></data>
+  <data name="MainSettingsFrenchSearchTip" xml:space="preserve"><value>Whether a search under 💡 is also translated from French into English on this computer, so a French word finds the captions and the texts read in English — vin finds a bottle of wine; off until turned on, remembered between sessions</value></data>
   <data name="MainSettingsGapBarsCenter" xml:space="preserve"><value>Image center</value></data>
   <data name="MainSettingsGapBarsEdges" xml:space="preserve"><value>Image edges</value></data>
   <data name="MainSettingsGapBarsFrom" xml:space="preserve"><value>Gap bars from</value></data>
@@ -779,6 +786,7 @@ Restart the app now?</value></data>
   <data name="MainSettingsXSignedIn" xml:space="preserve"><value>Signed in to X</value></data>
   <data name="MainSettingsXSignOut" xml:space="preserve"><value>Sign out</value></data>
   <data name="MainSettingsXSignOutTip" xml:space="preserve"><value>Deletes the X session the app keeps</value></data>
+  <data name="MainStatusNotSavedFrenchSearch" xml:space="preserve"><value>French search not remembered: {0}</value></data>
   <data name="MainXSignInTitle" xml:space="preserve"><value>Sign in to X</value></data>
   <data name="MainXSignOutTitle" xml:space="preserve"><value>X account</value></data>
   <data name="MainXSignOutConfirm" xml:space="preserve"><value>Sign out of X? The session the app keeps is deleted: the posts X shows to signed-in accounts only will not load any more.</value></data>
