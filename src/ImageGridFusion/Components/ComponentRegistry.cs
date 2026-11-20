@@ -21,6 +21,7 @@ internal static class ComponentRegistry
     public const string VisionModels = "vision-siglip2-models";
     public const string VisionTokenizer = "vision-siglip2-tokenizer";
     public const string CaptionModels = "caption-florence2";
+    public const string TranslationModels = "translation-opus-mt-fr-en";
     public const string CutoutSubject = "cutout-isnet";
     public const string CutoutPick = "cutout-mobilesam";
     public const string Upscale = "upscale-realesrgan";
@@ -63,6 +64,8 @@ internal static class ComponentRegistry
                 Strings.CompPurposeSigLipTokenizer, VisionEngineFiles.Folder, [VisionEngineFiles.TokenizerFile]),
             Hf(CaptionModels, "Caption engine — Florence-2", "MIT", "d59e0797",
                 Strings.CompPurposeFlorence, VisionEngineFiles.Folder, CaptionEngineFiles.Files),
+            Hf(TranslationModels, "Translation engine — Opus-MT fr-en", "CC-BY 4.0", "6b166a18",
+                Strings.CompPurposeOpusMt, TranslationEngineFiles.Folder, TranslationEngineFiles.Files),
             new(CutoutSubject, ComponentGroup.Engines, "Cutout engine — IS-Net", Strings.CompPurposeIsNet, "Apache 2.0",
                 CutoutEngineFiles.Folder, Version("v0.0.0", CutoutEngineFiles.SubjectFile), new GitHubReleaseSource("danielgatis/rembg", "v0.0.0", CutoutEngineFiles.SubjectModel, null)),
             Hf(CutoutPick, "Cutout engine — MobileSAM", "MIT", "0d3b4033",

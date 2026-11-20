@@ -35,6 +35,7 @@
   <data name="CompPurposeMobileSam" xml:space="preserve"><value>Sélectionne l'objet sous un clic, pour le mode Sélection du Détourage</value></data>
   <data name="CompPurposeOcrModels" xml:space="preserve"><value>Lit le texte des images et des pages PDF pour la recherche dans le contenu (💡), dans une passe à part après l'OCR de Windows</value></data>
   <data name="CompPurposeOnnxRuntime" xml:space="preserve"><value>Exécute les modèles de chaque moteur : nécessaire à tous. Chargé dès qu'un moteur a tourné : remplacé au prochain démarrage</value></data>
+  <data name="CompPurposeOpusMt" xml:space="preserve"><value>Traduit en anglais une recherche tapée en français, pour que la recherche sous 💡 trouve les descriptions et les textes écrits en anglais (Recherche en français)</value></data>
   <data name="CompPurposeRealEsrgan" xml:space="preserve"><value>Agrandit une petite image ×2 ou ×4, pour le modèle Qualité de l'effet Agrandissement</value></data>
   <data name="CompPurposeRealEsrganCompact" xml:space="preserve"><value>Agrandit une petite image ×2 ou ×4 bien plus vite, un peu moins finement, pour le modèle Rapide de l'effet Agrandissement</value></data>
   <data name="CompPurposeSFace" xml:space="preserve"><value>Distingue les visages, pour les regrouper en personnes dans la vue Personnes</value></data>
@@ -398,6 +399,9 @@ Dans la vue Dossiers, les dossiers viennent en premier, de A à Z.</value></data
   <data name="ExplorerTipThumbnails" xml:space="preserve"><value>Miniatures : des tuiles, autant par ligne que la largeur en permet</value></data>
   <data name="ExplorerTipTileSize" xml:space="preserve"><value>Taille des tuiles : {0} px</value></data>
   <data name="ExplorerTitleFiles" xml:space="preserve"><value>Fichiers</value></data>
+  <data name="ExplorerTranslation" xml:space="preserve"><value>{0} · {1} → {2}</value></data>
+  <data name="ExplorerTranslationFailed" xml:space="preserve"><value>Le moteur de traduction n'a pas pu traduire la recherche : {0}</value></data>
+  <data name="ExplorerTranslationTip" xml:space="preserve"><value>La recherche a aussi cherché sa traduction anglaise, {0}, dans les descriptions et les textes lus</value></data>
   <data name="ExplorerUnnamed" xml:space="preserve"><value>Sans nom</value></data>
   <data name="ExplorerUnnamedFaceOne" xml:space="preserve"><value>1 visage sans nom</value></data>
   <data name="ExplorerUnnamedFaces" xml:space="preserve"><value>{0} visages sans nom</value></data>
@@ -638,6 +642,7 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainNeedCutoutEngine" xml:space="preserve"><value>Les modes Sujet et Sélection du Détourage ont besoin du moteur de détourage pour trouver ce qu'il faut garder.</value></data>
   <data name="MainNeedFaceEngine" xml:space="preserve"><value>L'analyse des visages regroupe en personnes les visages des images du dossier de base grâce au moteur de visages. Réactivez-la une fois le moteur installé.</value></data>
   <data name="MainNeedOcrEngine" xml:space="preserve"><value>La recherche de contenu lit avec RapidOCR, un second moteur OCR, le texte stylisé, courbe ou inversé que l'OCR de Windows manque. Sans lui, l'OCR de Windows lit seul les images.</value></data>
+  <data name="MainNeedTranslationEngine" xml:space="preserve"><value>La recherche en français traduit les requêtes avec le moteur de traduction. Réactivez-la une fois le moteur installé.</value></data>
   <data name="MainNeedUpscaleEngine" xml:space="preserve"><value>Le modèle {0} de l'effet Agrandissement agrandit une image avec le moteur d'agrandissement. Cliquez de nouveau sur Agrandir une fois celui-ci installé.</value></data>
   <data name="MainNeedVisionEngine" xml:space="preserve"><value>L'analyse visuelle étiquette les images du dossier de base et les retrouve par ce qu'elles montrent grâce au moteur de vision. Réactivez-la une fois le moteur installé.</value></data>
   <data name="MainNotifyCopied" xml:space="preserve"><value>{0} copié</value></data>
@@ -726,6 +731,8 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainSettingsForgetFacesTip" xml:space="preserve"><value>Supprime chaque visage trouvé et chaque personne nommée, masquée ou fusionnée — files.faces et people.json — et désactive l'analyse des visages</value></data>
   <data name="MainSettingsForgetVisual" xml:space="preserve"><value>Oublier l'analyse visuelle…</value></data>
   <data name="MainSettingsForgetVisualTip" xml:space="preserve"><value>Supprime chaque plongement, étiquette et description — files.vision et les étiquettes et descriptions de files.content — et désactive l'analyse visuelle et les descriptions</value></data>
+  <data name="MainSettingsFrenchSearch" xml:space="preserve"><value>Recherche en français</value></data>
+  <data name="MainSettingsFrenchSearchTip" xml:space="preserve"><value>Indique si une recherche sous 💡 est aussi traduite du français vers l'anglais sur cet ordinateur, pour qu'un mot français trouve les descriptions et les textes lus en anglais — vin trouve a bottle of wine ; désactivée tant qu'on ne l'active pas, mémorisée d'une session à l'autre</value></data>
   <data name="MainSettingsGapBarsCenter" xml:space="preserve"><value>Centre de l'image</value></data>
   <data name="MainSettingsGapBarsEdges" xml:space="preserve"><value>Bords de l'image</value></data>
   <data name="MainSettingsGapBarsFrom" xml:space="preserve"><value>Barres d'écart depuis</value></data>
@@ -737,6 +744,7 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainSettingsXSignedIn" xml:space="preserve"><value>Connecté à X</value></data>
   <data name="MainSettingsXSignOut" xml:space="preserve"><value>Se déconnecter</value></data>
   <data name="MainSettingsXSignOutTip" xml:space="preserve"><value>Supprime la session X que garde l'app</value></data>
+  <data name="MainStatusNotSavedFrenchSearch" xml:space="preserve"><value>Recherche en français non mémorisée : {0}</value></data>
   <data name="MainXSignInTitle" xml:space="preserve"><value>Se connecter à X</value></data>
   <data name="MainXSignOutTitle" xml:space="preserve"><value>Compte X</value></data>
   <data name="MainXSignOutConfirm" xml:space="preserve"><value>Se déconnecter de X ? La session que garde l'app est supprimée : les publications que X ne montre qu'aux comptes connectés ne se chargeront plus.</value></data>
