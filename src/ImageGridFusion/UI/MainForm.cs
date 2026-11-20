@@ -1118,7 +1118,7 @@ internal sealed partial class MainForm : Form
         _resetButton.SizeChanged += (_, _) => FitEffectRows();
         _tabsRow.Paint += (_, e) => PaintOptionsEdge(e.Graphics, _tabsRow, standing: false);
         _effectTabs.TabClicked += (_, effect) => SelectEffect(effect);
-        this._preview.EffectStripClicked += (_, effect) => this.SelectEffect(effect);
+        this._preview.EffectStripClicked += (_, click) => this.StripClicked(click);
         _effectTabs.CheckClicked += (_, effect) => ToggleEffect(effect);
         _toolTip.SetToolTip(_effectResetButton, Strings.MainEffectResetTip);
         _toolTip.SetToolTip(_resetButton, Strings.MainResetTip);
@@ -4262,6 +4262,19 @@ internal sealed partial class MainForm : Form
 
         _selectedEffect = effect;
         UpdateEffects();
+    }
+
+    /// <summary>
+    /// A click on an icon of the effects strip selects its effect's tab; with Ctrl, it also unchecks it — the effect off,
+    /// its settings kept —, an effect already off left as it is (workfiles/20261120-active-effects-visible.md, Iteration 6).
+    /// </summary>
+    private void StripClicked(GridPreview.EffectStripClick click)
+    {
+        this.SelectEffect(click.Effect);
+        if (click.TurnOff && this._preview.SelectedImage?.Look.IsActive(click.Effect) == true)
+        {
+            this.ToggleEffect(click.Effect);
+        }
     }
 
     /// <summary>A click on a tab's checkbox turns its effect on or off, keeping its settings, and selects the tab.</summary>

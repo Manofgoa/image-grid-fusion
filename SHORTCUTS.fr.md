@@ -49,6 +49,7 @@ Dans un champ de texte, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kb
 | <kbd>Shift</kbd> maintenu en glissant une image | Ignorer les arrêts magnétiques |
 | <kbd>Double-clic</kbd> sur un séparateur | Le remettre là où la disposition le place |
 | <kbd>Clic</kbd> sur une icône du bandeau d'effets d'une cellule | Sélectionner la cellule — ou le calque, ou l'image de fond — et l'onglet de cet effet |
+| <kbd>Ctrl</kbd>+<kbd>Clic</kbd> sur une icône du bandeau d'effets d'une cellule | La même chose, et désactiver cet effet — ses réglages gardés |
 
 ## Barres du recadrage et du flou
 

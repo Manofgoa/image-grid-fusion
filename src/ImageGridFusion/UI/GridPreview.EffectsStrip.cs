@@ -21,8 +21,11 @@ internal sealed partial class GridPreview
     private string? _stripTip;
     private bool _backgroundActive;
 
-    /// <summary>A click on an icon of the effects strip, its target selected first: the form selects that effect's tab.</summary>
-    public event EventHandler<ImageEffect>? EffectStripClicked;
+    /// <summary>
+    /// A click on an icon of the effects strip, its target selected first: the form selects that effect's tab, and with
+    /// Ctrl held turns the effect off (iteration 6).
+    /// </summary>
+    public event EventHandler<EffectStripClick>? EffectStripClicked;
 
     /// <summary>Whether the Grid background tab of the Global toolbar is selected: only then does its image show its strip.</summary>
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
@@ -53,6 +56,9 @@ internal sealed partial class GridPreview
     private sealed record StripItem(ImageEffect? Effect, Rectangle Bounds, IReadOnlyList<ImageEffect> Hidden);
 
     private sealed record StripLayout(StripTarget Target, Rectangle Pill, IReadOnlyList<StripItem> Items);
+
+    /// <summary>An icon of the effects strip clicked: its effect, and whether Ctrl was held — the effect then turned off.</summary>
+    public readonly record struct EffectStripClick(ImageEffect Effect, bool TurnOff);
 
     /// <summary>The strips shown now, in the order they are drawn: the background's first, then the cells', then the layers'.</summary>
     private List<StripLayout> StripLayouts()
@@ -288,7 +294,7 @@ internal sealed partial class GridPreview
 
     /// <summary>
     /// A press on a strip's icon: its target selected — a cell, a layer, the background's edit view opened — then, on an
-    /// effect's icon, that effect's tab. Whether the strip took the press.
+    /// effect's icon, that effect's tab, the effect turned off with Ctrl held. Whether the strip took the press.
     /// </summary>
     private bool StripMouseDown(MouseEventArgs e)
     {
@@ -312,7 +318,7 @@ internal sealed partial class GridPreview
 
         if (hit.Item.Effect is { } effect)
         {
-            this.EffectStripClicked?.Invoke(this, effect);
+            this.EffectStripClicked?.Invoke(this, new EffectStripClick(effect, TurnOff: (ModifierKeys & Keys.Control) != 0));
         }
 
         this.UpdateStripHover(e.Location);

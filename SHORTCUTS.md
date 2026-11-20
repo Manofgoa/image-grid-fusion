@@ -48,6 +48,7 @@ In a text field, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kb
 | <kbd>Shift</kbd> held while dragging an image | Ignore the magnetic stops |
 | <kbd>Double-click</kbd> a separator | Put it back where the layout has it |
 | <kbd>Click</kbd> an icon of a cell's effects strip | Select the cell — or the layer, or the background image — and that effect's tab |
+| <kbd>Ctrl</kbd>+<kbd>Click</kbd> an icon of a cell's effects strip | The same, and turn that effect off — its settings kept |
 
 ## Crop and Blur Bars
 
