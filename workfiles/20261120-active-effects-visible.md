@@ -75,7 +75,9 @@ drawn — on a target nobody touched:
   line (`Crop — 16:9`), computed against the target's own default, in the UI language.
 - **Clicking an icon** selects its target — the cell, the layer, or for the background image its edit view
   opened — and **selects that effect's tab** (`GridPreview.EffectStripClicked` → `MainForm.SelectEffect`), its
-  options shown; the effect's on / off is untouched. The `+N` chip only selects the target. The strip takes
+  options shown; the effect's on / off is untouched. **Ctrl + click** does the same and **turns the effect
+  off**, its settings kept — the tab's checkbox unchecked (`MainForm.ToggleEffect`), one undo step; on an
+  effect already off (a cell's Background off) it turns nothing on. The `+N` chip only selects the target. The strip takes
   the mouse on its own icons only (§ On-Cell Handles' priority rule), the rest of the cell keeping its
   gestures. A new shortcut row in `SHORTCUTS.md` / `SHORTCUTS.fr.md` (§ Mouse Over the Grid).
 
@@ -174,6 +176,13 @@ Go given: code, unit tests and documentation, in a worktree (`.claude/worktrees/
 - **Not checked visually by the agent**: the strip shows on hover, which the agent cannot drive on the desktop;
   the instance launched for the user is the check.
 - No project rule broken.
+
+### Iteration 6 — 2026-11-20 — ⚙️ Post-implementation — Ctrl + click turns the effect off
+
+User request: a Ctrl + click on an icon of the strip unchecks its effect. The target and the tab are selected
+as by a plain click, then the effect is turned off through the tab checkbox's route, its settings kept; an
+effect shown while already off is left off. § Clicks and Tooltips updated; `SHORTCUTS.md` / `.fr.md`,
+`RULES.md`, the READMEs and the glossaries follow. No unit test: the change is a UI route.
 
 ---
 
