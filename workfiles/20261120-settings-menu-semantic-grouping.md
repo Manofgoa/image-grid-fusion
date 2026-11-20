@@ -75,7 +75,7 @@ the three analysis blocks are told apart by greyed captions only; every entry st
 
 ## Proposed Menu
 
-*Draft — subject to the open questions below.* The greyed captions disappear: a submenu's own name
+*Draft — Analysis, the Forget entries, Memory / Component updates and Online services agreed (Iteration 2); Grid and the rule still open.* The greyed captions disappear: a submenu's own name
 replaces them.
 
 ```
@@ -160,14 +160,14 @@ UI languages.
 
 ## Open Questions
 
-- [ ] The three analysis blocks: one **Analysis** submenu holding Text, People and Image content (draft),
-      or **three first-level submenus**?
-- [ ] *Forget faces…* and *Forget visual analysis…*: at the end of their own group after a separator
-      (draft), or together in a **Forget / reset data** group?
-- [ ] *Memory* and *Component updates…*: kept on the first level (draft), or grouped in an **Engines**
-      submenu?
-- [ ] GIPHY and X account: grouped under **Online services** (draft), or GIPHY under *File explorer*
-      (its views live there) and X account left alone?
+- [x] ~~The three analysis blocks: one **Analysis** submenu holding Text, People and Image content (draft),
+      or **three first-level submenus**?~~ → One **Analysis** submenu
+- [x] ~~*Forget faces…* and *Forget visual analysis…*: at the end of their own group after a separator
+      (draft), or together in a **Forget / reset data** group?~~ → At the end of their own group, after a separator
+- [x] ~~*Memory* and *Component updates…*: kept on the first level (draft), or grouped in an **Engines**
+      submenu?~~ → First level
+- [x] ~~GIPHY and X account: grouped under **Online services** (draft), or GIPHY under *File explorer*
+      (its views live there) and X account left alone?~~ → **Online services**
 - [ ] *Twitter corners by default* and *Video size*: under **Grid** (draft), or Video size apart, in an
       **Export** group?
 - [ ] A new rule in RULES.md fixing the groups, so a future setting lands in its group?
@@ -187,6 +187,12 @@ Scope settled at scoping: the ⚙ menu only, free depth, regroup and rename allo
 subject. The current menu inventoried from `UI/MainForm.cs:902` and the resources; a first grouping
 drafted — Language and Start with Windows on top, then Grid, File explorer, Analysis (Text, People,
 Image content), Online services, then Memory, Component updates, Keyboard shortcuts, Open app folder.
+
+### Iteration 2 — 2026-11-20
+
+The draft confirmed on four points (Q&A 5–8): the three analysis blocks under one **Analysis** submenu;
+each *Forget…* entry at the end of its own group after a separator; *Memory* and *Component updates…*
+kept on the first level; GIPHY and X account under **Online services**.
 
 ---
 
@@ -216,10 +222,10 @@ Questions asked by the agent during design, with user responses.
 | 2 | How deep may submenus go? | Free — as deep as the meaning calls for | 2026-11-20 |
 | 3 | What freedom on the entries themselves? | Regroup, reorder and rename labels; no entry moved to another menu or a window | 2026-11-20 |
 | 4 | Straightforward or tricky subject? | Straightforward — a single scout pass | 2026-11-20 |
-| 5 | Analysis blocks: one Analysis submenu or three first-level ones? | | |
-| 6 | Forget entries: in their group, or a Forget group? | | |
-| 7 | Memory and Component updates: first level or an Engines submenu? | | |
-| 8 | GIPHY and X account: Online services, or GIPHY under File explorer? | | |
+| 5 | Analysis blocks: one Analysis submenu or three first-level ones? | One Analysis submenu | 2026-11-20 |
+| 6 | Forget entries: in their group, or a Forget group? | At the end of their group, after a separator | 2026-11-20 |
+| 7 | Memory and Component updates: first level or an Engines submenu? | First level | 2026-11-20 |
+| 8 | GIPHY and X account: Online services, or GIPHY under File explorer? | Online services | 2026-11-20 |
 | 9 | Video size: under Grid, or an Export group? | | |
 | 10 | A RULES.md rule fixing the groups? | | |
 
