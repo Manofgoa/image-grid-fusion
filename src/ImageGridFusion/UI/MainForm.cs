@@ -902,7 +902,7 @@ internal sealed partial class MainForm : Form
         this._transportTimer.Tick += (_, _) => this.RefreshTransportPosition();
         this._transportTimer.Start();
         this._toolTip.SetToolTip(this._clearButton, Strings.MainClearAllTip);
-        _settingsMenu.Items.AddRange([this._language, _startWithWindows, _twitterCornersDefault, this._videoSize, this._guideApproach, this._gapBarsFrom, _explorerFolder, this._secondarySources, _explorerPages, this._thumbnailSteps, this._thumbnailWorkers, this._explorerGroups, this._giphyMenu, this._xAccountMenu, new ToolStripSeparator(), this._contentCaption, this._explorerContentSearch, this._rebuildContent, this._ocrResultStyle, new ToolStripSeparator(), this._facesCaption, this._faceAnalysis, this._faceGrouping, this._forgetFaces, new ToolStripSeparator(), this._visualCaption, this._visualAnalysis, this._similarImages, this._captions, this._frenchSearch, this._forgetVisual, new ToolStripSeparator(), this._memoryMenu, new ToolStripSeparator(), this._componentUpdates, this._keyboardShortcuts, this._openAppFolder]);
+        _settingsMenu.Items.AddRange([this._language, _startWithWindows, _twitterCornersDefault, this._videoSize, this._guideApproach, this._gapBarsFrom, _explorerFolder, this._secondarySources, _explorerPages, this._thumbnailSteps, this._thumbnailWorkers, this._explorerGroups, this._giphyMenu, this._downloadHistoryMenu, this._xAccountMenu, new ToolStripSeparator(), this._contentCaption, this._explorerContentSearch, this._rebuildContent, this._ocrResultStyle, new ToolStripSeparator(), this._facesCaption, this._faceAnalysis, this._faceGrouping, this._forgetFaces, new ToolStripSeparator(), this._visualCaption, this._visualAnalysis, this._similarImages, this._captions, this._frenchSearch, this._forgetVisual, new ToolStripSeparator(), this._memoryMenu, new ToolStripSeparator(), this._componentUpdates, this._keyboardShortcuts, this._openAppFolder]);
         // An icon per action and toggle, never on a caption nor a submenu's values (RULES.md § Icons).
         UiIcons.Set(this._language, UiIcons.Language);
         UiIcons.Set(this._startWithWindows, UiIcons.StartWithWindows);
@@ -933,6 +933,7 @@ internal sealed partial class MainForm : Form
         UiIcons.Set(this._keyboardShortcuts, UiIcons.Keyboard);
         UiIcons.Set(this._openAppFolder, UiIcons.OpenFolder);
         this.InitGiphySettings();
+        this.InitDownloadHistorySettings();
         this.InitXAccount();
         UiIcons.Attach(this._settingsMenu);
         for (int pages = FileExplorerPanel.MinPagesPerLoad; pages <= FileExplorerPanel.MaxPagesPerLoad; pages++)
@@ -4199,6 +4200,7 @@ internal sealed partial class MainForm : Form
         }
 
         this.SyncGiphySettings();
+        this.SyncDownloadHistorySettings();
         this.SyncXAccount();
 
         foreach (var item in this._explorerGroups.DropDownItems.OfType<ToolStripMenuItem>()
