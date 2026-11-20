@@ -25,6 +25,8 @@ internal static class AppSettings
     private const string ExplorerWidthName = "ExplorerWidth";
     private const string ExplorerTileSizeName = "ExplorerTileSize";
     private const string ExplorerPagesPerLoadName = "ExplorerPagesPerLoad";
+    private const string ThumbnailStepsName = "ThumbnailSteps";
+    private const string ThumbnailWorkersName = "ThumbnailWorkers";
     private const string ExplorerFolderViewName = "ExplorerFolderView";
     private const string ExplorerModeName = "ExplorerMode";
     private const string FaceAnalysisName = "FaceAnalysis";
@@ -296,6 +298,26 @@ internal static class AppSettings
 
     /// <summary>Saves the file explorer's pages per load; throws an <see cref="IsSaveError"/> exception on failure.</summary>
     public static void SaveExplorerPagesPerLoad(int pages) => Save((ExplorerPagesPerLoadName, pages));
+
+    /// <summary>
+    /// The steps below 100 % the file explorer's tiles climb, in percent, among <see cref="ThumbnailSteps.Choices"/>,
+    /// ascending; <see cref="ThumbnailSteps.Default"/> when nothing was saved, an unknown value ignored. See
+    /// workfiles/20261120-explorer-progressive-thumbnails.md § Steps.
+    /// </summary>
+    public static int[] ThumbnailStepPercents => ThumbnailSteps.Normalize(
+        Values[ThumbnailStepsName] is JsonArray array
+            ? array.Select(node => node is JsonValue value && value.TryGetValue(out int percent) ? percent : -1).ToArray()
+            : null);
+
+    /// <summary>Saves the tiles' steps below 100 %; throws an <see cref="IsSaveError"/> exception on failure.</summary>
+    public static void SaveThumbnailStepPercents(IEnumerable<int> percents) =>
+        Save((ThumbnailStepsName, new JsonArray([.. ThumbnailSteps.Normalize(percents).Select(percent => (JsonNode)percent)])));
+
+    /// <summary>How many of the tiles' pictures load at once, 1 to 8; 4 when nothing was saved, a value out of range clamped.</summary>
+    public static int ThumbnailWorkers => ThumbnailSteps.Workers(Int(ThumbnailWorkersName));
+
+    /// <summary>Saves how many of the tiles' pictures load at once; throws an <see cref="IsSaveError"/> exception on failure.</summary>
+    public static void SaveThumbnailWorkers(int workers) => Save((ThumbnailWorkersName, workers));
 
     /// <summary>
     /// How far before its stop a guide shows, in percent of the cell — one of

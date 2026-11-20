@@ -44,6 +44,8 @@ internal sealed partial class MainForm : Form
     private readonly ToolStripMenuItem _secondarySources = new(Strings.MainSettingsSecondarySources);
     // How many pages of tiles the explorer loads at a time: a submenu of exclusive choices, remembered between sessions.
     private readonly ToolStripMenuItem _explorerPages = new(Strings.MainSettingsExplorerPages);
+    private readonly ToolStripMenuItem _thumbnailSteps = new(Strings.MainSettingsThumbnailSteps);
+    private readonly ToolStripMenuItem _thumbnailWorkers = new(Strings.MainSettingsThumbnailWorkers);
     private readonly ToolStripMenuItem _explorerGroups = new(Strings.MainSettingsExplorerGroups);
     // The file contents' group of the ⚙ menu: a caption, grey and inert, over its entries.
     private readonly ToolStripMenuItem _contentCaption = new(Strings.MainSettingsFileContents) { Enabled = false };
@@ -767,6 +769,7 @@ internal sealed partial class MainForm : Form
         _explorer.OpenWidth = AppSettings.ExplorerWidth;
         _explorer.TileSize = AppSettings.ExplorerTileSize;
         _explorer.PagesPerLoad = AppSettings.ExplorerPagesPerLoad;
+        this._explorer.SetThumbnailSteps(AppSettings.ThumbnailStepPercents, AppSettings.ThumbnailWorkers);
         this._preview.GuideApproach = AppSettings.GuideApproach;
         this._preview.GapBarsFromEdges = AppSettings.GapBarsFromEdges;
         _explorer.ContentSearch = AppSettings.ExplorerContentSearch;
@@ -894,7 +897,7 @@ internal sealed partial class MainForm : Form
         this._transportTimer.Tick += (_, _) => this.RefreshTransportPosition();
         this._transportTimer.Start();
         this._toolTip.SetToolTip(this._clearButton, Strings.MainClearAllTip);
-        _settingsMenu.Items.AddRange([this._language, _startWithWindows, _twitterCornersDefault, this._videoSize, this._guideApproach, this._gapBarsFrom, _explorerFolder, this._secondarySources, _explorerPages, this._explorerGroups, this._giphyMenu, this._xAccountMenu, new ToolStripSeparator(), this._contentCaption, this._explorerContentSearch, this._rebuildContent, this._ocrResultStyle, new ToolStripSeparator(), this._facesCaption, this._faceAnalysis, this._faceGrouping, this._forgetFaces, new ToolStripSeparator(), this._visualCaption, this._visualAnalysis, this._similarImages, this._captions, this._frenchSearch, this._forgetVisual, new ToolStripSeparator(), this._memoryMenu, new ToolStripSeparator(), this._componentUpdates, this._keyboardShortcuts, this._openAppFolder]);
+        _settingsMenu.Items.AddRange([this._language, _startWithWindows, _twitterCornersDefault, this._videoSize, this._guideApproach, this._gapBarsFrom, _explorerFolder, this._secondarySources, _explorerPages, this._thumbnailSteps, this._thumbnailWorkers, this._explorerGroups, this._giphyMenu, this._xAccountMenu, new ToolStripSeparator(), this._contentCaption, this._explorerContentSearch, this._rebuildContent, this._ocrResultStyle, new ToolStripSeparator(), this._facesCaption, this._faceAnalysis, this._faceGrouping, this._forgetFaces, new ToolStripSeparator(), this._visualCaption, this._visualAnalysis, this._similarImages, this._captions, this._frenchSearch, this._forgetVisual, new ToolStripSeparator(), this._memoryMenu, new ToolStripSeparator(), this._componentUpdates, this._keyboardShortcuts, this._openAppFolder]);
         // An icon per action and toggle, never on a caption nor a submenu's values (RULES.md § Icons).
         UiIcons.Set(this._language, UiIcons.Language);
         UiIcons.Set(this._startWithWindows, UiIcons.StartWithWindows);
@@ -905,6 +908,8 @@ internal sealed partial class MainForm : Form
         UiIcons.Set(this._explorerFolder, UiIcons.Folder);
         UiIcons.Set(this._secondarySources, UiIcons.SecondarySources);
         UiIcons.Set(this._explorerPages, UiIcons.Pages);
+        UiIcons.Set(this._thumbnailSteps, UiIcons.ThumbnailSteps);
+        UiIcons.Set(this._thumbnailWorkers, UiIcons.ThumbnailWorkers);
         UiIcons.Set(this._explorerGroups, UiIcons.FolderGroups);
         UiIcons.Set(this._explorerContentSearch, UiIcons.TextRead);
         UiIcons.Set(this._rebuildContent, UiIcons.Rebuild);
@@ -931,6 +936,25 @@ internal sealed partial class MainForm : Form
             var item = new ToolStripMenuItem(choice.ToString()) { Tag = choice };
             item.Click += (_, _) => SetExplorerPagesPerLoad(choice);
             _explorerPages.DropDownItems.Add(item);
+        }
+
+        // The tiles' steps below 100 %, each checked on or off, then 100 %, always the last step
+        // (workfiles/20261120-explorer-progressive-thumbnails.md § Steps).
+        foreach (int percent in ThumbnailSteps.Choices)
+        {
+            int choice = percent;
+            var item = new ToolStripMenuItem(Texts.Format(Strings.MainSettingsThumbnailStepPercent, choice)) { Tag = choice };
+            item.Click += (_, _) => this.ToggleThumbnailStep(choice);
+            this._thumbnailSteps.DropDownItems.Add(item);
+        }
+
+        this._thumbnailSteps.DropDownItems.Add(new ToolStripMenuItem(Texts.Format(Strings.MainSettingsThumbnailStepPercent, ThumbnailSteps.Full)) { Checked = true, Enabled = false });
+        for (int workers = ThumbnailSteps.MinWorkers; workers <= ThumbnailSteps.MaxWorkers; workers++)
+        {
+            int choice = workers;
+            var item = new ToolStripMenuItem(choice.ToString()) { Tag = choice };
+            item.Click += (_, _) => this.SetThumbnailWorkers(choice);
+            this._thumbnailWorkers.DropDownItems.Add(item);
         }
 
         // Series first, then the name groups, the known sources in a submenu of their own after AI with the
@@ -1019,6 +1043,8 @@ internal sealed partial class MainForm : Form
         this._guideApproach.ToolTipText = Strings.MainSettingsGuideApproachTip;
         this._gapBarsFrom.ToolTipText = Strings.MainSettingsGapBarsFromTip;
         _explorerPages.ToolTipText = Strings.MainSettingsExplorerPagesTip;
+        this._thumbnailSteps.ToolTipText = Strings.MainSettingsThumbnailStepsTip;
+        this._thumbnailWorkers.ToolTipText = Strings.MainSettingsThumbnailWorkersTip;
         this._explorerGroups.ToolTipText = Strings.MainSettingsExplorerGroupsTip;
         this._explorerContentSearch.ToolTipText = Strings.MainSettingsContentSearchTip;
         this._explorerContentSearch.Click += (_, _) => this.ToggleExplorerContentSearch();
@@ -4069,6 +4095,20 @@ internal sealed partial class MainForm : Form
             item.Checked = (int)item.Tag! == _explorer.PagesPerLoad;
         }
 
+        int[] steps = AppSettings.ThumbnailStepPercents;
+        foreach (ToolStripMenuItem item in this._thumbnailSteps.DropDownItems)
+        {
+            if (item.Tag is int percent)
+            {
+                item.Checked = steps.Contains(percent);
+            }
+        }
+
+        foreach (ToolStripMenuItem item in this._thumbnailWorkers.DropDownItems)
+        {
+            item.Checked = (int)item.Tag! == AppSettings.ThumbnailWorkers;
+        }
+
         this.SyncGiphySettings();
         this.SyncXAccount();
 
@@ -6196,6 +6236,43 @@ internal sealed partial class MainForm : Form
         catch (Exception ex) when (AppSettings.IsSaveError(ex))
         {
             this.ShowStatus(Texts.Format(Strings.MainStatusNotSavedGapBars, ex.Message), error: true);
+        }
+    }
+
+    /// <summary>
+    /// The ⚙ menu's Thumbnail steps: a step below 100 % turned on or off, every tile climbing again at once, remembered
+    /// between sessions. See workfiles/20261120-explorer-progressive-thumbnails.md § Steps.
+    /// </summary>
+    private void ToggleThumbnailStep(int percent)
+    {
+        var steps = AppSettings.ThumbnailStepPercents.ToList();
+        if (!steps.Remove(percent))
+        {
+            steps.Add(percent);
+        }
+
+        this._explorer.SetThumbnailSteps(ThumbnailSteps.Normalize(steps), AppSettings.ThumbnailWorkers);
+        try
+        {
+            AppSettings.SaveThumbnailStepPercents(steps);
+        }
+        catch (Exception ex) when (AppSettings.IsSaveError(ex))
+        {
+            this.ShowStatus(Texts.Format(Strings.MainStatusNotSavedThumbnailSteps, ex.Message), error: true);
+        }
+    }
+
+    /// <summary>The ⚙ menu's Thumbnail workers: how many of the tiles' pictures load at once, from the next one, remembered between sessions.</summary>
+    private void SetThumbnailWorkers(int workers)
+    {
+        this._explorer.SetThumbnailSteps(AppSettings.ThumbnailStepPercents, workers);
+        try
+        {
+            AppSettings.SaveThumbnailWorkers(workers);
+        }
+        catch (Exception ex) when (AppSettings.IsSaveError(ex))
+        {
+            this.ShowStatus(Texts.Format(Strings.MainStatusNotSavedThumbnailWorkers, ex.Message), error: true);
         }
     }
 

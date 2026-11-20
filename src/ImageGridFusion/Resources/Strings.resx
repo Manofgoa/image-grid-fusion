@@ -762,6 +762,11 @@ Restart the app now?</value></data>
   <data name="MainSettingsExplorerGroupsTip" xml:space="preserve"><value>The groups of files named by a machine the folder view sets apart, each after the named files; a file of a group turned off goes to the next group it fits, else among the named files; remembered between sessions</value></data>
   <data name="MainSettingsExplorerPages" xml:space="preserve"><value>File explorer pages per load</value></data>
   <data name="MainSettingsExplorerPagesTip" xml:space="preserve"><value>How many screens of tiles the file explorer loads at a time, the next ones as the list scrolls; remembered between sessions</value></data>
+  <data name="MainSettingsThumbnailSteps" xml:space="preserve"><value>Thumbnail steps</value></data>
+  <data name="MainSettingsThumbnailStepsTip" xml:space="preserve"><value>The resolutions the file explorer's thumbnails show in before they are sharp, as shares of the tile's size: a rough picture of every tile at once, the visible ones sharpened first; 100 % is always the last; remembered between sessions</value></data>
+  <data name="MainSettingsThumbnailStepPercent" xml:space="preserve"><value>{0} %</value></data>
+  <data name="MainSettingsThumbnailWorkers" xml:space="preserve"><value>Thumbnails loaded at once</value></data>
+  <data name="MainSettingsThumbnailWorkersTip" xml:space="preserve"><value>How many of the file explorer's thumbnails load at once — fewer for a network drive or a NAS; remembered between sessions</value></data>
   <data name="MainSettingsFaceAnalysis" xml:space="preserve"><value>Face analysis</value></data>
   <data name="MainSettingsFaceAnalysisTip" xml:space="preserve"><value>Whether the file explorer looks for the faces in the base folder's images and PDFs and groups them into people, for its People view — on this computer only; off until turned on, remembered between sessions</value></data>
   <data name="MainSettingsFaceGrouping" xml:space="preserve"><value>Face grouping</value></data>
@@ -886,6 +891,8 @@ Restart the app now?</value></data>
   <data name="MainStatusNotSavedExplorerGroups" xml:space="preserve"><value>File explorer groups not remembered: {0}</value></data>
   <data name="MainStatusNotSavedExplorerOrder" xml:space="preserve"><value>File explorer order not remembered: {0}</value></data>
   <data name="MainStatusNotSavedExplorerPages" xml:space="preserve"><value>File explorer pages per load not remembered: {0}</value></data>
+  <data name="MainStatusNotSavedThumbnailSteps" xml:space="preserve"><value>Thumbnail steps not remembered: {0}</value></data>
+  <data name="MainStatusNotSavedThumbnailWorkers" xml:space="preserve"><value>Thumbnails loaded at once not remembered: {0}</value></data>
   <data name="MainStatusNotSavedExplorerPanel" xml:space="preserve"><value>File explorer panel state not remembered: {0}</value></data>
   <data name="MainStatusNotSavedExplorerTileSize" xml:space="preserve"><value>File explorer tile size not remembered: {0}</value></data>
   <data name="MainStatusNotSavedExplorerView" xml:space="preserve"><value>File explorer view not remembered: {0}</value></data>
