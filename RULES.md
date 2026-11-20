@@ -1202,7 +1202,8 @@ The URL zone's previous loads, kept between sessions with their thumbnails and s
 - **The search box filters it** locally (`DownloadHistory.Filter`): every query word in the name or the URL, ranked by
   `FileSearch.LevelOf` (§ Search Word Levels), the newest first within a level. Never a network call.
 - **Written by the normal instance only** (`DownloadHistory.InstanceWrites`, set in `Program.Main`): a `--new-instance`
-  shows the history and writes nothing into it — no load recorded, no removal or trimming saved.
+  shows the history and writes nothing into it — no load, removal or trimming saved; its loads are kept in memory for
+  its session (`DownloadHistory.MemoryThumbnail`), so a test launch shows what it loaded.
 - Out of the undo history; a place of the explorer history like any view (§ Explorer History).
 
 ## Explorer History
