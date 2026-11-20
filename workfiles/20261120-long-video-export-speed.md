@@ -50,26 +50,40 @@ Out of scope: the GIF export, the still exports (PNG, JPEG).
 
 ### 1. Measure (Debug log, then the summary)
 
-The memory probe also times each stage — decode, compose, hand over, encode wait — summed over the
-export, written to the Debug log `fusion-<stamp>.log` and to `GridExport.Result`. A reference export
-(one long video, Background + Borders, 1920 px) is measured before and after each step below.
+The memory probe also times each stage — decode, compose, hand over to the encoder (its wait included) —
+summed over the export, written to the Debug log `fusion-<stamp>.log` (a `stages` line) and to
+`GridExport.Result.Times`. The reference export — a 1080p video of 20 s at 25 fps, Background (Corner pixel)
+and Borders, the Twitter format, Video size 1920 → 600 frames of 1920 × 1004 — measured on this machine:
+
+| Code | Choice | Time | Frames / s | Decode / compose / encode (busy) | File |
+|---|---|---|---|---|---|
+| Before (`main`) | — | 29.8 s | 20.1 | — | 5.4 MB |
+| After | CPU, Quality | 16.2 s | 37.1 | 8.7 / 15.2 / 2.0 s | 5.4 MB |
+| After | CPU, Balanced (25 fps) | 12.2 s | 40.9 | 7.6 / 11.4 / 1.8 s | 4.7 MB |
+| After | CPU, Fast (25 fps) | 12.0 s | 41.6 | 7.3 / 11.1 / 1.8 s | 4.7 MB |
+| After | GPU, Quality | 12.8 s | 46.9 | 6.8 / 12.2 / 1.1 s | 2.5 MB |
+| After | GPU, Fast (25 fps) | 10.8 s | 46.4 | 6.7 / 10.3 / 0.9 s | 2.5 MB |
+
+The composition is now the stage the export waits for (one thread, ~20 ms a frame at 1920 px); a real
+video — richer than the synthetic one — makes the CPU encoder's share larger, the GPU's choice worth more.
 
 ### 2. Gains That Keep the Same File (always on)
 
 | # | Gain | Output |
 |---|---|---|
-| A | **A pipeline of three threads** — decode ahead, compose, encode — joined by bounded queues (a few frames each, § Export Memory's budget kept), so the stages run at once | Identical |
-| B | **Decode into reused bitmaps**: a small pool of canvas-independent frame bitmaps instead of a new one per frame | Identical |
-| C | **One copy into the MF buffer**: `Buffer.MemoryCopy` per row (or one block when strides match), no managed array | Identical |
-| D | **The Background's intermediate image kept per frame**: the image scaled once into the cell-sized bitmap, then that bitmap drawn over the extended edges instead of scaling the source a second time — to verify pixel for pixel | Identical (verified) |
-| E | **Hardware-assisted decode** (`MF_SOURCE_READER_D3D_MANAGER` + DXVA) when available, the software path otherwise | Identical frames expected — verified on the reference export; kept out if not |
+| A | **A pipeline of three threads** — decode ahead, compose, encode — joined by bounded queues (`Imaging/FramePipeline`: 2 decoded frames ahead, 1 composed canvas ahead, § Export Memory's budget kept), so the stages run at once | Identical |
+| B | **Decode into reused bitmaps**: the frames a source replaced given back to its reader (`AnimationReader.Recycle`), a video's reader drawing into them again (4 kept at most) | Identical |
+| C | **One copy into the MF buffer**, and one out of it: `MFCopyImage` (`MediaFoundation.CopyImage`), no managed array | Identical |
+| D | **The Background's intermediate image reused**: an opaque, unturned image drawn alone at the cell's size for the extended edges is copied over them (`Compositor.DrawCopied`) instead of scaled a second time | Identical — verified pixel for pixel by `CompositorBackgroundTests` |
+| E | **Hardware-assisted decode** | Not implemented: kept out (see Iteration 5) |
+| F | **The writer's queue given room after 250 ms**, not 2 s, when it does not drain (`VideoEncoder.EncoderStall`) — added by the run, see Iteration 5 | Identical |
 
 ### 3. Choices That Trade Quality for Speed (the user's)
 
 | Choice | Effect |
 |---|---|
-| **Encoder** — **Auto** (the default), CPU or GPU | GPU: the hardware H.264 encoder (`MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS`, the D3D manager, NV12 input) — much faster, quality at equal bitrate a little different. CPU: today's software encoder. **Auto**: the GPU when there is one, the CPU otherwise — and the CPU when the GPU encoder fails to open |
-| **Speed / quality** — **Quality** (the default), **Balanced**, **Fast** | **Quality**: today's file. **Balanced** and **Fast** give up, step by step: the encoder's quality-vs-speed (`CODECAPI_AVEncCommonQualityVsSpeed`), then the composition's `fast` path (bilinear, `HighSpeed`) — the exact split set on the reference export's measures. **Frame rate**: Quality keeps 30 fps; Balanced and Fast follow the source video's rate (a 25 fps source → a 25 fps file), 30 fps at most, 30 fps for a grid without a video |
+| **Encoder** — **Auto** (the default), CPU or GPU | GPU: the hardware H.264 encoder (`MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS`, a Direct3D 11 device handed to the writer by `MF_SINK_WRITER_D3D_MANAGER`, the RGB32 input converted by the writer) — much faster, quality at equal bitrate a little different; whether the writer took it read back from its transforms (`VideoEncoder.UsesGpu`). CPU: today's software encoder. **Auto**: the GPU when Windows lists a hardware H.264 encoder (`HardwareEncoding.Available`), the CPU otherwise. A GPU export that fails is written again whole by the CPU (`Result.GpuFailed`), the summary saying so |
+| **Speed / quality** — **Quality** (the default), **Balanced**, **Fast** | **Quality**: today's file. **Balanced**: the encoder's quality-vs-speed at 33 (`CODECAPI_AVEncCommonQualityVsSpeed`). **Fast**: at 0. The composition's `fast` path (bilinear) is **no part of Fast**: measured slower than the high-quality one with the image's mirrored edges (see Iteration 5). **Frame rate**: Quality keeps 30 fps; Balanced and Fast follow the fastest playing video's rate at its speed, 30 fps at most, 30 fps when a playing content has no rate of its own (GIF, PDF, text) or an Animations motion moves one, and for a grid without a video (`ExportChoice.FrameRateFor`); the bitrate follows the frame rate |
 
 **Where**: in the **Copy ▾ and Save ▾ menus** (user, 2026-11-20), as **checked settings** — an *Encoder*
 group (Auto, CPU, GPU) and a *Speed / quality* group (Quality, Balanced, Fast) — applied by the main Copy
@@ -87,12 +101,23 @@ The duration and the size the export will take with the choices made (Q4):
   measured on the previous exports — frames per second per encoder and level, scaled by the canvas's
   pixels, kept in the settings —, and, while there is no measure yet for a choice, a **trial render** of
   a few frames of the grid as it stands.
-- **Shown** (user, 2026-11-20): on **each choice of the ▾ menus** — its estimated duration and size,
-  so the levels and encoders compare side by side —, in the **output readout** — the duration added,
-  `MP4 · ≈ 412 MB · ≈ 3 min · 1920 × 1080` — and the detail in its **tooltip** (the encoder actually used,
-  where the estimate comes from: measured exports or a trial render).
-- **During the export**: the elapsed time and the **time left**, recomputed as it goes, next to the
-  progress.
+- **The throughput**: canvas pixels × frames ÷ seconds of the frames (the encoder's opening left out),
+  kept per encoder asked and level (`cpu.quality`, `gpu.fast`…) in `settings.json`
+  (`AppSettings.ExportThroughputs`), the latest measure winning — every MP4 export and every trial render
+  writes it (`Composition/ExportDuration`).
+- **The trial render** (`GridExport.TrialRender`): 20 frames, silent, into `%TEMP%\ImageGridFusion\export-trial\`,
+  the file deleted; run when a Copy ▾ or Save ▾ menu opens, one after the other, for each choice the
+  menus show without a measure — the three levels with the encoder in force, the three encoders with the
+  level in force —, the entry reading *estimating…* meanwhile, the preview's readers closed as during an
+  export; the menu closed, the trial stops after its frame, and an export waits for it to end. A choice
+  whose trial fails shows its size alone for the session.
+- **Shown** (user, 2026-11-20): on **each choice of the ▾ menus** — `Balanced — ≈ 2 min 05 s · ≈ 380 MB` —,
+  in the **output readout** — `MP4 · ≈ 412 MB · export 2 min 10 s · 1920 × 1004`, the duration once measured
+  with the choice in force — and in its **tooltip**: the encoder the choice resolves to, the level, and that
+  the duration was measured — or that it is not yet, and how to get it.
+- **During the export**: `Exporting the video… 42 % · 1 min 05 s elapsed · 1 min 30 s left` — the time
+  left once 2 % and 2 s are done (`ExportDuration.Left`). The summary after it names the encoder that wrote
+  the video, and its frame rate when not 30 fps.
 
 ---
 
@@ -100,12 +125,11 @@ The duration and the size the export will take with the choices made (Q4):
 
 | Behaviour to pin | Test file | Create / Update |
 |---|---|---|
-| The pipelined export gives the same frames as the sequential one (a short synthetic video, Background + Borders) | `tests/ImageGridFusion.Tests/Imaging/GridExportTests.cs` | Create |
-| The Background drawn from the reused intermediate image is pixel-identical to today's drawing (each extending fill) | `tests/ImageGridFusion.Tests/Composition/CompositorBackgroundTests.cs` | Create |
-| The encoder setting picks the GPU encoder when asked and available, the CPU one otherwise — and falls back to CPU when the GPU one fails to open | `tests/ImageGridFusion.Tests/Imaging/VideoEncoderTests.cs` | Create |
-| The duration estimate: from the kept throughput scaled by the canvas's pixels, the trial render used only without one | `tests/ImageGridFusion.Tests/Composition/ExportDurationEstimateTests.cs` | Create |
-| The frame rate per level: 30 fps for Quality, the source's (30 at most) for Balanced and Fast | `tests/ImageGridFusion.Tests/Composition/AnimationTests.cs` | Update |
-| The settings round-trip (`AppSettings`) | `tests/ImageGridFusion.Tests/UI/AppSettingsTests.cs` | Create |
+| The pipeline's stages: every frame in order, the first failure thrown as raised, a cancellation stopping them, the frames left dropped | `tests/ImageGridFusion.Tests/Imaging/FramePipelineTests.cs` | Create |
+| An MP4 export of a video with Background + Borders: 30 fps at Quality, the source's 25 fps at Balanced and Fast, the GPU encoder writing a playable video (or the CPU taking over), the trial render deleting its file, a cancelled export deleting its file | `tests/ImageGridFusion.Tests/Imaging/GridExportTests.cs` | Create |
+| The Background drawn from the reused intermediate image is pixel-identical to the scaled path (each extending fill, high-quality and fast) | `tests/ImageGridFusion.Tests/Composition/CompositorBackgroundTests.cs` | Create |
+| The frame rate per level, the encoder Auto resolves to, each level's quality-vs-speed, the frame rate's arithmetic | `tests/ImageGridFusion.Tests/Composition/ExportChoiceTests.cs` | Create |
+| The duration estimate: the throughput scaled by the canvas and the frames, the time left, the throughputs as kept; the MP4 size per frame rate | `tests/ImageGridFusion.Tests/Composition/ExportDurationEstimateTests.cs` | Create |
 
 ---
 
@@ -132,6 +156,10 @@ The duration and the size the export will take with the choices made (Q4):
 - [x] ~~Q8 — How do the Copy ▾ / Save ▾ menus hold the choices: checked settings (encoder, level) applied by
   the main button, remembered and shared by both menus; or entries exporting at once with that choice,
   as the PNG max size entries do?~~ → Checked settings, remembered, shared by both menus
+- [ ] Q9 — The composition is now the stage the export waits for (one thread, ~20 ms a frame at 1920 px):
+  compose two frames at once on two threads? Found by the run, out of the frozen scope.
+- [ ] Q10 — The preview's own `fast` path (bilinear with the mirrored edges) is slower than its high-quality
+  one, as measured for the export: look at it? Found by the run, out of the frozen scope.
 
 ---
 
@@ -171,18 +199,62 @@ Save. Delivery steps added for the docs these touch: SHORTCUTS untouched (no key
 Go given: code, unit tests and documentation, in a worktree (`.claude/worktrees/long-video-export-speed`,
 branch `feature/long-video-export-speed`). The scope is the design sections as they stand at Iteration 3.
 
+### Iteration 5 — 2026-11-20 — 🧭 Implementation choices
+
+- ⚠️ **Rule broken — § Export Memory's two seconds** (RULES.md): the writer's queue now gets more room after
+  250 ms without draining, not 2 s. Measured: the software encoder takes its first ~17 frames before it turns
+  any out, so every CPU export waited three times 2 s at its start — 6 s of a 60-frame export's 6.6 s; a
+  trial render of 20 frames would have measured that wait, not the export's pace, and the estimates would
+  have been several times too long. The limit reached is the same, sooner. RULES.md updated (§ Export Memory,
+  § Export Speed). Not in the frozen design (gain F): taken as the closest workable variant of the trial
+  render the design describes.
+- **The composition's fast path is no part of Fast**: measured on a 1920 × 1080 frame drawn into a 1866 ×
+  1004 box, GDI+'s bilinear with the image's mirrored edges (`TileFlipXY`) takes 24 ms, the high-quality
+  bicubic 19 ms; bilinear is faster only without the mirrored edges, which leaves a half-transparent rim
+  around the image, read by the Background's extended edges. Fast is the source's frame rate and the
+  encoder's quality-vs-speed at 0; Balanced at 33.
+- **Hardware decode (gain E) kept out**, not tried: a GPU's YUV → RGB conversion is not the software
+  converter's, so its frames would not be identical, the design's condition; the decode stage is not the
+  one the export waits for (6.7–8.7 s of busy time against the composition's 10–15 s).
+- **The pipeline's depths**: 2 decoded frames ahead, 1 composed canvas ahead — 3 canvases at most, the
+  decoded frames given back to the video's reader (4 kept).
+- **Rates as fractions** (`FrameRate`): 29.97 fps is written as 29970 / 1000; `Animation.FrameCount` /
+  `FrameTime` are its 30 fps, unchanged.
+- **The duration's key is the encoder asked**, not the one used: a GPU asked and fallen back measures what
+  choosing the GPU gives.
+- **The trial render**: 20 frames, silent (the mix of a whole long soundtrack would cost more than the
+  frames), the frames' time only (the encoder's opening left out); run for the choices the menus show
+  without a measure, one after the other; the preview's readers closed meanwhile (`SuspendPlayback`), as an
+  export does — two readers of one GIF at once is not something the app does elsewhere. Exports and still
+  renders wait for it (`StopTrialsAsync`). A trial that fails leaves its choice with its size alone for the
+  session.
+- **The menus**: two submenus, *Video encoder* and *Speed / quality*, after the PNG max size entries — the
+  values have no icon (RULES § Icons: the values of a submenu), the submenus 🎛️ and ⚡. GPU is disabled, its
+  tooltip saying why, when Windows lists no hardware H.264 encoder. Auto reads `Auto (GPU)` or `Auto (CPU)`.
+- **The summary after an MP4 export** names its encoder (`GPU encoder`, `CPU encoder — the GPU's failed`) and
+  its frame rate when not 30 fps — not in the design, the readout's tooltip being the place it named.
+- **The output readout's width** is measured on the widest text with a duration, so the buttons stay put when
+  the duration appears.
+- **Tests**: the pipelined export's frames are not compared with the sequential export's — that code is gone;
+  the pipeline is tested on its own (`FramePipelineTests`) and the export end to end on a video the test writes
+  (`GridExportTests`). The GPU encoder's choice is tested there rather than in a `VideoEncoderTests` of its own.
+  The settings round-trip is not tested: `AppSettings` writes the real `settings.json` next to the exe; the
+  throughputs' format is tested in `ExportDurationEstimateTests` instead.
+- **Not verified in the app's UI** by the run — no UI automation: the menus, the trials, the readout and the
+  time left are left to the hand test.
+
 ---
 
 ## Implementation Log
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | | | |
-| Unit tests | | | |
-| README (+ `.fr`) | | | |
-| SHORTCUTS | | | Not applicable — no key or mouse gesture |
-| GLOSSARY (+ `.fr`) | | | |
-| RULES | | | |
+| Code | 4, 5 | 2026-11-20 | Pipeline, native copies, reused bitmaps, the Background drawn once, GPU encoder, levels, frame rate, estimates, menus, readout, time left; the writer's 250 ms |
+| Unit tests | 4, 5 | 2026-11-20 | `FramePipelineTests`, `GridExportTests`, `CompositorBackgroundTests`, `ExportChoiceTests`, `ExportDurationEstimateTests` — 33 + 14 passing |
+| README (+ `.fr`) | 4 | 2026-11-20 | § Animated content: the readout's duration, the two submenus, the time left; the features line |
+| SHORTCUTS | — | — | Not applicable — no key or mouse gesture |
+| GLOSSARY (+ `.fr`) | 4 | 2026-11-20 | Video encoder, Speed / quality level, Export duration, Trial render; Output readout |
+| RULES | 4, 5 | 2026-11-20 | § Export Speed (new), § Export Memory, § Output Readout |
 
 ---
 
