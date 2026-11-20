@@ -58,10 +58,22 @@ drawn — on a target nobody touched:
   Indicators), so **never fluorescent green**: the icons in their own colors on a dark translucent pill,
   the *Cutting out…* badge's black (alpha 190), square corners. The emojis keep their colors (Direct2D,
   `UiIcon`), never redrawn in one color.
-- **When**: with the × — over the hovered cell, while nothing is dragged, the grid not locked by an export;
+- **When**: over the **hovered** target with the × — and over the **selected** target too, hovered or
+  not (a selected cell, or the selected layer) — while nothing is dragged, the grid not locked by an export;
   never in `Compositor`, never exported, never copied (Cell copy) nor read by the eyedropper (it reads
   a snapshot of `Compositor.Draw`).
 - **Nothing**: a cell with no effect shown, an empty cell, a text laying out its zoom with nothing else.
+- **Narrow target**: one row only; the icons that do not fit give way to a **`+N`** chip at its end, in the
+  same pill, its tooltip listing the effects it stands for.
+
+### Clicks and Tooltips
+
+- **Hovering an icon** shows its tooltip: the effect's name and key values — its `LookPreset.Describe`
+  line (`Crop — 16:9`), computed against the target's own default, in the UI language.
+- **Clicking an icon** selects its target — the cell, or the layer — and **selects that effect's tab**, its
+  options shown; the effect's on / off is untouched. The `+N` chip only selects the target. The strip takes
+  the mouse on its own icons only (§ On-Cell Handles' priority rule), the rest of the cell keeping its
+  gestures. A new shortcut row in `SHORTCUTS.md` / `SHORTCUTS.fr.md` (§ Mouse Over the Grid).
 
 ---
 
@@ -85,6 +97,7 @@ drawn — on a target nobody touched:
 | A layer's default look shows nothing; its Background turned on shows | same | Create |
 | A background image's default look (Fill, a muted video) shows nothing; Contain, or its Volume raised, shows | same | Create |
 | The effects come in the toolbar's order (`ImageEffect` order) | same | Create |
+| The tooltip lines of a layer or the background image are described against their own default (a layer's Background on gets a line, its default off none) | same | Create |
 
 The strip's drawing and hover are UI, checked by hand.
 
@@ -92,10 +105,10 @@ The strip's drawing and hover are UI, checked by hand.
 
 ## Open Questions
 
-- [ ] **Selected cell**: does the selected cell keep its strip when not hovered (its tabs already say it), or only the hovered target?
-- [ ] **Click on an icon**: selects the target and that effect's tab, or the strip is a readout only (clicks go through to the cell)?
-- [ ] **Icon tooltip**: each icon's tooltip gives its effect's name and key values (the `LookPreset.Describe` line, `Crop — 16:9`), or the effect's name only, or none?
-- [ ] **Narrow cell, many effects**: wrap onto a second row, or cut with a `+N` chip at the end?
+- [x] ~~**Selected cell**: does the selected cell keep its strip when not hovered (its tabs already say it), or only the hovered target?~~ → The selected target keeps its strip too
+- [x] ~~**Click on an icon**: selects the target and that effect's tab, or the strip is a readout only (clicks go through to the cell)?~~ → Selects the target and that effect's tab
+- [x] ~~**Icon tooltip**: each icon's tooltip gives its effect's name and key values (the `LookPreset.Describe` line, `Crop — 16:9`), or the effect's name only, or none?~~ → Name and key values
+- [x] ~~**Narrow cell, many effects**: wrap onto a second row, or cut with a `+N` chip at the end?~~ → One row, cut with a `+N` chip
 - [ ] **Turned layer**: the strip at the top-left of the upright rectangle around the layer's box, kept inside the canvas, or turned with the box?
 - [ ] **Background image outside its edit view**: show its strip somewhere (top-left of the canvas while the Grid background tab is selected and no cell is hovered), or only in its edit view?
 - [ ] **A layer's Background**: with a layer's default Background off, does a Background turned off but with changed settings count (the cell's rule compares the whole state), or only a Background on?
@@ -118,6 +131,12 @@ cells, layers and the background image as targets. Four mockups were drawn first
 B strip on hover, C count pill, D tooltip only). Exploration: the top-left corner is the only free one;
 `LookPreset.Saved` already decides the cell's case; `Layer.DefaultLook` and
 `BackgroundImage.DefaultLookFor` give the other targets' defaults.
+
+### Iteration 2 — 2026-11-20
+
+Q&A 5–8: the selected target keeps its strip; a click on an icon selects the target and that effect's tab;
+each icon's tooltip gives its `Describe` line; a narrow target cuts the row with a `+N` chip. Added
+§ Clicks and Tooltips, and a test row for the tooltip lines against a non-cell default.
 
 ---
 
@@ -144,6 +163,14 @@ Questions asked by the agent during design, with user responses.
 | 2 | Which effects count as on? | Those differing from their default state (the Background only when it differs, not the arrival zoom) | 2026-11-20 |
 | 3 | Which targets carry it? | Cells, layers and the background image | 2026-11-20 |
 | 4 | Straightforward or tricky? | Straightforward | 2026-11-20 |
+| 5 | Does the selected cell keep its strip when not hovered? | Yes, the selected target too | 2026-11-20 |
+| 6 | Click on an icon: selects the target and that effect's tab, or readout only? | Selects the target and the tab | 2026-11-20 |
+| 7 | Icon tooltip: name and key values, name only, or none? | Name and key values | 2026-11-20 |
+| 8 | Narrow cell, many effects: wrap, or cut with `+N`? | Cut with `+N` | 2026-11-20 |
+| 9 | Turned layer: strip on the upright rectangle, or turned with the box? | | |
+| 10 | Background image outside its edit view: a strip somewhere, or edit view only? | | |
+| 11 | A layer's Background off with changed settings: shown or not? | | |
+| 12 | A key showing every strip at once, or hover only for now? | | |
 
 ---
 
