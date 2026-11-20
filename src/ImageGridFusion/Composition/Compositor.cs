@@ -415,18 +415,37 @@ public static class Compositor
         // Bands, and transparent pixels, show the background: the band color of the part shown, or the
         // chosen one, at its opacity, the image's edges extended over the bands in an extending mode;
         // none while the effect is off, the cell left transparent — but for the seams fading into it.
-        if (look.Background is { } background)
+        // The image alone at the cell's size, drawn for the Background's extended edges, is the image drawn over them
+        // too when it holds no transparency and nothing turns it: copied rather than scaled again
+        // (workfiles/20261120-long-video-export-speed.md § 2 D).
+        Bitmap? drawn = null;
+        try
         {
-            // Read only when the source or a gradient's To is Auto: white stands for it, unused, otherwise.
-            var automatic = background.NeedsAutomatic ? frame.BandColor.For(bitmapPart, frame.Bitmap.Size) : Color.White;
-            DrawBackground(g, background, automatic, look.Colors, cell, EdgeExtension.Covered(fit.Destination, cell, turn is not null), DrawImage, fast, seams);
-        }
-        else
-        {
-            seams?.Draw(g, cell);
-        }
+            if (look.Background is { } background)
+            {
+                // Read only when the source or a gradient's To is Auto: white stands for it, unused, otherwise.
+                var automatic = background.NeedsAutomatic ? frame.BandColor.For(bitmapPart, frame.Bitmap.Size) : Color.White;
+                bool reusable = turn is null && !Image.IsAlphaPixelFormat(frame.Bitmap.PixelFormat);
+                drawn = DrawBackground(g, background, automatic, look.Colors, cell, EdgeExtension.Covered(fit.Destination, cell, turn is not null), DrawImage, fast, seams, reusable);
+            }
+            else
+            {
+                seams?.Draw(g, cell);
+            }
 
-        DrawImage(g);
+            if (drawn is not null)
+            {
+                DrawCopied(g, drawn, cell);
+            }
+            else
+            {
+                DrawImage(g);
+            }
+        }
+        finally
+        {
+            drawn?.Dispose();
+        }
 
         // Every effect is drawn here, so the preview, the exports and a playing video all show it. The
         // state is saved and restored rather than the clip read back: that getter allocates a Region.
@@ -490,7 +509,24 @@ public static class Compositor
     /// is the shared one: solid, or a gradient from it to the style's second color — <paramref name="automatic"/>
     /// for Auto —, under the extended edges too.
     /// </summary>
-    private static void DrawBackground(Graphics g, BackgroundEffect background, Color automatic, ColorsEffect? colors, Rectangle cell, Rectangle? covered, Action<Graphics> drawImage, bool fast, SeamField? seams)
+    /// <summary>
+    /// <paramref name="image"/>, the cell's size, copied pixel for pixel onto <paramref name="cell"/>: no resampling,
+    /// its transparent pixels leaving what lies under them.
+    /// </summary>
+    private static void DrawCopied(Graphics g, Bitmap image, Rectangle cell)
+    {
+        var interpolation = g.InterpolationMode;
+        g.InterpolationMode = InterpolationMode.NearestNeighbor;
+        g.DrawImage(image, new Rectangle(cell.X, cell.Y, image.Width, image.Height), 0, 0, image.Width, image.Height, GraphicsUnit.Pixel, TileFlipAttributes);
+        g.InterpolationMode = interpolation;
+    }
+
+    /// <summary>
+    /// Paints the Background; with <paramref name="reusable"/>, returns the image drawn alone at the cell's size for its
+    /// extended edges when it is drawn 1:1 onto <paramref name="g"/> — the caller's, to draw over the background and
+    /// dispose —, <c>null</c> otherwise.
+    /// </summary>
+    private static Bitmap? DrawBackground(Graphics g, BackgroundEffect background, Color automatic, ColorsEffect? colors, Rectangle cell, Rectangle? covered, Action<Graphics> drawImage, bool fast, SeamField? seams, bool reusable = false)
     {
         // The flat fill unturned: the style turns both of its colors itself.
         var flat = background.Fill(automatic);
@@ -499,13 +535,13 @@ public static class Compositor
 
         if (!background.Extends && !background.Style.IsGradient && seams?.Draw(g, cell) == true)
         {
-            return;
+            return null;
         }
 
         if (!background.Extends || covered is not { } place)
         {
             background.Style.Paint(g, cell, flat, automatic, adjust);
-            return;
+            return null;
         }
 
         // The image alone, at the cell's size — or at the scale g draws at: the blur's small bitmap gets
@@ -515,18 +551,39 @@ public static class Compositor
         scaleX *= cap;
         scaleY *= cap;
         var size = new Size(Math.Max(1, (int)Math.Ceiling(cell.Width * scaleX)), Math.Max(1, (int)Math.Ceiling(cell.Height * scaleY)));
-        using var image = new Bitmap(size.Width, size.Height, PixelFormat.Format32bppPArgb);
-        using (var ig = Graphics.FromImage(image))
+        var image = new Bitmap(size.Width, size.Height, PixelFormat.Format32bppPArgb);
+        try
         {
-            ig.InterpolationMode = fast ? InterpolationMode.Bilinear : InterpolationMode.HighQualityBicubic;
-            ig.PixelOffsetMode = PixelOffsetMode.HighQuality;
-            ig.CompositingQuality = fast ? CompositingQuality.HighSpeed : CompositingQuality.HighQuality;
-            ig.ScaleTransform((float)scaleX, (float)scaleY);
-            ig.TranslateTransform(-cell.X, -cell.Y);
-            drawImage(ig);
-        }
+            using (var ig = Graphics.FromImage(image))
+            {
+                ig.InterpolationMode = fast ? InterpolationMode.Bilinear : InterpolationMode.HighQualityBicubic;
+                ig.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                ig.CompositingQuality = fast ? CompositingQuality.HighSpeed : CompositingQuality.HighQuality;
+                ig.ScaleTransform((float)scaleX, (float)scaleY);
+                ig.TranslateTransform(-cell.X, -cell.Y);
+                drawImage(ig);
+            }
 
-        EdgeExtension.Draw(g, image, cell, place, background, fill, flat, automatic, adjust);
+            EdgeExtension.Draw(g, image, cell, place, background, fill, flat, automatic, adjust);
+            if (reusable && size == cell.Size && IsIdentity(g))
+            {
+                var kept = image;
+                image = null;
+                return kept;
+            }
+
+            return null;
+        }
+        finally
+        {
+            image?.Dispose();
+        }
+    }
+
+    private static bool IsIdentity(Graphics g)
+    {
+        using var transform = g.Transform;
+        return transform.IsIdentity;
     }
 
     /// <summary>
