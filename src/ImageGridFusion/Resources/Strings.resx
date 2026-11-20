@@ -493,6 +493,9 @@ In the folder view, the folders come first, A→Z.</value></data>
   <data name="MainCutoutInvertTip" xml:space="preserve"><value>Keeps what the cutout leaves out instead</value></data>
   <data name="MainCutoutSoftenTip" xml:space="preserve"><value>Fades the edge over a few pixels</value></data>
   <data name="MainCutoutToleranceTip" xml:space="preserve"><value>How close to the edges' color a pixel must be to be removed — Plain mode</value></data>
+  <data name="MainDurationHours" xml:space="preserve"><value>{0} h {1:00} min</value></data>
+  <data name="MainDurationMinutes" xml:space="preserve"><value>{0} min {1:00} s</value></data>
+  <data name="MainDurationSeconds" xml:space="preserve"><value>{0} s</value></data>
   <data name="MainEffectAnimations" xml:space="preserve"><value>Animations</value></data>
   <data name="MainEffectAnimationsKey" xml:space="preserve"><value>A</value></data>
   <data name="MainEffectBackground" xml:space="preserve"><value>Background</value></data>
@@ -525,6 +528,26 @@ In the folder view, the folders come first, A→Z.</value></data>
   <data name="MainExplorerGroupSeries" xml:space="preserve"><value>Series</value></data>
   <data name="MainExplorerGroupSources" xml:space="preserve"><value>Sources</value></data>
   <data name="MainExplorerGroupSourcesTip" xml:space="preserve"><value>Files named by a downloader or an app, a group per source</value></data>
+  <data name="MainExportChoiceEstimate" xml:space="preserve"><value>{0} — ≈ {1} · ≈ {2}</value></data>
+  <data name="MainExportChoiceEstimating" xml:space="preserve"><value>{0} — estimating… · ≈ {1}</value></data>
+  <data name="MainExportChoiceSize" xml:space="preserve"><value>{0} — ≈ {1}</value></data>
+  <data name="MainExportEncoder" xml:space="preserve"><value>Video encoder</value></data>
+  <data name="MainExportEncoderAuto" xml:space="preserve"><value>Auto ({0})</value></data>
+  <data name="MainExportEncoderAutoTip" xml:space="preserve"><value>The GPU’s encoder when there is one, else the CPU’s</value></data>
+  <data name="MainExportEncoderCpu" xml:space="preserve"><value>CPU</value></data>
+  <data name="MainExportEncoderCpuTip" xml:space="preserve"><value>Windows’ software encoder: the file as every export wrote it before</value></data>
+  <data name="MainExportEncoderGpu" xml:space="preserve"><value>GPU</value></data>
+  <data name="MainExportEncoderGpuMissing" xml:space="preserve"><value>No GPU H.264 encoder was found on this computer</value></data>
+  <data name="MainExportEncoderGpuTip" xml:space="preserve"><value>The graphics card’s hardware encoder; the CPU’s takes over when it fails</value></data>
+  <data name="MainExportEncoderTip" xml:space="preserve"><value>Which H.264 encoder writes the MP4 videos, for Copy and Save alike: the GPU’s is much faster, its quality at equal bitrate a little different</value></data>
+  <data name="MainExportLevel" xml:space="preserve"><value>Speed / quality</value></data>
+  <data name="MainExportLevelBalanced" xml:space="preserve"><value>Balanced</value></data>
+  <data name="MainExportLevelBalancedTip" xml:space="preserve"><value>The source video’s frame rate and a faster encoder; the composition in high quality</value></data>
+  <data name="MainExportLevelFast" xml:space="preserve"><value>Fast</value></data>
+  <data name="MainExportLevelFastTip" xml:space="preserve"><value>The source video’s frame rate, the fastest encoder and a faster composition (bilinear)</value></data>
+  <data name="MainExportLevelQuality" xml:space="preserve"><value>Quality</value></data>
+  <data name="MainExportLevelQualityTip" xml:space="preserve"><value>30 fps, the encoder’s own balance, the composition in high quality: the file as before</value></data>
+  <data name="MainExportLevelTip" xml:space="preserve"><value>What the MP4 videos trade for speed, for Copy and Save alike — each choice with its estimated duration and size</value></data>
   <data name="MainFadeDurationTip" xml:space="preserve"><value>How long the sound takes to rise from silence at the start of the video, and to fall back to it at the end</value></data>
   <data name="MainFadeLinearTip" xml:space="preserve"><value>Linear: the gain rises in a straight line — heard as a quick rise that levels off</value></data>
   <data name="MainFadeSquaredTip" xml:space="preserve"><value>Squared: the sound rises slowly, then faster — heard as a steady rise</value></data>
@@ -697,7 +720,11 @@ Restart the app now?</value></data>
   <data name="MainOutputEstimate" xml:space="preserve"><value>≈ {0}</value></data>
   <data name="MainOutputReadout" xml:space="preserve"><value>{0} · {1} · {2} × {3}</value></data>
   <data name="MainOutputReadoutNoSize" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="MainOutputReadoutTimed" xml:space="preserve"><value>{0} · {1} · export {2} · {3} × {4}</value></data>
+  <data name="MainOutputTipDuration" xml:space="preserve"><value>Export: ≈ {0} with the {1} encoder, {2} — {3}</value></data>
+  <data name="MainOutputTipDurationNone" xml:space="preserve"><value>Export duration: not measured yet with the {0} encoder, {1} — open Copy ▾ or Save ▾ to estimate it</value></data>
   <data name="MainOutputTipKnown" xml:space="preserve"><value>What Copy and Save produce: the size of the file the last Copy or Save gave, the grid unchanged since</value></data>
+  <data name="MainOutputTipMeasured" xml:space="preserve"><value>measured on the previous exports and trial renders</value></data>
   <data name="MainOutputTipMp4" xml:space="preserve"><value>What Copy and Save produce, an MP4 video: its worst-case size, the video at {0} Mb/s over {1}, its container included</value></data>
   <data name="MainOutputTipMp4Sound" xml:space="preserve"><value>What Copy and Save produce, an MP4 video: its worst-case size, the video at {0} Mb/s over {1} plus its sound, its container included</value></data>
   <data name="MainOutputTipNone" xml:space="preserve"><value>Nothing to export: the format, size and dimensions of what Copy and Save produce show here</value></data>
@@ -789,7 +816,13 @@ Restart the app now?</value></data>
   <data name="MainSettingsXSignedIn" xml:space="preserve"><value>Signed in to X</value></data>
   <data name="MainSettingsXSignOut" xml:space="preserve"><value>Sign out</value></data>
   <data name="MainSettingsXSignOutTip" xml:space="preserve"><value>Deletes the X session the app keeps</value></data>
+  <data name="MainStatusExportingVideoElapsed" xml:space="preserve"><value>Exporting the video… {0:P0} · {1} elapsed</value></data>
+  <data name="MainStatusExportingVideoTimed" xml:space="preserve"><value>Exporting the video… {0:P0} · {1} elapsed · {2} left</value></data>
+  <data name="MainStatusNotSavedExportChoice" xml:space="preserve"><value>Export choice not remembered: {0}</value></data>
   <data name="MainStatusNotSavedFrenchSearch" xml:space="preserve"><value>French search not remembered: {0}</value></data>
+  <data name="MainSummaryEncoder" xml:space="preserve"><value>{0} encoder</value></data>
+  <data name="MainSummaryFrameRate" xml:space="preserve"><value>{0} fps</value></data>
+  <data name="MainSummaryGpuFailed" xml:space="preserve"><value>CPU encoder — the GPU’s failed</value></data>
   <data name="MainXSignInTitle" xml:space="preserve"><value>Sign in to X</value></data>
   <data name="MainXSignOutTitle" xml:space="preserve"><value>X account</value></data>
   <data name="MainXSignOutConfirm" xml:space="preserve"><value>Sign out of X? The session the app keeps is deleted: the posts X shows to signed-in accounts only will not load any more.</value></data>

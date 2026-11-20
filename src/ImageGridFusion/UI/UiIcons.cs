@@ -263,6 +263,8 @@ internal static class UiIcons
     public static readonly UiIcon Share = UiIcon.Emoji("\U0001F4E4");
     public static readonly UiIcon Png = UiIcon.Emoji("\U0001F5BC️");
     public static readonly UiIcon LastVideo = UiIcon.Emoji("\U0001F558");
+    public static readonly UiIcon VideoEncoder = UiIcon.Emoji("\U0001F39B️");
+    public static readonly UiIcon ExportSpeed = UiIcon.Emoji("⚡");
     public static readonly UiIcon FindSimilar = UiIcon.Emoji("\U0001F50D");
     public static readonly UiIcon Rename = UiIcon.Emoji("✏️");
     public static readonly UiIcon Hide = UiIcon.Emoji("\U0001F648");
