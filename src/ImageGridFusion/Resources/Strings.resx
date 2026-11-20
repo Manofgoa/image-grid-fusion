@@ -809,7 +809,18 @@ Restart the app now?</value></data>
   <data name="MainSurfaceAutoTip" xml:space="preserve"><value>The active surface lasts its longest content — its whole cascade while its Cascade is on —, 3 s for a surface of stills</value></data>
   <data name="MainSurfaceAutoValue" xml:space="preserve"><value>Auto: {0}</value></data>
   <data name="MainSurfaceButton" xml:space="preserve"><value>{0} · {1}</value></data>
-  <data name="MainSurfaceButtonTip" xml:space="preserve"><value>Surface {0}, lasting {1}: a click makes it the surface edited</value></data>
+  <data name="SurfaceTipTitle" xml:space="preserve"><value>Surface {0} · {1}</value></data>
+  <data name="SurfaceTipTitleAuto" xml:space="preserve"><value>Surface {0} · {1} (Auto)</value></data>
+  <data name="SurfaceTipNoImage" xml:space="preserve"><value>No image</value></data>
+  <data name="SurfaceTipOneImage" xml:space="preserve"><value>1 image</value></data>
+  <data name="SurfaceTipImages" xml:space="preserve"><value>{0} images</value></data>
+  <data name="SurfaceTipOneLayer" xml:space="preserve"><value>1 layer</value></data>
+  <data name="SurfaceTipLayers" xml:space="preserve"><value>{0} layers</value></data>
+  <data name="SurfaceTipMoreNames" xml:space="preserve"><value>+{0}</value></data>
+  <data name="SurfaceTipClick" xml:space="preserve"><value>A click makes it the surface edited; a right click sets the previews' animation</value></data>
+  <data name="SurfaceMenuAnimation" xml:space="preserve"><value>Preview animation</value></data>
+  <data name="SurfaceMenuEvery" xml:space="preserve"><value>Every {0} s</value></data>
+  <data name="SurfaceMenuNotAnimated" xml:space="preserve"><value>Not animated</value></data>
   <data name="MainSurfaceCountMany" xml:space="preserve"><value>{0} surfaces</value></data>
   <data name="MainSurfaceDelete" xml:space="preserve"><value>Delete</value></data>
   <data name="MainSurfaceDeleteTip" xml:space="preserve"><value>Removes the active surface and everything it holds; the one before it becomes the surface edited</value></data>
@@ -934,6 +945,7 @@ Restart the app now?</value></data>
   <data name="MainStatusNotSavedGiphyRating" xml:space="preserve"><value>GIPHY content rating not remembered: {0}</value></data>
   <data name="MainStatusNotSavedGiphyViews" xml:space="preserve"><value>GIPHY views shown not remembered: {0}</value></data>
   <data name="MainStatusNotSavedGuideApproach" xml:space="preserve"><value>Guides distance not remembered: {0}</value></data>
+  <data name="MainStatusNotSavedSurfacePreview" xml:space="preserve"><value>Preview animation not remembered: {0}</value></data>
   <data name="MainStatusNotSavedOcrResultStyle" xml:space="preserve"><value>OCR result style not remembered: {0}</value></data>
   <data name="MainStatusNotSavedSecondarySources" xml:space="preserve"><value>Secondary sources not saved: {0}</value></data>
   <data name="MainStatusNotSavedSimilarImages" xml:space="preserve"><value>Similar images not remembered: {0}</value></data>
