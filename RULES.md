@@ -1569,6 +1569,27 @@ the **Component updates window** (origin: `workfiles/20261102-component-update-v
   first, a **Yes** cancelling them, the installed versions untouched.
 - Out of the undo history.
 
+## Engine Memory
+
+What the ONNX engines hold, shown and released by hand (origin: `workfiles/20261120-engines-memory-unload.md`):
+
+- **Loaded on demand only**: an engine creates its sessions when a feature needs them — never at start-up — and
+  releases them after 5 minutes unused (the cutout, the upscale, the text model) or at the end of its pass. A new engine
+  does the same.
+- **One registry**, `Imaging/LoadedEngines`: every holder of an ONNX session registers its models when it creates it
+  (`LoadedEngines.Open`, its `EngineKind`) and disposes the handle with the session — a holder loading its models one by
+  one registers each. A new ONNX session holder registers there, or the readout does not see it.
+- **An estimate, marked ≈**: ONNX Runtime gives no memory per session; an engine's figure is its models' file sizes,
+  never its working memory, and ONNX Runtime's own DLL is not counted. The app's memory is the process's private bytes.
+- **The memory readout** (`UI/MainForm.Memory.cs`), just left of the output readout: refreshed every 2 s and on
+  `LoadedEngines.Changed`; a click opens the same entries as the ⚙ menu's **Memory** submenu, kept and refreshed as they
+  open, never created then (their icons are drawn as the menu opens).
+- **Unload engines** (`MainForm.UnloadEnginesAsync`) goes the component swap's way — `FileExplorerPanel.UnloadEngines`,
+  then the cutout's and the upscale's `ReleaseNowAsync` —, compacts the large object heap once, then starts the passes
+  again (`FileExplorerPanel.ReloadEnginesAsync`): a secondary source's run on its scope, once the stopped one has ended.
+  A new resident engine adds its release there and in `IComponentsHost.ReleaseAsync`. Locked while exporting; out of
+  the undo history.
+
 ## On-Cell Helper Indicators
 
 Apply to every **helper indicator** — a measure or geometry aid drawn over a cell: guides, handles,

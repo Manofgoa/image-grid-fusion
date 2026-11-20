@@ -18,6 +18,14 @@ internal sealed partial class FileExplorerPanel
     private readonly List<SourceRoot> _sources = [];
     private SourceRoot? _openSource;
     private SourceRoot? _sourceRun;
+
+    // The run of _sourceRun and the scope it was given, for an unload to start it again
+    // (workfiles/20261120-engines-memory-unload.md § Unload Engines).
+    private Task? _sourceRunTask;
+    private string _sourceRunScope = "";
+
+    // The run an unload stopped, until the engines are reloaded.
+    private (SourceRoot Source, string Scope, Task Run)? _unloadedRun;
     private bool _baseRescanEnabled;
 
     /// <summary>
@@ -604,6 +612,8 @@ internal sealed partial class FileExplorerPanel
         this._sourceRun = source;
         var passes = new ExtractionSettings(this._contentSearch, this._faceAnalysis, this._visualAnalysis, this._captions);
         var run = this.RunSourceAsync(source, index, contents, faces, vision, passes, scope, extraction);
+        this._sourceRunTask = run;
+        this._sourceRunScope = scope;
         source.Work.Add(run);
         _ = run.ContinueWith(_ => source.Work.Remove(run), TaskScheduler.FromCurrentSynchronizationContext());
     }

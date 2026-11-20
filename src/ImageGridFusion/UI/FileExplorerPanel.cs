@@ -968,6 +968,49 @@ internal sealed partial class FileExplorerPanel : Panel
     }
 
     /// <summary>
+    /// Unload engines (workfiles/20261120-engines-memory-unload.md § Unload Engines): <see cref="SuspendEngines"/>, the
+    /// secondary source's run going on noted — its source and its scope — so <see cref="ReloadEnginesAsync"/> starts it again.
+    /// </summary>
+    public void UnloadEngines()
+    {
+        this._unloadedRun = this._sourceRun is { } source && this._sourceRunTask is { } run ? (source, this._sourceRunScope, run) : null;
+        this.SuspendEngines();
+    }
+
+    /// <summary>
+    /// After <see cref="UnloadEngines"/>: the base folder's passes started again (<see cref="EnginesChanged"/>), and the
+    /// secondary source's run it stopped started again on the same source and scope — once the stopped one has ended, so
+    /// two workers never read one index.
+    /// </summary>
+    public async Task ReloadEnginesAsync()
+    {
+        var stopped = this._unloadedRun;
+        this._unloadedRun = null;
+        if (stopped is { } waiting)
+        {
+            try
+            {
+                await waiting.Run;
+            }
+            catch (Exception ex) when (ex is OperationCanceledException or IOException or UnauthorizedAccessException)
+            {
+                // Stopped as asked; what it could not save stays to do.
+            }
+        }
+
+        if (this.IsDisposed)
+        {
+            return;
+        }
+
+        this.EnginesChanged();
+        if (stopped is { } again && this._sources.Contains(again.Source))
+        {
+            this.StartSourceRun(again.Source, again.Scope);
+        }
+    }
+
+    /// <summary>
     /// The engines' files changed — installed, updated, put back — or their swap is over: the bars' tooltips, the content
     /// passes started again with what is there, the People view refreshed.
     /// </summary>

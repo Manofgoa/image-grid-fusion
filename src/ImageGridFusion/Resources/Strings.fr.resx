@@ -180,6 +180,13 @@ Les fonctionnalités qui en ont besoin les proposeront à nouveau.</value></data
   <data name="CompZipNotZip" xml:space="preserve"><value>{0} n'a pas envoyé de zip</value></data>
   <data name="CompZipShortAnswer" xml:space="preserve"><value>{0} a envoyé une réponse trop courte</value></data>
   <data name="CompZipUnsupportedCompression" xml:space="preserve"><value>{0} : compression non prise en charge {1}</value></data>
+  <data name="EngineCaptions" xml:space="preserve"><value>Descriptions</value></data>
+  <data name="EngineCutout" xml:space="preserve"><value>Détourage</value></data>
+  <data name="EngineFaces" xml:space="preserve"><value>Visages</value></data>
+  <data name="EngineRapidOcr" xml:space="preserve"><value>RapidOCR</value></data>
+  <data name="EngineUpscale" xml:space="preserve"><value>Agrandissement</value></data>
+  <data name="EngineVision" xml:space="preserve"><value>Vision</value></data>
+  <data name="EngineVisionSearch" xml:space="preserve"><value>Recherche visuelle</value></data>
   <data name="ExplorerAccClear" xml:space="preserve"><value>Effacer</value></data>
   <data name="ExplorerAccCollapse" xml:space="preserve"><value>Réduire</value></data>
   <data name="ExplorerAccDetails" xml:space="preserve"><value>Détails</value></data>
@@ -647,6 +654,18 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainLineTrimFrom" xml:space="preserve"><value>Début de découpe</value></data>
   <data name="MainLineTrimTo" xml:space="preserve"><value>Fin de découpe</value></data>
   <data name="MainListAnd" xml:space="preserve"><value>{0} et {1}</value></data>
+  <data name="MainMemoryApp" xml:space="preserve"><value>Appli : {0}</value></data>
+  <data name="MainMemoryEngine" xml:space="preserve"><value>{0} ≈ {1}</value></data>
+  <data name="MainMemoryEngines" xml:space="preserve"><value>Moteurs chargés :</value></data>
+  <data name="MainMemoryNoEngine" xml:space="preserve"><value>Aucun moteur chargé</value></data>
+  <data name="MainMemoryReadout" xml:space="preserve"><value>{0} · moteurs ≈ {1}</value></data>
+  <data name="MainMemoryReadoutNoEngine" xml:space="preserve"><value>{0} · aucun moteur</value></data>
+  <data name="MainMemoryTipApp" xml:space="preserve"><value>Mémoire de l'application : {0}</value></data>
+  <data name="MainMemoryTipClick" xml:space="preserve"><value>Clic : le menu Mémoire, pour décharger les moteurs.</value></data>
+  <data name="MainMemoryTipNote" xml:space="preserve"><value>Le chiffre d'un moteur est la taille de ses modèles, sans la mémoire où il travaille ; ONNX Runtime lui-même n'est pas compté.</value></data>
+  <data name="MainMemoryUnload" xml:space="preserve"><value>Décharger les moteurs</value></data>
+  <data name="MainMemoryUnloadTip" xml:space="preserve"><value>Libère tous les moteurs chargés ; les passes d'indexation en cours repartent, et rechargent leur modèle s'il leur reste des fichiers à lire</value></data>
+  <data name="MainMemoryUnloaded" xml:space="preserve"><value>Moteurs déchargés — ≈ {0} libérés.</value></data>
   <data name="MainMenuCopyCell" xml:space="preserve"><value>Copier la cellule</value></data>
   <data name="MainMenuCopyLastAt" xml:space="preserve"><value>Copier le dernier {0} ({1:HH:mm})</value></data>
   <data name="MainMenuFindSimilar" xml:space="preserve"><value>Trouver des images similaires</value></data>
@@ -752,6 +771,8 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainSettingsGapBarsFrom" xml:space="preserve"><value>Barres d'écart depuis</value></data>
   <data name="MainSettingsGapBarsFromTip" xml:space="preserve"><value>Le point de l'image d'où part la barre de chaque guide vers le guide : le centre de l'image, ou son bord le plus proche du guide — le même pour tous les guides ; mémorisé d'une session à l'autre</value></data>
   <data name="MainSettingsGiphy" xml:space="preserve"><value>GIPHY</value></data>
+  <data name="MainSettingsMemory" xml:space="preserve"><value>Mémoire</value></data>
+  <data name="MainSettingsMemoryTip" xml:space="preserve"><value>La mémoire que prend l'application, les moteurs chargés avec la taille de leurs modèles, et l'action qui les décharge</value></data>
   <data name="MainSettingsXAccount" xml:space="preserve"><value>Compte X</value></data>
   <data name="MainSettingsXSignIn" xml:space="preserve"><value>Se connecter à X…</value></data>
   <data name="MainSettingsXSignInTip" xml:space="preserve"><value>Ouvre la page de connexion de X elle-même. L'app garde la session, jamais votre mot de passe, et ne s'en sert que pour les publications que X ne montre qu'aux comptes connectés</value></data>

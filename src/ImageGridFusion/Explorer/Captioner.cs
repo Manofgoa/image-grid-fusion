@@ -3,6 +3,7 @@ using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
+using ImageGridFusion.Imaging;
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 
@@ -40,6 +41,9 @@ internal sealed class Captioner : IDisposable
     private readonly InferenceSession _decoder;
     private readonly string?[] _tokens;
 
+    // The models open, registered with the memory readout (LoadedEngines).
+    private readonly IDisposable _loaded;
+
     /// <summary>Loads the models and the vocabulary — ONNX Runtime's native DLL resolved from the OCR engine's folder first. Throws when they do not load.</summary>
     public Captioner()
         : this(VisionEngineFiles.Folder)
@@ -67,6 +71,7 @@ internal sealed class Captioner : IDisposable
         }
 
         (this._vision, this._embed, this._encoder, this._decoder) = (sessions[0], sessions[1], sessions[2], sessions[3]);
+        this._loaded = LoadedEngines.Open(EngineKind.Captions, CaptionEngineFiles.Models.Select(model => Path.Combine(folder, model)).ToArray());
     }
 
     public void Dispose()
@@ -75,6 +80,7 @@ internal sealed class Captioner : IDisposable
         this._embed.Dispose();
         this._encoder.Dispose();
         this._decoder.Dispose();
+        this._loaded.Dispose();
     }
 
     /// <summary>The caption of <paramref name="pixels"/> — BGRA premultiplied, row after row.</summary>

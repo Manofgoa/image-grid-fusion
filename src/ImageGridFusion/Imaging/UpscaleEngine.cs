@@ -24,6 +24,9 @@ internal sealed class UpscaleEngine : IDisposable
 
     private readonly Dictionary<string, InferenceSession> _sessions = [];
 
+    // The models open, registered with the memory readout (LoadedEngines).
+    private readonly List<IDisposable> _loaded = [];
+
     public void Dispose()
     {
         foreach (var session in this._sessions.Values)
@@ -32,6 +35,8 @@ internal sealed class UpscaleEngine : IDisposable
         }
 
         this._sessions.Clear();
+        this._loaded.ForEach(handle => handle.Dispose());
+        this._loaded.Clear();
     }
 
     /// <summary>
@@ -83,7 +88,7 @@ internal sealed class UpscaleEngine : IDisposable
     {
         if (!this._sessions.TryGetValue(file, out var session))
         {
-            session = Load(file);
+            session = this.Load(file);
             this._sessions[file] = session;
         }
 
@@ -159,7 +164,7 @@ internal sealed class UpscaleEngine : IDisposable
         return ToBitmap(output, outWidth, outHeight);
     }
 
-    private static InferenceSession Load(string model)
+    private InferenceSession Load(string model)
     {
         OcrEngineFiles.ResolveNativeLibraries();
 
@@ -172,7 +177,10 @@ internal sealed class UpscaleEngine : IDisposable
             EnableCpuMemArena = false,
             EnableMemoryPattern = false,
         };
-        return new InferenceSession(UpscaleEngineFiles.PathOf(model), options);
+        string path = UpscaleEngineFiles.PathOf(model);
+        var session = new InferenceSession(path, options);
+        this._loaded.Add(LoadedEngines.Open(EngineKind.Upscale, path));
+        return session;
     }
 
     private static int Padded(int side) => (side + SideMultiple - 1) / SideMultiple * SideMultiple;

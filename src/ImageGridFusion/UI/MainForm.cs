@@ -595,6 +595,7 @@ internal sealed partial class MainForm : Form
         _outputButtons.Controls.Add(_copyLastButton);
         _outputButtons.Controls.Add(_saveButton);
         this.SetUpOutputReadout();
+        this.SetUpMemory();
 
         // Clear button on the left, then the status line, output buttons on the right.
         _bottom = new TableLayoutPanel
@@ -890,7 +891,7 @@ internal sealed partial class MainForm : Form
         this._transportTimer.Tick += (_, _) => this.RefreshTransportPosition();
         this._transportTimer.Start();
         this._toolTip.SetToolTip(this._clearButton, Strings.MainClearAllTip);
-        _settingsMenu.Items.AddRange([this._language, _startWithWindows, _twitterCornersDefault, this._videoSize, this._guideApproach, this._gapBarsFrom, _explorerFolder, this._secondarySources, _explorerPages, this._explorerGroups, this._giphyMenu, this._xAccountMenu, new ToolStripSeparator(), this._contentCaption, this._explorerContentSearch, this._rebuildContent, this._ocrResultStyle, new ToolStripSeparator(), this._facesCaption, this._faceAnalysis, this._faceGrouping, this._forgetFaces, new ToolStripSeparator(), this._visualCaption, this._visualAnalysis, this._similarImages, this._captions, this._forgetVisual, new ToolStripSeparator(), this._componentUpdates, this._keyboardShortcuts, this._openAppFolder]);
+        _settingsMenu.Items.AddRange([this._language, _startWithWindows, _twitterCornersDefault, this._videoSize, this._guideApproach, this._gapBarsFrom, _explorerFolder, this._secondarySources, _explorerPages, this._explorerGroups, this._giphyMenu, this._xAccountMenu, new ToolStripSeparator(), this._contentCaption, this._explorerContentSearch, this._rebuildContent, this._ocrResultStyle, new ToolStripSeparator(), this._facesCaption, this._faceAnalysis, this._faceGrouping, this._forgetFaces, new ToolStripSeparator(), this._visualCaption, this._visualAnalysis, this._similarImages, this._captions, this._forgetVisual, new ToolStripSeparator(), this._memoryMenu, new ToolStripSeparator(), this._componentUpdates, this._keyboardShortcuts, this._openAppFolder]);
         // An icon per action and toggle, never on a caption nor a submenu's values (RULES.md § Icons).
         UiIcons.Set(this._language, UiIcons.Language);
         UiIcons.Set(this._startWithWindows, UiIcons.StartWithWindows);
@@ -1508,6 +1509,7 @@ internal sealed partial class MainForm : Form
             this._upscales.Dispose();
             this._transportTimer.Dispose();
             this._outputTimer.Dispose();
+            this.DisposeMemory();
             _settingsMenu.Dispose();
             this._cellMenu.Dispose();
             _copyMenu.Dispose();
@@ -1612,7 +1614,7 @@ internal sealed partial class MainForm : Form
         {
             (this._presetButton, UiIcons.Preset), (this._clearButton, UiIcons.ClearAll), (this._settingsButton, UiIcons.Settings),
             (this._copyLastButton, UiIcons.LastVideo), (this._soundtrackBrowse, UiIcons.OpenFolder),
-            (this._fitToSoundtrack, UiIcons.FitToSoundtrack), (this._rangeAuto, UiIcons.RangeAuto),
+            (this._fitToSoundtrack, UiIcons.FitToSoundtrack), (this._rangeAuto, UiIcons.RangeAuto), (this._memoryReadout, UiIcons.Memory),
         })
         {
             UiIcons.SetImage(button, icon, size);
