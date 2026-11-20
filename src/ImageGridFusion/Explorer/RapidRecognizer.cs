@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text;
+using ImageGridFusion.Imaging;
 using RapidOcrNet;
 using SkiaSharp;
 
@@ -26,6 +27,9 @@ internal sealed class RapidRecognizer : IDisposable
 
     private readonly RapidOcr _ocr;
 
+    // The models open, registered with the memory readout (LoadedEngines).
+    private readonly IDisposable _loaded;
+
     /// <summary>
     /// Loads the models — the engine's native DLLs resolved from its folder first, before anything
     /// touches them: another libSkiaSharp on the PATH (Git Credential Manager ships one) would be taken
@@ -49,6 +53,12 @@ internal sealed class RapidRecognizer : IDisposable
             this._ocr.Dispose();
             throw;
         }
+
+        this._loaded = LoadedEngines.Open(
+            EngineKind.RapidOcr,
+            OcrEngineFiles.PathOf(OcrEngineFiles.Detection),
+            OcrEngineFiles.PathOf(OcrEngineFiles.Classification),
+            OcrEngineFiles.PathOf(OcrEngineFiles.Recognition));
     }
 
     /// <summary>
@@ -89,7 +99,11 @@ internal sealed class RapidRecognizer : IDisposable
         return (new ContentResult(sure.Text.ToString(), sure.Boxes), new ContentResult(unsure.Text.ToString(), unsure.Boxes));
     }
 
-    public void Dispose() => this._ocr.Dispose();
+    public void Dispose()
+    {
+        this._ocr.Dispose();
+        this._loaded.Dispose();
+    }
 
     /// <summary>The rectangle around a polygon, in fractions of the image.</summary>
     private static RectangleF Bounds(SKPointI[] points, int width, int height)
