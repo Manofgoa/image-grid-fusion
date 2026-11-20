@@ -47,9 +47,11 @@ Relevant code:
 
 ## The Preview
 
-- **The first image** of a surface: the content of its first cell in cell order holding one *(see Open Questions: an
-  empty first cell, a surface without cells)*.
-- Drawn **fitted whole** in the box *(see Open Questions: with its look or raw)*, over the box's background.
+- **The first image** of a surface: the content of its first cell in cell order **holding one** — an empty first cell
+  skipped; no cell holding a content (the layers and the Grid background's image never count): an **empty box**.
+- Drawn **with its cell's look minus the Background**, as a cell copy draws it (`Compositor.DrawCell`, the route of
+  `Composition/CellCopy.Render`) — crop, turn, colors, blur… — then **fitted whole** in the box, over the box's
+  background.
 - A still: one picture. A content that plays: its frames from its **starting point**, round its **played part** (trim
   and speed: `SourceImage.ContentTime`), looping.
 - Built **off the UI thread**, kept per image and look, released with the image (`ReleaseLeavingImage`'s route); the
@@ -59,7 +61,10 @@ Relevant code:
 
 - An **interval** — 0.10, 0.25, 0.50, 1.00 s — or **Not animated**: every animated preview shows its next frame at that
   interval, all on **one timer**; Not animated shows the starting point only.
-- Chosen in a **menu** *(see Open Questions: which menu, the default, remembered or not)*.
+- Chosen in the **context menu of the surface strip** (a right click on a thumbnail or between them): the five values,
+  the one in force checked — values of a submenu, no icon (RULES.md § Icons).
+- **0.25 s by default**, an **app setting** remembered between sessions (`AppSettings.SurfacePreviewInterval`,
+  `settings.json`); out of the undo history, untouched by the Resets and *Clear all*.
 - The timer runs only while the Surfaces tab shows and some preview plays; nothing is decoded per tick past what was built.
 
 ## Tooltip
@@ -86,11 +91,11 @@ Cascade on · 2 layers · Grid background on
 
 ## Open Questions
 
-- [ ] Which menu holds the interval: the ⚙ menu (an app setting, remembered), a right-click on the surface strip (remembered or not), or a ▾ button in the Surfaces options?
-- [ ] The default interval: 0.25 s, 0.50 s, or Not animated?
-- [ ] The first image: drawn with its cell's look (crop, turn, colors…) or raw as loaded?
-- [ ] A first cell empty: the first cell holding a content, or a blank box?
-- [ ] A surface without a cell image: its first layer, its Grid background image, or a placeholder (empty box)?
+- [x] ~~Which menu holds the interval?~~ → The surface strip's context menu (right click), remembered between sessions
+- [x] ~~The default interval?~~ → 0.25 s
+- [x] ~~The first image: with its cell's look or raw?~~ → With its look, the Background aside
+- [x] ~~A first cell empty?~~ → The first cell holding a content
+- [x] ~~A surface without a cell image?~~ → An empty box
 - [ ] A text or a PDF first: its first page as a still, or its pages animated too?
 - [ ] The tooltip: the lines above (number, duration and Auto, image count, layout, Cascade, layers, Grid background) — anything to add or remove?
 
@@ -104,6 +109,11 @@ Scoping answered: the preview is the surface's **first image**, **animated** at 
 0.25 / 0.50 / 1.00 s, or not animated); the thumbnail is an **option thumbnail** (56 × 40, caption below); a **detailed
 tooltip** is added; nothing else changes in the tab. Exploration (one direct pass, the subject declared simple): the
 strip is built in `ShowSurfaceOptions`; a content's frame comes from `PageSource.PageAt` / `Render`.
+
+### Iteration 2 — 2026-11-20
+
+The interval is chosen by a right click on the surface strip, 0.25 s by default, remembered as an app setting; the
+first image is drawn with its cell's look minus the Background, the first cell holding a content, else an empty box.
 
 ---
 
@@ -126,7 +136,12 @@ strip is built in `ShowSurfaceOptions`; a content's frame comes from `PageSource
 | 2 | The thumbnail's shape? | An option thumbnail (56 × 40, caption below) | 2026-11-20 |
 | 3 | Beyond the preview, what is too plain? | A detailed tooltip | 2026-11-20 |
 | 4 | Simple or tricky? | Simple — one scout pass | 2026-11-20 |
-| 5 | The open questions (menu, default, look, fallbacks, texts, tooltip) | | |
+| 5 | Which menu holds the interval? | A right click on the thumbnails, remembered | 2026-11-20 |
+| 6 | The default interval? | 0.25 s | 2026-11-20 |
+| 7 | The first image with its cell's effects? | With its effects | 2026-11-20 |
+| 8 | An empty first cell, or no image at all? | The first image found, else an empty box | 2026-11-20 |
+| 9 | A text or a PDF first: animated or still? | | |
+| 10 | The tooltip's contents? | | |
 
 ---
 
