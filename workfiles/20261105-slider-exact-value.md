@@ -75,7 +75,8 @@ What the code holds today (read in the exploration):
   the unit still showing around the number: above the slider `Opacity      [50 ] %`, inline
   `Opacity: [50 ] %`. It **floats over the options row**, never inserted into its flow, so nothing moves while
   it is open. Its width fits the widest value of the slider's range; above the slider it grows leftwards from
-  the caption's right edge, over the space between the name and the value.
+  the number's right edge, over the space between the name and the value; inline it starts just before the
+  number, over the `: `, and grows rightwards.
 - **Every value label becomes a `SliderCaption`**, the tabs not migrated yet included — inline there, drawn as
   the plain label it replaces — so the field has **one** place to lie over, `ValueBounds`, whatever the tab's
   layout, and a tab migrated later keeps its field without a change.
@@ -118,9 +119,14 @@ What the code holds today (read in the exploration):
   `IsEditingFrameField`); Space already skips a text box.
 - **↑ ↓ and the wheel in the field change nothing**: the field is for typing, the slider beside it steps —
   unlike the Frames fields.
-- **Its options hidden** — another tab selected, by a click or Alt + letter (which works in a text field), the
-  selected cell changed, an export locking the toolbars — the field applies its value and closes first, as on a
-  focus loss.
+- **A click anywhere else** — another cell, another control, the window's frame — applies the value **before that
+  click acts**: the field watches the app's mouse presses while open (a message filter), since the preview does not
+  always take the focus. Left by the keyboard (Tab), it applies once the focus has moved.
+- **Its options hidden** — another tab selected, by a click or Alt + letter (which works in a text field) — the
+  field applies its value and closes first. **Disabled** while open — an export locking the toolbars — it closes
+  applying nothing, so the export keeps the settings it started with.
+- **Applied only when typed in**: a field opened and left untouched applies nothing, so a wheel on the slider while
+  it is open is never undone by it.
 
 ## The Sliders and Their Conversions
 
@@ -273,18 +279,49 @@ applies and closes whenever its options are hidden (§ Applying). Every open que
 The go given: code, unit tests and documentation, in the worktree `.claude/worktrees/slider-exact-value` on
 `feature/slider-exact-value`. The design above is the frozen scope.
 
+### Iteration 6 — 2026-11-20 — 🧭 Implementation choices
+
+Choices the run took where the design said nothing, or where it could not work as written:
+
+- **Export while open** — the design said *applies and closes*; an export locks (disables) the toolbars before the
+  field can apply, and a value applied then would change a setting under a running export. The field closes
+  **applying nothing** when its caption is disabled (§ Applying).
+- **A click elsewhere applies before it acts**, through a message filter on the app's mouse presses: the preview does
+  not always take the focus, so a focus loss alone would let a click select another cell first, and the value land on
+  it. Left by Tab, the field applies once the focus has moved (deferred, never during the focus change).
+- **Applied only when typed in** (`TextBox.Modified`): a field opened and left untouched applies nothing, so it never
+  undoes a wheel on the slider made meanwhile. The *same value* test compares the typed number with the one the
+  caption showed when the field opened, to its decimals.
+- **Inline, the field starts over the `: `** before the number and grows rightwards; above the slider it grows
+  leftwards from the number's right edge. The unit stays visible in both.
+- **The tooltip** reads `Click to type a value (0 to 100 %)` — the bounds written as the caption writes its number
+  (its decimals, its sign, `×` before Speed's), the unit after the upper one — `ValueFieldTip` in both `.resx`.
+- **One field for the app**: `ValueField` is a static class, its open box a `TextBox` added to the form over the
+  caption; `SliderValue` presets `Plain`, `Angle` (turn 360), `Negated`, `Scaled(step)`, `Zoom(exact)`. The fills'
+  Angle and second Opacity attach in `FillControls`' constructor, every other slider in `MainForm.AttachValueFields`.
+- **The zooms' exact routes**: `MainForm.ApplyTypedZoom` (the cell's, as the slider's wheel does) and
+  `ApplyTypedBackgroundImageZoom` (the Grid background image's), the thumb rounded under `_syncingEffects`.
+- **README**: a *Typed values* bullet beside the sliders' wheel steps, in both languages — the README describes the
+  sliders' gestures, linking to SHORTCUTS.md for the keys.
+- **Checked by hand in the app** (driven by the agent): an inline Global slider (Borders' Opacity: `37` + Enter, the
+  Borders turned on; Thickness: `2,5` then a click elsewhere, `99` clamped to 6.0, Escape), and a feature-lines slider
+  opened from its name (Background's Opacity, `50`); the tooltip with its bounds. **Not checked by the agent**: the
+  zooms' exact value, an angle wrapping, F2 / Enter on a slider, the French UI, the Layers — the automated clicks were
+  stopped once the user was using the screen.
+- No project rule broken.
+
 ---
 
 ## Implementation Log
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | | | |
-| Unit tests | — | — | No test project in the repository |
-| RULES.md | | | |
-| SHORTCUTS.md / .fr.md | | | |
-| GLOSSARY.md / .fr.md | | | |
-| README.md / .fr.md | | | |
+| Code | 5 | 2026-11-20 | `UI/ValueField.cs`, every value label a `SliderCaption`, the Cutout's edges at 2 decimals (`4259d5d`, `00494d1`) |
+| Unit tests | — | — | No test project in the repository; checked by hand (Iteration 6) |
+| RULES.md | 5 | 2026-11-20 | § Options Toolbar › Typed Values (`9e6525b`) |
+| SHORTCUTS.md / .fr.md | 5 | 2026-11-20 | § Options, with the code (`00494d1`) |
+| GLOSSARY.md / .fr.md | 5 | 2026-11-20 | *Value field* (`f946b8e`) |
+| README.md / .fr.md | 5 | 2026-11-20 | *Typed values* bullet (`8a8aadc`) |
 
 ---
 
