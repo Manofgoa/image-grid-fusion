@@ -153,6 +153,10 @@ GPU encoder and a speed / quality setting as the user's choices, with a duration
 | 2 | Which output is concerned? | MP4 (Copy and Save) | 2026-11-20 |
 | 3 | What may be traded for speed? | Everything, each one a choice of the user's — GPU encoder, a speed / quality setting, and gains leaving the file unchanged — with an estimate of the final duration / size for the choice made | 2026-11-20 |
 | 4 | Simple, or tricky and long? | Simple — one scout pass | 2026-11-20 |
+| 5 | Q1 — Where are the encoder and the speed / quality chosen? | | |
+| 6 | Q2 — Which speed / quality levels, and which default? | | |
+| 7 | Q3 — The encoder's default? | | |
+| 8 | Q4 — How is the duration estimated? | | |
 
 ---
 
