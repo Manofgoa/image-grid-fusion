@@ -269,7 +269,7 @@ internal sealed partial class MainForm : Form
 
     // A log scale, in hundredths of a doubling: 50 % → 100 % and each doubling take the same length.
     private readonly StepSlider _zoom = OptionSlider((int)Math.Round(Math.Log2(ImageLook.MinZoom) * 100), (int)Math.Round(Math.Log2(ImageLook.MaxZoom) * 100), 10);
-    private readonly Label _zoomLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _zoomLabel = new();
 
     // The zoom's fit modes, exclusive: at most one pressed, from the look of the selected image.
     private readonly ZoomFitStrip _zoomFit = new() { Anchor = AnchorStyles.Left };
@@ -277,10 +277,10 @@ internal sealed partial class MainForm : Form
 
     // Minus the duration of one back-and-forth, in seconds: the right end is the fastest.
     private readonly StepSlider _motionCycle = OptionSlider(-(int)MotionEffect.MaxCycle.TotalSeconds, -(int)MotionEffect.MinCycle.TotalSeconds, 5, controlStep: 1);
-    private readonly Label _motionCycleLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _motionCycleLabel = new();
     private readonly QuarterTurnStrip _quarterTurns = new() { Anchor = AnchorStyles.Left };
     private readonly StepSlider _angle = AngleSlider();
-    private readonly Label _angleLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _angleLabel = new();
     // Free first, then the listed ratios, each drawing its kept part; then 100 %, an action, never pressed.
     private readonly CropStrip _crop = new() { Anchor = AnchorStyles.Left };
     private readonly FlipStrip _flip = new() { Anchor = AnchorStyles.Left };
@@ -304,13 +304,13 @@ internal sealed partial class MainForm : Form
     private readonly StepSlider _trimTo = OptionSlider(0, 1, 10);
     private readonly FrameField _trimToField = new();
     private readonly TrackBar _saturation = ColorsSlider(100, 10);
-    private readonly Label _saturationLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _saturationLabel = new();
     private readonly TrackBar _hue = ColorsSlider(ColorsEffect.MaxHue, 15);
-    private readonly Label _hueLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _hueLabel = new();
     private readonly TrackBar _brightness = ColorsSlider(100, 10);
-    private readonly Label _brightnessLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _brightnessLabel = new();
     private readonly TrackBar _contrast = ColorsSlider(100, 10);
-    private readonly Label _contrastLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _contrastLabel = new();
 
     private readonly BlurKindStrip _blurKind = new() { Anchor = AnchorStyles.Left };
     private readonly UpscaleStrip _upscaleStrip = new() { Anchor = AnchorStyles.Left };
@@ -333,30 +333,30 @@ internal sealed partial class MainForm : Form
     private (SourceImage Image, UpscaleEffect Applied, UpscaleEffect Chosen)? _upscaleChoice;
     private readonly PictureBox _blurIntensityIcon = new() { SizeMode = PictureBoxSizeMode.CenterImage, Anchor = AnchorStyles.Left };
     private readonly TrackBar _blurIntensity = OptionSlider(0, 100, 10);
-    private readonly Label _blurIntensityLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _blurIntensityLabel = new();
     private readonly CutoutModeStrip _cutoutMode = new() { Anchor = AnchorStyles.Left };
     private readonly TrackBar _cutoutGrow = CutoutSlider(-100, 100);
-    private readonly Label _cutoutGrowLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _cutoutGrowLabel = new();
     private readonly TrackBar _cutoutSoften = CutoutSlider(0, 100);
-    private readonly Label _cutoutSoftenLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _cutoutSoftenLabel = new();
     private readonly CheckBox _cutoutInvert = new() { Text = Strings.MainInvert, AutoSize = true, Anchor = AnchorStyles.Left };
 
     // The enclosed content kept: the plain background's tolerance, the gaps closed, the holes filled (workfiles/20261029-cutout-enclosed-content.md).
     private readonly TrackBar _cutoutTolerance = CutoutSlider(0, 100);
-    private readonly Label _cutoutToleranceLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _cutoutToleranceLabel = new();
     private readonly TrackBar _cutoutGaps = CutoutSlider(0, 100);
-    private readonly Label _cutoutGapsLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _cutoutGapsLabel = new();
     private readonly CheckBox _cutoutFillHoles = new() { Text = Strings.MainFillHoles, AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly CutoutReachStrip _cutoutReach = new() { Anchor = AnchorStyles.Left };
     private readonly CutoutBackgroundStrip _cutoutBackground = new() { Anchor = AnchorStyles.Left };
 
     // Each treatment's own slider, its treatment's name in its label (workfiles/20261029-cutout.md § The Background Kept).
-    private readonly Dictionary<CutoutBackground, (TrackBar Slider, Label Label)> _cutoutAmounts = new()
+    private readonly Dictionary<CutoutBackground, (TrackBar Slider, SliderCaption Label)> _cutoutAmounts = new()
     {
-        [CutoutBackground.Opacity] = (CutoutSlider(0, 100), new Label { AutoSize = true, Anchor = AnchorStyles.Left }),
-        [CutoutBackground.Color] = (CutoutSlider(0, 100), new Label { AutoSize = true, Anchor = AnchorStyles.Left }),
-        [CutoutBackground.Blur] = (CutoutSlider(0, 100), new Label { AutoSize = true, Anchor = AnchorStyles.Left }),
-        [CutoutBackground.Pixelate] = (CutoutSlider(0, 100), new Label { AutoSize = true, Anchor = AnchorStyles.Left }),
+        [CutoutBackground.Opacity] = (CutoutSlider(0, 100), new SliderCaption()),
+        [CutoutBackground.Color] = (CutoutSlider(0, 100), new SliderCaption()),
+        [CutoutBackground.Blur] = (CutoutSlider(0, 100), new SliderCaption()),
+        [CutoutBackground.Pixelate] = (CutoutSlider(0, 100), new SliderCaption()),
     };
     private readonly ColorSplitButton _cutoutColor = new();
     private readonly PictureBox _cutoutColorOpacityIcon = OpacityIcon();
@@ -368,7 +368,7 @@ internal sealed partial class MainForm : Form
 
     // The emoji fonts' download or update while it runs (workfiles/20261102-emoji-fonts.md § Shipped Fonts).
     private readonly TrackBar _volume = OptionSlider(0, (int)(VolumeEffect.MaxLevel * 100), 10);
-    private readonly Label _volumeLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _volumeLabel = new();
     private readonly CheckBox _mute = new() { Text = Strings.MainMute, AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly Label _backgroundFirstCaption = new() { Text = Strings.MainLineColor, AutoSize = true, Anchor = AnchorStyles.Left, UseMnemonic = false };
     private readonly PictureBox _backgroundOpacityIcon = OpacityIcon();
@@ -473,7 +473,7 @@ internal sealed partial class MainForm : Form
     private readonly Button _soundtrackBrowse = new() { Text = Strings.MainBrowse, AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly Label _soundtrackFile = new() { AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly TrackBar _soundtrackVolume = OptionSlider(0, (int)(Soundtrack.MaxLevel * 100), 10);
-    private readonly Label _soundtrackVolumeLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _soundtrackVolumeLabel = new();
 
     // The soundtrack's part — its From and To in the file, in frames of the export's rate, as the Frames trim's — and
     // whether it loops (workfiles/20261106-video-range.md § Soundtrack Trim).
@@ -494,7 +494,7 @@ internal sealed partial class MainForm : Form
 
     // The fade's options: its duration in tenths of a second, and its curve, drawn on two exclusive buttons.
     private readonly TrackBar _fadeDuration = OptionSlider((int)Math.Round(SoundFade.MinDuration.TotalSeconds * 10), (int)Math.Round(SoundFade.MaxDuration.TotalSeconds * 10), 5, controlStep: 1);
-    private readonly Label _fadeDurationLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _fadeDurationLabel = new();
     private readonly RadioButton _fadeSquared = CurveButton();
     private readonly RadioButton _fadeLinear = CurveButton();
 
@@ -511,9 +511,9 @@ internal sealed partial class MainForm : Form
     private Color? _bordersSwatchColor;
     // In thousandths of the grid's shorter side: Control + wheel steps by 0.5 %.
     private readonly TrackBar _bordersThickness = OptionSlider((int)Math.Round(GridBorders.MinThickness * 1000), (int)Math.Round(GridBorders.MaxThickness * 1000), 5, controlStep: 5);
-    private readonly Label _bordersThicknessLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _bordersThicknessLabel = new();
     private readonly TrackBar _bordersOpacity = OptionSlider((int)Math.Round(GridBorders.MinOpacity * 100), 100, 10);
-    private readonly Label _bordersOpacityLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _bordersOpacityLabel = new();
     private readonly CheckBox _bordersInnerLines = new() { Text = Strings.MainBordersInnerLines, AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly CheckBox _bordersOuterFrame = new() { Text = Strings.MainBordersOuterFrame, AutoSize = true, Anchor = AnchorStyles.Left };
     private readonly CheckBox _bordersRounded = new() { Text = Strings.MainBordersTwitterCorners, AutoSize = true, Anchor = AnchorStyles.Left };
@@ -539,13 +539,13 @@ internal sealed partial class MainForm : Form
 
     // The seams' option: how far the fade reaches from a seam, in percent of the smallest cell's shorter side.
     private readonly TrackBar _seamsDepth = OptionSlider((int)Math.Round(SeamFade.MinDepth * 100), (int)Math.Round(SeamFade.MaxDepth * 100), 5);
-    private readonly Label _seamsDepthLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _seamsDepthLabel = new();
 
     // The seams' settings, kept while they are off; back to their initial state, off, with their Resets and Clear all.
     private SeamFade _seams = SeamFade.Initial;
     private bool _seamsOn;
     private readonly TrackBar _cascadePause = OptionSlider(0, (int)Math.Round(VideoCascade.MaxPause.TotalSeconds * 10), 5, controlStep: 1);
-    private readonly Label _cascadePauseLabel = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly SliderCaption _cascadePauseLabel = new();
     private VideoCascade _cascade = VideoCascade.Initial;
     private bool _cascadeOn;
 
@@ -712,6 +712,7 @@ internal sealed partial class MainForm : Form
         this._cutoutSoftenLabel.MinimumSize = new Size(TextRenderer.MeasureText(SoftenText(100), this._cutoutSoftenLabel.Font).Width, 0);
         this._cutoutToleranceLabel.MinimumSize = new Size(TextRenderer.MeasureText(ToleranceText(100), this._cutoutToleranceLabel.Font).Width, 0);
         this._cutoutGapsLabel.MinimumSize = new Size(TextRenderer.MeasureText(GapsText(100), this._cutoutGapsLabel.Font).Width, 0);
+        this.AttachValueFields();
         _options[ImageEffect.Blur].Controls.AddRange([this._blurKind, _blurIntensityIcon, _blurIntensity, _blurIntensityLabel]);
         _options[ImageEffect.Volume].Controls.AddRange([_mute, _volume, _volumeLabel]);
         _globalTabsRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -1924,7 +1925,7 @@ internal sealed partial class MainForm : Form
         }
 
         // Typed in the file explorer's search box, or in a Frames field, these keys edit its text, not the grid.
-        if ((_explorer.IsEditingText || this.IsEditingFrameField || this._layerText.Focused || this.IsEditingCustomField) && keyData is (Keys.Control | Keys.V) or (Keys.Control | Keys.C) or Keys.Delete or Keys.Escape
+        if ((_explorer.IsEditingText || this.IsEditingFrameField || this._layerText.Focused || this.IsEditingCustomField || ValueField.IsEditing) && keyData is (Keys.Control | Keys.V) or (Keys.Control | Keys.C) or Keys.Delete or Keys.Escape
             or (Keys.Control | Keys.Z) or (Keys.Control | Keys.Y) or (Keys.Control | Keys.Shift | Keys.Z))
         {
             return base.ProcessCmdKey(ref msg, keyData);
@@ -4409,6 +4410,65 @@ internal sealed partial class MainForm : Form
             _preview.SetSelectedLook(look.TurnOn(ImageEffect.Zoom));
             _preview.ZoomSelected(zoom);
         }
+    }
+
+    /// <summary>
+    /// Every option slider's caption opens the field typing its value, in the unit it shows (RULES.md § Options
+    /// Toolbar › Typed Values, workfiles/20261105-slider-exact-value.md). The fills' Angle and second Opacity attach
+    /// in <see cref="FillControls"/>; the Frames' starting point and trim have fields of their own.
+    /// </summary>
+    private void AttachValueFields()
+    {
+        ValueField.Attach(this._zoomLabel, this._zoom, SliderValue.Zoom(this.ApplyTypedZoom));
+        ValueField.Attach(this._motionCycleLabel, this._motionCycle, SliderValue.Negated);
+        ValueField.Attach(this._angleLabel, this._angle, SliderValue.Angle);
+        ValueField.Attach(this._speedLabel, this._speed, SliderValue.Scaled(FramesEffect.SpeedStep));
+        ValueField.Attach(this._saturationLabel, this._saturation, SliderValue.Plain);
+        ValueField.Attach(this._hueLabel, this._hue, SliderValue.Angle);
+        ValueField.Attach(this._brightnessLabel, this._brightness, SliderValue.Plain);
+        ValueField.Attach(this._contrastLabel, this._contrast, SliderValue.Plain);
+        ValueField.Attach(this._blurIntensityLabel, this._blurIntensity, SliderValue.Plain);
+        ValueField.Attach(this._cutoutGrowLabel, this._cutoutGrow, SliderValue.Scaled(CutoutEffect.MaxEdge));
+        ValueField.Attach(this._cutoutSoftenLabel, this._cutoutSoften, SliderValue.Scaled(CutoutEffect.MaxEdge));
+        ValueField.Attach(this._cutoutToleranceLabel, this._cutoutTolerance, SliderValue.Plain);
+        ValueField.Attach(this._cutoutGapsLabel, this._cutoutGaps, SliderValue.Scaled(CutoutEffect.MaxGap));
+        foreach (var (slider, label) in this._cutoutAmounts.Values)
+        {
+            ValueField.Attach(label, slider, SliderValue.Plain);
+        }
+
+        ValueField.Attach(this._volumeLabel, this._volume, SliderValue.Plain);
+        ValueField.Attach(this._backgroundOpacityLabel, this._backgroundOpacity, SliderValue.Plain);
+        ValueField.Attach(this._backgroundEdgeOpacityLabel, this._backgroundEdgeOpacity, SliderValue.Plain);
+        ValueField.Attach(this._backgroundBlendLabel, this._backgroundBlend, SliderValue.Plain);
+        ValueField.Attach(this._soundtrackVolumeLabel, this._soundtrackVolume, SliderValue.Plain);
+        ValueField.Attach(this._fadeDurationLabel, this._fadeDuration, SliderValue.Scaled(0.1));
+        ValueField.Attach(this._bordersThicknessLabel, this._bordersThickness, SliderValue.Scaled(0.1));
+        ValueField.Attach(this._bordersOpacityLabel, this._bordersOpacity, SliderValue.Plain);
+        ValueField.Attach(this._seamsDepthLabel, this._seamsDepth, SliderValue.Plain);
+        ValueField.Attach(this._cascadePauseLabel, this._cascadePause, SliderValue.Scaled(0.1));
+        ValueField.Attach(this._gridBackgroundOpacityLabel, this._gridBackgroundOpacity, SliderValue.Plain);
+        ValueField.Attach(this._backgroundImageOpacityLabel, this._backgroundImageOpacity, SliderValue.Plain);
+        ValueField.Attach(this._backgroundImageZoomLabel, this._backgroundImageZoom, SliderValue.Zoom(this.ApplyTypedBackgroundImageZoom));
+        ValueField.Attach(this._layerColorOpacityLabel, this._layerColorOpacity, SliderValue.Plain);
+        ValueField.Attach(this._layerOutlineOpacityLabel, this._layerOutlineOpacity, SliderValue.Plain);
+        ValueField.Attach(this._layerOutlineWidthLabel, this._layerOutlineWidth, SliderValue.Plain);
+        ValueField.Attach(this._layerBackgroundOpacityLabel, this._layerBackgroundOpacity, SliderValue.Plain);
+        ValueField.Attach(this._layerShadowOpacityLabel, this._layerShadowOpacity, SliderValue.Plain);
+        ValueField.Attach(this._layerShadowSizeLabel, this._layerShadowSize, SliderValue.Plain);
+    }
+
+    /// <summary>
+    /// A zoom typed in the Zoom effect's field, applied exactly as the slider's wheel does — the log scale of the
+    /// slider too coarse for it — the thumb rounded to it.
+    /// </summary>
+    private void ApplyTypedZoom(double zoom)
+    {
+        zoom = Math.Clamp(zoom, ImageLook.MinZoom, ImageLook.MaxZoom);
+        this._syncingEffects = true;
+        this._zoom.Value = Math.Clamp((int)Math.Round(Math.Log2(zoom) * 100), this._zoom.Minimum, this._zoom.Maximum);
+        this._syncingEffects = false;
+        this.ApplyZoom(zoom);
     }
 
     /// <summary>

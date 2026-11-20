@@ -1298,4 +1298,5 @@ Its index — the files listed, the texts read, the faces and the visual analysi
   <data name="UiUpscaleTooLarge" xml:space="preserve"><value>Too large for ×{0}: the image would go past {1} px on its longer side</value></data>
   <data name="UiZoomContainTip" xml:space="preserve"><value>Keeps the whole image in its cell, whatever its size: bands on one side</value></data>
   <data name="UiZoomFillTip" xml:space="preserve"><value>Keeps the cell covered by the image, whatever its size: the overflow cropped</value></data>
+  <data name="ValueFieldTip" xml:space="preserve"><value>Click to type a value ({0} to {1})</value></data>
 </root>

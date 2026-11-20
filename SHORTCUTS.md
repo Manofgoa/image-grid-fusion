@@ -102,6 +102,10 @@ While the Format tab is selected: the canvas's edges and corners show green grip
 | <kbd>Ctrl</kbd>+<kbd>Wheel</kbd> over a slider | 5 % a notch, onto the multiples of 5 |
 | <kbd>Wheel</kbd> over the Zoom slider | The zoom steps of the wheel over a cell — <kbd>Ctrl</kbd> for the finer ones |
 | <kbd>←</kbd> <kbd>→</kbd>, <kbd>PageUp</kbd> <kbd>PageDown</kbd>, <kbd>Home</kbd> <kbd>End</kbd> on a slider | Move it by a small step, a large step, to an end |
+| <kbd>Click</kbd> a slider's name or value | Type its value, in the unit shown |
+| <kbd>F2</kbd> or <kbd>Enter</kbd> on a slider | Type its value, in the unit shown |
+| <kbd>Enter</kbd> in a slider's value field | Apply the number typed — brought within the bounds, an angle wrapped round — and close the field |
+| <kbd>Escape</kbd> in a slider's value field | Close the field, the value as it was |
 | <kbd>↑</kbd> <kbd>↓</kbd> in a time field (Frames, Soundtrack, the range's) | One frame more or less, carried from field to field |
 | <kbd>Ctrl</kbd>+<kbd>↑</kbd> <kbd>Ctrl</kbd>+<kbd>↓</kbd> in a time field (Frames, Soundtrack, the range's) | 5 frames |
 | <kbd>Wheel</kbd> over a time field (Frames, Soundtrack, the range's) | One frame a notch — 5 with <kbd>Ctrl</kbd> |
