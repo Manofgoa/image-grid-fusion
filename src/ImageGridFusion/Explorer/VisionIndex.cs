@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Numerics.Tensors;
+using System.Runtime.CompilerServices;
 using System.Text;
 
 namespace ImageGridFusion.Explorer;
@@ -11,16 +13,32 @@ namespace ImageGridFusion.Explorer;
 /// (UTC ticks) it was analysed at, and its embedding — none for a file that could not be decoded, so it is
 /// not analysed again until it changes; a file absent is not analysed yet. Read on the UI thread while the
 /// pass writes it from a worker. See workfiles/20261027-image-content-analysis.md § Vision Index.
+/// <para>
+/// In memory the embeddings are <see cref="Half"/> values in shared blocks — half the weight of the file's
+/// <see cref="float"/>s, no array of their own per file —, the file unchanged on disk
+/// (workfiles/20261120-exe-size-and-memory.md § Embeddings in Memory).
+/// </para>
 /// </summary>
 internal sealed class VisionIndex
 {
     public const string FileName = "files.vision";
+
+    /// <summary>How many embeddings a block holds: under the large object heap's threshold, so a block is compacted like any object.</summary>
+    internal const int BlockEmbeddings = 48;
 
     private const string Magic = "ImageGridFusion vision";
     private const int Version = 1;
 
     private readonly ConcurrentDictionary<string, VisionFile> _files = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _saving = new();
+
+    // The blocks and the slots given back by a file dropped or analysed again, under _storing. A block never moves:
+    // an embedding handed out keeps reading it.
+    private readonly object _storing = new();
+    private readonly List<Half[]> _blocks = [];
+    private readonly Stack<int> _free = new();
+    private int _used;
+    private int _width;
 
     public VisionIndex(string baseFolder)
     {
@@ -54,20 +72,26 @@ internal sealed class VisionIndex
 
             index.TagsKey = reader.ReadString();
             int count = reader.ReadInt32();
+            float[] embedding = [];
             for (int i = 0; i < count; i++)
             {
                 string relative = reader.ReadString();
                 long size = reader.ReadInt64();
                 long ticks = reader.ReadInt64();
-                var embedding = new float[reader.ReadInt32()];
-                for (int v = 0; v < embedding.Length; v++)
+                int length = reader.ReadInt32();
+                if (embedding.Length != length)
+                {
+                    embedding = new float[length];
+                }
+
+                for (int v = 0; v < length; v++)
                 {
                     embedding[v] = reader.ReadSingle();
                 }
 
                 if (ticks >= DateTime.MinValue.Ticks && ticks <= DateTime.MaxValue.Ticks)
                 {
-                    index._files[relative] = new VisionFile(new FileStamp(size, new DateTime(ticks, DateTimeKind.Utc)), embedding);
+                    index.Set(relative, new FileStamp(size, new DateTime(ticks, DateTimeKind.Utc)), embedding);
                 }
             }
         }
@@ -82,20 +106,56 @@ internal sealed class VisionIndex
     /// <summary>How many files the index holds, with or without an embedding.</summary>
     public int Count => this._files.Count;
 
+    /// <summary>The bytes the embeddings' blocks take, every block counted whole.</summary>
+    public long EmbeddingBytes
+    {
+        get
+        {
+            lock (this._storing)
+            {
+                return this._blocks.Sum(block => (long)block.Length * 2);
+            }
+        }
+    }
+
     /// <summary>Whether the pass analysed the file at the stamp the scan found it with. False for an entry without a stamp.</summary>
     public bool IsCurrent(IndexEntry entry) =>
         entry.Stamp is { } stamp && this._files.TryGetValue(entry.RelativePath, out var file) && file.Stamp == stamp;
 
     /// <summary>A file's embedding; null when it has none or was not analysed.</summary>
-    public float[]? EmbeddingOf(string relativePath) =>
-        this._files.TryGetValue(relativePath, out var file) && file.Embedding.Length > 0 ? file.Embedding : null;
+    public ImageEmbedding? EmbeddingOf(string relativePath) =>
+        this._files.TryGetValue(relativePath, out var file) ? file.Embedding : null;
 
     /// <summary>Every file with an embedding, its stamp and its embedding.</summary>
-    public IEnumerable<(string RelativePath, FileStamp Stamp, float[] Embedding)> WithEmbeddings() =>
-        this._files.Where(pair => pair.Value.Embedding.Length > 0).Select(pair => (pair.Key, pair.Value.Stamp, pair.Value.Embedding));
+    public IEnumerable<(string RelativePath, FileStamp Stamp, ImageEmbedding Embedding)> WithEmbeddings() =>
+        this._files.Where(pair => pair.Value.Embedding is not null).Select(pair => (pair.Key, pair.Value.Stamp, pair.Value.Embedding!.Value));
 
-    /// <summary>Records a file's embedding at its stamp — empty for a file that could not be read.</summary>
-    public void Set(string relativePath, FileStamp stamp, float[] embedding) => this._files[relativePath] = new VisionFile(stamp, embedding);
+    /// <summary>
+    /// Records a file's embedding at its stamp — empty for a file that could not be read. An embedding of another
+    /// length than the ones kept — another model's — is recorded as none.
+    /// </summary>
+    public void Set(string relativePath, FileStamp stamp, float[] embedding)
+    {
+        lock (this._storing)
+        {
+            ImageEmbedding? stored = null;
+            if (embedding.Length > 0 && (this._width == 0 || this._width == embedding.Length))
+            {
+                this._width = embedding.Length;
+                int slot = this._free.Count > 0 ? this._free.Pop() : this._used++;
+                var block = this.BlockOf(slot);
+                int offset = (slot % BlockEmbeddings) * this._width;
+                TensorPrimitives.ConvertToHalf(embedding, block.AsSpan(offset, this._width));
+                stored = new ImageEmbedding(block, offset, this._width, new StrongBox<object?>());
+                this.Release(relativePath);
+                this._files[relativePath] = new VisionFile(stamp, slot, stored);
+                return;
+            }
+
+            this.Release(relativePath);
+            this._files[relativePath] = new VisionFile(stamp, -1, stored);
+        }
+    }
 
     /// <summary>Drops the embeddings of the files no longer in the index; true when any was dropped.</summary>
     public bool RetainOnly(IReadOnlyList<IndexEntry> entries)
@@ -107,11 +167,15 @@ internal sealed class VisionIndex
         }
 
         bool dropped = false;
-        foreach (string path in this._files.Keys)
+        lock (this._storing)
         {
-            if (!kept.Contains(path))
+            foreach (string path in this._files.Keys)
             {
-                dropped |= this._files.TryRemove(path, out _);
+                if (!kept.Contains(path) && this._files.TryRemove(path, out var file))
+                {
+                    dropped = true;
+                    this.Free(file);
+                }
             }
         }
 
@@ -120,7 +184,15 @@ internal sealed class VisionIndex
 
     public void Clear()
     {
-        this._files.Clear();
+        lock (this._storing)
+        {
+            this._files.Clear();
+            this._blocks.Clear();
+            this._free.Clear();
+            this._used = 0;
+            this._width = 0;
+        }
+
         this.TagsKey = "";
     }
 
@@ -148,10 +220,11 @@ internal sealed class VisionIndex
                     writer.Write(relative);
                     writer.Write(file.Stamp.Size);
                     writer.Write(file.Stamp.Written.Ticks);
-                    writer.Write(file.Embedding.Length);
-                    foreach (float value in file.Embedding)
+                    var values = file.Embedding is { } embedding ? embedding.Values : [];
+                    writer.Write(values.Length);
+                    foreach (var value in values)
                     {
-                        writer.Write(value);
+                        writer.Write((float)value);
                     }
                 }
             }
@@ -169,5 +242,35 @@ internal sealed class VisionIndex
         }
     }
 
-    private sealed record VisionFile(FileStamp Stamp, float[] Embedding);
+    // The block holding a slot, added when the slots run past the last one. Under _storing.
+    private Half[] BlockOf(int slot)
+    {
+        int index = slot / BlockEmbeddings;
+        while (this._blocks.Count <= index)
+        {
+            this._blocks.Add(new Half[BlockEmbeddings * this._width]);
+        }
+
+        return this._blocks[index];
+    }
+
+    // A file's previous slot given back. Under _storing.
+    private void Release(string relativePath)
+    {
+        if (this._files.TryGetValue(relativePath, out var previous))
+        {
+            this.Free(previous);
+        }
+    }
+
+    // A slot given back for the next embedding. Under _storing.
+    private void Free(VisionFile file)
+    {
+        if (file.Slot >= 0)
+        {
+            this._free.Push(file.Slot);
+        }
+    }
+
+    private sealed record VisionFile(FileStamp Stamp, int Slot, ImageEmbedding? Embedding);
 }

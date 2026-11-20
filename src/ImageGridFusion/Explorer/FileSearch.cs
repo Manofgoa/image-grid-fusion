@@ -366,15 +366,15 @@ internal static class FileSearch
     /// <see cref="VisionSimilarity.TextMargin"/>, and that is how far it stands out. The farthest first.
     /// See workfiles/20261029-similar-images-accuracy.md.
     /// </summary>
-    public static IReadOnlyList<SearchMatch> SearchSimilar(IReadOnlyList<IndexEntry> entries, Func<IndexEntry, float[]?> embeddingOf, float[] query, int count, int words, float cutoff, IReadOnlySet<IndexEntry>? excluded = null, Func<IndexEntry, float[], VisionSimilarity.Spread>? spreadOf = null)
+    public static IReadOnlyList<SearchMatch> SearchSimilar(IReadOnlyList<IndexEntry> entries, Func<IndexEntry, ImageEmbedding?> embeddingOf, float[] query, int count, int words, float cutoff, IReadOnlySet<IndexEntry>? excluded = null, Func<IndexEntry, ImageEmbedding, VisionSimilarity.Spread>? spreadOf = null)
     {
-        var scored = new List<(IndexEntry Entry, float[] Embedding, float Score)>();
+        var scored = new List<(IndexEntry Entry, ImageEmbedding Embedding, float Score)>();
         double sum = 0, squares = 0;
         foreach (var entry in entries)
         {
             if (embeddingOf(entry) is { } embedding)
             {
-                float score = Embeddings.Dot(embedding, query);
+                float score = embedding.Dot(query);
                 scored.Add((entry, embedding, score));
                 sum += score;
                 squares += (double)score * score;
