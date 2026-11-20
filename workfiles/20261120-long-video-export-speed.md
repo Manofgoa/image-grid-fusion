@@ -160,6 +160,9 @@ The duration and the size the export will take with the choices made (Q4):
   compose two frames at once on two threads? Found by the run, out of the frozen scope.
 - [ ] Q10 — The preview's own `fast` path (bilinear with the mirrored edges) is slower than its high-quality
   one, as measured for the export: look at it? Found by the run, out of the frozen scope.
+- [ ] Q11 — A reduced export still decodes and scales full 1080p frames: have Media Foundation decode them
+  straight at about the size they are drawn at (pixels a little different from today's bicubic), and/or
+  compose two frames at once (Q9)?
 
 ---
 
@@ -259,6 +262,10 @@ Measured on that file, with the run's code:
   in about 6.6 and 5.9 minutes; the composition is the stage the export waits for (29 ms a frame), then the
   decoding (19 ms). The 20 minutes were likely measured on the former code. Going further is Q9 (the
   composition on two threads) and hardware decoding (kept out: frames not identical): asked.
+- User, same video: a reduced export (664 × 445, exact pixels), its trim from 1:43 to 4:08, Background and green
+  borders, stays at 0 % for ages — the same cause: its first frame 1:43 in. After the fix, the first frame at
+  1:43 takes 0.5 s (20 s before). At 664 × 445 the composition still takes ~30 ms a frame: scaling a 1080p frame
+  down in high-quality bicubic costs by the source's size, not the canvas's. Q11 asked.
 
 ---
 
@@ -291,6 +298,7 @@ Measured on that file, with the run's code:
 | 10 | Q6 — Show the time left during the export? | Yes, elapsed and left | 2026-11-20 |
 | 11 | Q7 — Where is the estimate shown? | Each ▾ choice, the output readout, its tooltip | 2026-11-20 |
 | 12 | Q8 — How do the ▾ menus hold the choices? | Checked settings, remembered, shared by Copy and Save | 2026-11-20 |
+| 13 | Q11 / Q9 — Decode at the drawn size, compose on two threads? | | |
 
 ---
 
