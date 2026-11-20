@@ -1,0 +1,157 @@
+# Surface Cascade — Full Preview
+
+> Working document — a checkbox of the transport playing every surface one after the other in the preview,
+> instead of the active surface looping alone.
+> This file is the source of truth for the planned work until implemented,
+> then the log of every adjustment made to it afterwards.
+
+---
+
+## Overview
+
+With the Surfaces global effect on and several surfaces, the preview **loops the active surface alone**; the
+sequence plays only after Play pressed **from a pause**, a click or a drag on the timeline, or a range handle dragged
+(`MainForm.EnterSequence`, origin: `workfiles/20261106-surface-cascade.md` § Activation and Preview). Many actions
+send it back to the active surface alone (`LeaveSequence`, `SwitchSurface`, `AddSurface`, `DeleteSurface`,
+`MoveSurface`, the effect's checkbox). Since the preview already plays at start-up, Play only pauses: the user sees
+the current surface repeating and has no evident way to watch the whole sequence.
+
+This workfile replaces that **implicit mode** with an **explicit checkbox** in the transport, the one route to the
+sequence in the preview.
+
+Components: `UI/MainForm.Surfaces.cs` (`_playsSequence`, `CurrentPlan`, `EnterSequence`, `LeaveSequence`,
+`FollowSurface`, `SwitchSurface`), `UI/MainForm.cs` (the transport row, `_rangeControls`, `TogglePlayback`,
+`MoveRangeHandle`, the timeline's `Seeking`), `UI/AnimationPlayer.cs` (`SurfacePlan`, `PlaysSequence` — unchanged),
+the resources (`Strings.resx`, `Strings.fr.resx`), `SHORTCUTS.md` if a key is added, RULES.md § Surface Cascade,
+GLOSSARY (both languages), README (both languages).
+
+---
+
+## The Checkbox
+
+- **Where**: the transport, on the range's line (`_rangeControls`), after **Keep range** / **Fit to soundtrack**
+  (Q&A 1). Its icon per RULES.md § Icons.
+- **Its label**: **All surfaces** / **Toutes les surfaces** (Q&A 5), its tooltip saying the preview plays the surfaces
+  one after the other, as the exported video does.
+- **Unchecked, the timeline** still shows the whole sequence: a click or a drag outside the active surface's span
+  **makes the surface clicked the active one**, looping alone, the clock where it was clicked (Q&A 8); inside the
+  span, it seeks within the active surface.
+- **Checked**: the preview plays the **sequence** — the surfaces one after the other, the active surface following
+  the clock (`SurfaceReached` → `FollowSurface`, as today). **Unchecked**: the active surface loops alone.
+- It replaces the implicit entries: **Play from a pause, a click or a drag on the timeline and a range handle no
+  longer enter the sequence** (`EnterSequence` removed from `TogglePlayback`, `Seeking`, `MoveRangeHandle`).
+- **Its default** (Q&A 3): **checked as soon as there are two surfaces**; the user may uncheck it, and that choice is
+  kept while the count stays above one (the exact rule: see Open Questions).
+- `_playsSequence` becomes the checkbox's state; `CurrentPlan` keeps reading it with `_surfaces.Count > 1`.
+
+---
+
+## Editing While Checked
+
+- **An edit pauses the sequence on the edited surface** (Q&A 2): the checkbox stays checked, the preview pauses
+  (the global pause, RULES.md § Transport) where it stands, on the active surface; **Play** resumes the sequence from
+  there.
+- **Every change of the composed state is an edit** (Q&A 6): images, looks, layout, separators, global effects,
+  layers — one hook where the grid changes, never a call per route, so a new route is covered by itself. A change of
+  the active surface by the clock (`FollowSurface`) and a restore of the undo history put in place by the app are not
+  the user's edits.
+- `FollowSurface`'s guards stay (no switch under a gesture, a button held, a colour dialog or an edit view).
+- **A click on a surface's button** is a selection, not an edit (Q&A 7): the clock goes to that surface's start in the
+  sequence, playing or paused as it was.
+- Proposed (not yet agreed): **Add**, **Duplicate**, **Delete** and a **move** are edits — paused on the new active
+  surface's start.
+
+---
+
+## State and Lifecycle (proposed)
+
+- **Out of the undo history**, like the playback position and its pause (RULES.md § Undo History); not persisted.
+- **Unchecked by the Global toolbar's Reset and Clear all** — both leave one surface.
+- **Locked while exporting**, like Keep range.
+- With the Surfaces effect **off** or **one surface**: disabled or hidden — see Open Questions.
+- The export is unchanged: it always plays the whole sequence (`GridExport.RenderSequence`).
+
+---
+
+## Test Impact
+
+| Behaviour to pin | Test file | Create / Update |
+|---|---|---|
+| The default rule: the checkbox state after the surface count changes (1 → 2 checks it, a user's uncheck kept while above one, back to one unchecks) — a pure helper extracted from `MainForm` | `tests/ImageGridFusion.Tests/Composition/SurfacePreviewTests.cs` | Create |
+| The rest — the transport wiring, the pause on edit — is WinForms glue `MainForm` holds, not unit-tested in this repository; checked by hand at delivery | — | — |
+
+---
+
+## Open Questions
+
+- [x] ~~Label: **All surfaces** / **Toutes les surfaces**, or **Full preview** / **Aperçu complet**?~~ → **All
+  surfaces** / **Toutes les surfaces** (Q&A 5)
+- [x] ~~Which edits pause the sequence?~~ → every change of the composed state (Q&A 6)
+- [x] ~~While checked, a click on a surface's button?~~ → the clock goes to that surface's start, playing or paused as
+  it was (Q&A 7)
+- [x] ~~Unchecked, a click or a drag on the timeline outside the active surface's span?~~ → the surface clicked
+  becomes the active one, looping alone (Q&A 8)
+- [ ] The default rule: checked each time the count goes from one to two surfaces (a user's uncheck kept while there
+  are two or more) — or checked once per session only?
+- [ ] With the Surfaces effect off, or one surface: the checkbox **disabled** (a tooltip saying why) or **hidden**?
+
+---
+
+## Design Iterations
+
+Chronological log of design refinements, of the choices the implementation run
+took on its own — flagged `🧭 Implementation choices` — and of every adjustment
+requested afterwards — flagged `⚙️ Post-implementation`. One entry per request,
+in the order the requests were made.
+
+### Iteration 1 — 2026-11-20
+
+User request: the surface cascade should be watchable in full in the preview — today it repeats the current surface;
+maybe a checkbox. Scoping answered (Q&A 1–4): a checkbox in the transport, an edit pauses the sequence on the edited
+surface, checked as soon as there are two surfaces, a straightforward subject. Proposed: the checkbox the one route to
+the sequence (Play and the timeline no longer enter it), out of the undo history, reset with the surfaces, locked while
+exporting. Six questions open.
+
+### Iteration 2 — 2026-11-20
+
+Q&A 5–8 answered: the label **All surfaces** / **Toutes les surfaces**; every change of the composed state pauses the
+sequence; a surface's button moves the clock to its start, the play state kept; unchecked, a click on the timeline
+outside the active span makes the surface clicked the active one. Two questions left: the default rule's trigger and
+the checkbox with the effect off or one surface.
+
+---
+
+## Implementation Log
+
+Which delivery steps are done, and in which iteration. A step that does not apply
+says so rather than staying blank.
+
+| Step | Iteration | Date | Notes |
+|---|---|---|---|
+| Code | | | |
+| Unit tests | | | |
+| README | | | |
+| RULES.md / GLOSSARY | | | |
+
+---
+
+## Q&A Log
+
+Questions asked by the agent during design, with user responses.
+
+| # | Question | Answer | Date |
+|---|---|---|---|
+| 1 | Where does the control playing every surface in the preview go? | A checkbox in the transport | 2026-11-20 |
+| 2 | Checked, what happens when a surface is edited while it plays? | The sequence pauses on the edited surface, the box staying checked | 2026-11-20 |
+| 3 | The checkbox's default state? | Checked as soon as there are two surfaces | 2026-11-20 |
+| 4 | The subject's depth? | Straightforward — one exploration pass | 2026-11-20 |
+| 5 | Label? | **All surfaces** / **Toutes les surfaces** | 2026-11-20 |
+| 6 | Which edits pause the sequence? | Every change of the composed state | 2026-11-20 |
+| 7 | A click on a surface's button while checked? | The clock goes to that surface's start, playing or paused as it was | 2026-11-20 |
+| 8 | A click on the timeline while unchecked? | The surface clicked becomes the active one, looping alone | 2026-11-20 |
+| 9 | The default rule's exact trigger? | | |
+| 10 | Surfaces off or one surface: disabled or hidden? | | |
+
+---
+
+*Last updated: 2026-11-20*
