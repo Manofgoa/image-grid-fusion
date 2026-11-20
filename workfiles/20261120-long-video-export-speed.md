@@ -166,6 +166,11 @@ readout and its tooltip; the choices are checked settings of the ▾ menus, reme
 Save. Delivery steps added for the docs these touch: SHORTCUTS untouched (no key), GLOSSARY, RULES
 (§ Output Readout, § Export Memory), the UI texts in both resource files.
 
+### Iteration 4 — 2026-11-20 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a worktree (`.claude/worktrees/long-video-export-speed`,
+branch `feature/long-video-export-speed`). The scope is the design sections as they stand at Iteration 3.
+
 ---
 
 ## Implementation Log
