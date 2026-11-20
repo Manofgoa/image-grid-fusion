@@ -67,6 +67,9 @@ its thumbnail — and moves it to the top.
   newest entry first.
 - **The thumbnails**: one file per entry in `index\download-history\` (kebab-case, `DownloadHistory.FolderName`),
   named by the URL's tag (`UrlDownloads.Tag`) — an entry dropped deletes its thumbnail.
+- **Written by the normal instance only**: a `--new-instance` reads the history and shows it, but its loads, its
+  removals and its limit changes write nothing into it (RULES.md § Single Instance — the agents' test launches leave
+  the user's history alone).
 - **Loaded at start-up** off the UI thread; an **unreadable list** follows `../CLAUDE.md` § Config Files — renamed to
   `.bak`, an empty history in its place, the status line saying so. A thumbnail missing shows the tile's generic
   picture.
@@ -102,6 +105,12 @@ views drop-down after its icon (📥, `UiIcons.Download`, the Load button's), in
   double-click adds it; its menu holds **Save…** (RULES.md § Save Dialogs — a downloaded content).
 - **A file gone**: its tile faded, as an unavailable source's (`ExplorerRow.Unavailable`); a click or a drag puts its
   URL into the URL zone's field and focuses it, the zone's caption inviting to click **Load**.
+- **The search box filters it** locally, as the user types — every query word in the entry's name or URL, folded as
+  the search folds them (`FileSearch`), ranked by `FileSearch.LevelOf` (whole words first, RULES.md § Search Word
+  Levels), the newest first within a level; an empty box lists the whole history. Never a network call.
+- **Removing by hand**: **Remove from history** in a tile's menu — a submenu whose single item does it, as every
+  decision taking something away (RULES.md § People) —, and **Clear history…** in the ⚙ menu's **Download history**
+  submenu, after a confirmation saying how many entries go. Neither touches a downloaded file still there.
 - **Out of the undo history**, like the rest of the file explorer; a place of the explorer history like the others
   (RULES.md § Explorer History — covered by `ShowLoaded`).
 
@@ -115,6 +124,8 @@ views drop-down after its icon (📥, `UiIcons.Download`, the Load button's), in
 | The list written then read back gives the same entries, every field | `tests/ImageGridFusion.Tests/Web/DownloadHistoryTests.cs` | Create |
 | An unreadable list is renamed `.bak` and gives an empty history | `tests/ImageGridFusion.Tests/Web/DownloadHistoryTests.cs` | Create |
 | The limit's values and default read from the settings, a foreign value giving 1000 | `tests/ImageGridFusion.Tests/UI/AppSettingsTests.cs` (or its nearest) | Update |
+| The search's filter: name and URL words, whole words first, newest first within a level | `tests/ImageGridFusion.Tests/Web/DownloadHistoryTests.cs` | Create |
+| `Remove` and `Clear` drop the entries and their thumbnails; a read-only history (`--new-instance`) writes nothing | `tests/ImageGridFusion.Tests/Web/DownloadHistoryTests.cs` | Create |
 | The Downloads view in the Ctrl+F cycle, left out while not offered | `tests/ImageGridFusion.Tests/Explorer/ViewCycleTests.cs` (or its nearest) | Update |
 
 ---
@@ -127,9 +138,9 @@ views drop-down after its icon (📥, `UiIcons.Download`, the Load button's), in
 - [x] ~~The same URL loaded again?~~ → One entry, refreshed and moved to the top
 - [x] ~~Lowering the limit, or choosing **None**: when do the entries past it go?~~ → At once, after a confirmation
   saying how many; None empties the history
-- [ ] Does the search box filter the Downloads view (by name and URL), as it filters the GIPHY views' own way?
-- [ ] Removing entries by hand: a **Remove from history** on a tile, a **Clear history…** in the submenu, both, none?
-- [ ] A `--new-instance` (the agents' test launches) records its loads into the same history, or not?
+- [x] ~~Does the search box filter the Downloads view?~~ → Yes, locally by name and URL, whole words first
+- [x] ~~Removing entries by hand?~~ → Both: **Remove from history** on a tile, **Clear history…** in the submenu
+- [x] ~~Does a `--new-instance` record its loads?~~ → No: it reads the history, writes nothing into it
 
 ---
 
@@ -141,6 +152,13 @@ Initial design from the request and the scoping answers: a Downloads view of the
 `index\` (a JSON list and a thumbnails folder), recording the URL zone's successful loads only, its limit a ⚙ menu
 submenu (None, 100, 500, 1000 by default, 10000); a tile whose file is gone puts its URL back into the URL zone's field.
 Seven questions left open.
+
+### Iteration 2 — 2026-11-20
+
+The seven questions answered (Q&A 5–11): the start-up cleaning unchanged, a file living one session; 256 px
+thumbnails; one entry per URL, refreshed and moved up; a lowered limit or None drops entries at once after a
+confirmation, None also leaving the view out; the search box filters the view by name and URL; Remove from history and
+Clear history…, both confirmed; a `--new-instance` writes nothing into the history.
 
 ---
 
@@ -168,9 +186,9 @@ Seven questions left open.
 | 6 | The thumbnail's stored size? | 256 px on its longer side | 2026-11-20 |
 | 7 | The same URL loaded again: one entry moved up, or a second one? | One entry, refreshed and moved to the top | 2026-11-20 |
 | 8 | Lowering the limit or None: entries dropped at once, or as new ones arrive? | At once, after a confirmation saying how many go; None empties the history | 2026-11-20 |
-| 9 | Does the search box filter the Downloads view? | | 2026-11-20 |
-| 10 | Removing entries by hand: per tile, a Clear history…, both, none? | | 2026-11-20 |
-| 11 | Does a `--new-instance` record its loads? | | 2026-11-20 |
+| 9 | Does the search box filter the Downloads view? | Yes, locally by name and URL as the user types, whole words first | 2026-11-20 |
+| 10 | Removing entries by hand: per tile, a Clear history…, both, none? | Both, each confirmed | 2026-11-20 |
+| 11 | Does a `--new-instance` record its loads? | No: it reads the history, writes nothing into it | 2026-11-20 |
 
 ---
 
