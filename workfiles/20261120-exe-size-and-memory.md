@@ -208,7 +208,7 @@ tests.
 
 - [x] ~~Option D (the trimmed WinRT projection, ≈ −20 MB, same start-up) — go, with the spike's 10 MB floor?~~ →
       Yes, spike first: built and measured before anything else, dropped under a 10 MB gain
-- [ ] Option B too (IL only, −8 MB more, a slower start-up) — or keep ReadyToRun?
+- [x] ~~Option B too (IL only, −8 MB more, a slower start-up) — or keep ReadyToRun?~~ → ReadyToRun kept
 - [ ] Release the caches while the window is hidden in the tray?
 - [ ] Which index measures the memory at rest — the Debug build's in the repository, or the exe the user runs daily
       (its path)?
@@ -260,7 +260,8 @@ projection part: § WinRT Projection opens with what a projection is.
 | 9 | Which index measures the memory at rest? | Not answered (Iteration 2) | 2026-11-20 |
 | 10 | — (user's message) | Optimise with every option on; an option off justifies no optimisation; the projections not understood | 2026-11-20 |
 | 11 | Option D again, after the projection explained as a dictionary (asked by the next-step box) | Yes, spike first | 2026-11-20 |
-| 12 | Option B too (IL only), or keep ReadyToRun? | | |
+| 12 | Option B too (IL only), or keep ReadyToRun? | Keep ReadyToRun | 2026-11-20 |
+| 13 | Release the caches while the window is hidden in the tray? | | |
 
 ---
 
