@@ -1381,7 +1381,8 @@ How the content search reads the images and PDF pages (origin:
 - **The passes, in order** (`ContentPasses.All`), each over every image and PDF the index holds, one after
   the other in one worker (`FileExplorerPanel.Extract`): **Thumbnails** (the disk thumbnail cache of every file and
   folder, § Explorer Thumbnails — `ThumbnailPass`, while its ⚙ setting is on, on by default; a missing thumbnail extracted
-  by the Shell, a cloud file's from Windows' cache only), **Windows** (Windows OCR), **Faces**, **Vision**,
+  by the Shell, a cloud file's from Windows' cache only; the folder view's open folder and its subfolders first, ordered again
+  as the navigation moves it — `ThumbnailPass.Ordered`, `FileExplorerPanel.UpdateThumbnailFocus`), **Windows** (Windows OCR), **Faces**, **Vision**,
   **Rapid** (RapidOCR), **Inverted** (Windows OCR on the colours inverted), **Ring** (Windows OCR on the
   inscribed circle's band unrolled), **Caption**. The OCR ones (`ContentPasses.Ocr`) run while the content
   search is on, each other one while its own setting is (§ People, § Image Content Analysis). One pause
