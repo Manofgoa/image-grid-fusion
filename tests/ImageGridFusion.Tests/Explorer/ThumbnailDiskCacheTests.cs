@@ -144,6 +144,22 @@ public sealed class ThumbnailDiskCacheTests
     }
 
     [TestMethod]
+    public void ASecondStoreOnTheSameFolderReadsButNeverWrites()
+    {
+        using var first = new ThumbnailStore(this._folder, writes: true);
+        using var source = Solid(200, 200, Color.Gray);
+        first.Write("f:e.jpg", Stamp, source);
+
+        using var second = new ThumbnailStore(this._folder, writes: true);
+        using var read = second.Read("f:e.jpg", Stamp, 64, out _);
+        Assert.IsNotNull(read);
+
+        second.Write("f:f.jpg", Stamp, source);
+        Assert.IsNull(second.Read("f:f.jpg", Stamp, 64, out _));
+        Assert.IsNull(first.Read("f:f.jpg", Stamp, 64, out _));
+    }
+
+    [TestMethod]
     public void ACorruptPackReadsAsMissesAndIsWrittenOver()
     {
         string folder = Path.Combine(this._folder, ThumbnailStore.FolderName);
