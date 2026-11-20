@@ -28,9 +28,20 @@ sub-session per subject.
 What the code holds today (read in the exploration):
 
 - `OptionSlider(min, max, largeChange, controlStep)` (`UI/MainForm.cs`) returns a bare `StepSlider`; it
-  knows no label. Each slider has its own `Label` field (`_backgroundOpacityLabel`, `_blurIntensityLabel`…),
-  `AutoSize`, holding **the caption and the value in one text** (`Opacity: 50 %`), set by the slider's
-  `ValueChanged` and by `UpdateEffects`. No label carries two values; no label is shared.
+  knows no label. Each slider has its own label field (`_backgroundOpacityLabel`, `_blurIntensityLabel`…)
+  holding **the caption and the value in one text** (`Opacity: 50 %`), set by the slider's `ValueChanged`
+  and by `UpdateEffects`. No label carries two values; no label is shared.
+- **Two kinds of value label since the options toolbar layout** (`workfiles/20261104-options-toolbar-layout.md`,
+  merged in `73b8564`): in the tabs laid out as feature lines — Background, Frames, Layers so far — the label
+  is a **`SliderCaption`** (`UI/FeatureLines.cs`) inside a `SliderBox`, drawn **above** its slider, the name at
+  the left and the value at the right (Lines layout), or **inline** after it (Grid layout, the Layers); its
+  **`ValueBounds`** gives where the value is drawn, in either case — added for this field (`3440d03`) — and its
+  `Parts` splits name and value at the first `": "`, the French space before the colon trimmed. The other tabs
+  keep a plain `Label`, `Name: value` after the slider.
+- **The UI is in English or French** (RULES.md § UI Language): the labels' texts come from
+  `Resources/Strings.resx` / `Strings.fr.resx` (`Mélange : 40 %`), their numbers formatted in the UI culture
+  (`0,5 s` in French, `Resources/Texts.Number`), and *a number the user types is read in the UI culture or the
+  invariant one*.
 - A slider's change goes `ValueChanged` → `ChangeLook(effect, …)` → `look.TurnOn(effect)` → the preview:
   setting `slider.Value` from code takes the same route, the effect activated with it.
 - The undo history commits a step once the state has settled (~300 ms, no mouse button held, not
@@ -46,7 +57,8 @@ What the code holds today (read in the exploration):
 
 - **A click on a slider's value label** opens its field. The label shows an I-beam cursor while hovered,
   and a tooltip says what the click does and the bounds (*open question 7*). What the click area is — the
-  whole label or its number only — is *open question 1*.
+  whole caption (its name included: `Opacity` at the left above the slider, `100 %` at its right) or its
+  value only (`ValueBounds`) — is *open question 1*.
 - A **disabled** slider's label (Edges and Blend without an extending fill, Tolerance outside Plain, Speed
   while frozen, a Cutout amount without its treatment, the gradient Angle unless Linear…) opens nothing.
 - **From the keyboard**: *open question 5*.
@@ -55,20 +67,27 @@ What the code holds today (read in the exploration):
 
 ## The Field
 
-- A **text box laid over the label's number**, in the label's font, the caption before it and the unit
-  after it still showing: `Opacity: [50 ] %`. It **floats over the options row**, never inserted into its
-  flow, so nothing moves while it is open. Its width fits the widest value of the slider's range.
+- A **text box laid over the value** — over `SliderCaption.ValueBounds` — in the label's font, the name and
+  the unit still showing around the number: above the slider `Opacity      [50 ] %`, inline
+  `Opacity: [50 ] %`. It **floats over the options row**, never inserted into its flow, so nothing moves while
+  it is open. Its width fits the widest value of the slider's range; above the slider it grows leftwards from
+  the caption's right edge, over the space between the name and the value.
+- **Every value label becomes a `SliderCaption`**, the tabs not migrated yet included — inline there, drawn as
+  the plain label it replaces — so the field has **one** place to lie over, `ValueBounds`, whatever the tab's
+  layout, and a tab migrated later keeps its field without a change.
 - Opened with **its whole text selected**, so typing replaces it.
-- **The number is read where it stands in the label's text** (a sign, digits, a decimal part), the caption
-  being what comes before it and the unit what comes after — so every existing formatter (`OpacityText`,
-  `SignedPercentText`, `HueText`, `CycleText`…) keeps making the label's text, and a new one works by itself.
+- **The number is read where it stands in the value** (`SliderCaption.Parts`: a sign, digits, a decimal part),
+  the unit being what surrounds it — so every existing formatter (`OpacityText`, `SignedPercentText`,
+  `HueText`, `CycleText`…) keeps making the label's text, in both languages, and a new one works by itself.
 
 ## Reading What Is Typed
 
 - **The unit shown** is what is typed: `45` for `Angle: +45°`, `1.5` for `Speed: ×1.5`, `0.5` for
   `Duration: 0.5 s` — never the slider's raw position (tenths, a log scale, a negated value).
-- **Lenient**: `.` or `,` as the decimal separator; a leading `+` optional; the unit typed with the number
-  (`50%`, `45°`, `×1.5`, `x1.5`, `1.5 s`) and spaces ignored.
+- **Lenient**: `.` or `,` as the decimal separator, in English as in French — the UI culture's or the
+  invariant one, as RULES.md § UI Language says; a leading `+` optional; the unit typed with the number
+  (`50%`, `45°`, `×1.5`, `x1.5`, `1.5 s`, `1,5 s`) and spaces ignored.
+- **The field shows the number as the label does**, in the UI culture: `0,5` in French, `0.5` in English.
 - **Not a number** (empty, letters): refused — the value is put back, nothing applied.
 - **Out of the range shown**: *open question 2* (clamped or refused; the angles wrapped or not).
 - **Finer than the slider's grain**: brought to the nearest value the slider holds — a tenth of a second,
@@ -123,23 +142,27 @@ One description per slider, one field for every one — never a field built per 
   and back, its range shown, its decimals, circular or not, and an optional **exact apply** (the zoom's).
   Declared where the slider is built, beside its label. The plain percent sliders share one default
   description (shown = slider value), so most sliders declare nothing more than their label.
-- **`ValueField`** (new, `UI/`): the floating text box. `ValueField.Attach(label, slider, sliderValue)` makes
-  the label clickable (cursor, tooltip), opens the field over the number on a click, reads, converts,
-  bounds and applies the value through the slider (or the exact apply), and closes. One instance shared by
-  the whole window: one field open at a time.
-- **A new slider** declares its `SliderValue` and attaches its label: RULES.md says so (§ Rules and Docs).
-- **The options toolbar layout** (`workfiles/20261104-options-toolbar-layout.md`, designed in parallel) makes a
-  **labeled slider** — the name and the value above a compact slider, as one control. The field attaches to
-  whatever shows the value: today the combined label, then the labeled slider's value. *Open question 8*.
+- **`ValueField`** (new, `UI/`): the floating text box. `ValueField.Attach(caption, slider, sliderValue)`, on
+  the slider's `SliderCaption`, makes it clickable (cursor, tooltip), opens the field over `ValueBounds` on a
+  click, reads, converts, bounds and applies the value through the slider (or the exact apply), and closes.
+  One instance shared by the whole window: one field open at a time.
+- **The labels not migrated yet** change type from `Label` to `SliderCaption`, inline (`Above` false), their
+  text and their place unchanged — what the layout run did for its three tabs.
+- **A new slider** declares its `SliderValue` and attaches its caption: RULES.md says so (§ Rules and Docs).
+- **New texts** — the tooltip, any message — go into `Strings.resx` and `Strings.fr.resx` in the same commit
+  (RULES.md § UI Language).
 
 ## Rules and Docs
 
 - **RULES.md § Options Toolbar** gains a **Typed Values** part: every option slider's value takes a typed
-  number through `ValueField` — the unit shown, lenient reading, the bounds (as answered), Enter / focus loss /
-  Escape, one undo step, the effect activated as by any option; a new slider declares its `SliderValue`.
+  number through `ValueField`, over its `SliderCaption.ValueBounds` — the unit shown, lenient reading in both
+  languages, the bounds (as answered), Enter / focus loss / Escape, one undo step, the effect activated as by
+  any option; every value label is a `SliderCaption`; a new slider declares its `SliderValue`. § Feature Lines'
+  *A slider* bullet points to it.
 - **SHORTCUTS.md / SHORTCUTS.fr.md § Options**: a click on a slider's value; Enter, Escape (and ↑ ↓, the wheel,
   the opening key, as answered) in a slider's value field — in the same commit as the code.
-- **GLOSSARY.md / GLOSSARY.fr.md**: *Value field* (*champ de valeur*).
+- **GLOSSARY.md / GLOSSARY.fr.md**: *Value field* (*champ de valeur*); the French docs quote the UI labels as
+  the French UI shows them.
 - **README.md / README.fr.md**: only if they describe the sliders' gestures — they link to SHORTCUTS.md
   otherwise (§ One place per fact).
 - **TODO-FEATURES.md**: no row matches this work.
@@ -154,7 +177,8 @@ test is created or updated. The run checks by hand:
 | Behaviour to check | Where | Create / Update |
 |---|---|---|
 | A click on the value of a percent slider, a signed one, a seconds one, Speed and the Zoom opens the field over the number, its text selected; nothing moves | The running app | Manual check |
-| Typing `37`, `37 %`, `0,5`, `+45` applies the value in the unit shown; the label and the slider follow; the effect turns on | The running app | Manual check |
+| Typing `37`, `37 %`, `0,5`, `0.5`, `+45` applies the value in the unit shown, in English and in French; the label and the slider follow; the effect turns on | The running app | Manual check |
+| The field lies over the value in a feature-lines tab (above the slider, and inline in the Layers' Grid) and in a tab not migrated (inline) | The running app | Manual check |
 | A typed zoom (`137`) is applied exactly; a typed Speed (`1.3`) snaps to 1.25 | The running app | Manual check |
 | Out of range, not a number, Escape, focus loss behave as answered | The running app | Manual check |
 | One Ctrl+Z after a typed value undoes it whole; Ctrl+Z in the field undoes the typing only | The running app | Manual check |
@@ -164,8 +188,9 @@ test is created or updated. The run checks by hand:
 
 ## Open Questions
 
-- [ ] 1. **The click area**: the whole label (`Opacity: 50 %`, caption included — a larger target), or the
-  number only? *Recommended: the whole label today; with the layout's labeled slider, its name and its value.*
+- [ ] 1. **The click area**: the whole caption — its name included, `Opacity` at the left above the slider as
+  much as `100 %` at its right, a larger target — or the value only (`ValueBounds`)? *Recommended: the whole
+  caption.*
 - [ ] 2. **Out of range**: clamped to the bounds (as the Frames and Format fields do), or refused (the value
   put back)? And the **angles** (Rotate, Hue, gradient Angle): wrapped round (`270°` → `−90°`), or clamped
   like the others? *Recommended: clamped; the angles wrapped.*
@@ -176,16 +201,18 @@ test is created or updated. The run checks by hand:
   once as in the Frames fields, or nothing (the slider is right beside it)? *Recommended: nothing — the
   slider does it already.*
 - [ ] 5. **From the keyboard**: a key on a focused slider opens its field — F2, Enter, both — or none?
-  *Recommended: F2 and Enter.*
+  *Recommended: F2 and Enter.* The session *Raccourcis clavier des onglets d'effets*, in design, may claim keys
+  on the options too: the answer is checked against it before the go.
 - [ ] 6. **The Cutout's Grow, Soften and Gaps**: their slider holds 0.02 steps, their label shows 0.1 — five
   positions read the same. Show **2 decimals** (`1.04 %`), so a typed `0.05` shows as kept, or keep 1 decimal
   and round what is typed to the tenth? *Recommended: 2 decimals.*
 - [ ] 7. **A tooltip on every value label** saying the click and the bounds — `Click to type a value (0 to
   100 %)` — or the I-beam cursor alone? *Recommended: the tooltip.*
-- [ ] 8. **The overlap with the options toolbar layout**: this design attaches to the value's label, whatever
+- [x] ~~8. **The overlap with the options toolbar layout**: this design attaches to the value's label, whatever
   its place; whichever run ships second adapts to the other. Leave a note in the shared notes folder and tell
-  the *Disposition des barres d'options* session, or wait for its delivery before implementing this one?
-  *Recommended: the note and the message; no waiting.*
+  the *Disposition des barres d'options* session, or wait for its delivery before implementing this one?~~ →
+  Moot: the layout was merged into main (`73b8564`) with `SliderCaption.ValueBounds` made for this field
+  (`3440d03`); the field lies over it (§ The Field). See Iteration 2.
 
 ---
 
@@ -200,6 +227,20 @@ takes the drag's route (activation, undo); `FrameField` gives the keys' pattern;
 percent, a few with a conversion (zoom log2, negated cycle, tenths, Speed's 0.25, the Cutout's 0.02).
 Proposed: one `SliderValue` description per slider and one floating `ValueField` reading the number in the
 label's own text; the unit shown typed, read leniently; the zoom applied exactly. Eight open questions.
+
+### Iteration 2 — 2026-11-20
+
+Brought up to date with what was merged meanwhile, at the user's request, before the open questions are asked:
+
+- **The options toolbar layout** (`73b8564`): the Background, Frames and Layers sliders now sit in a `SliderBox`
+  with a `SliderCaption`, its value drawn above the slider at the right (or inline in the Layers' Grid), and
+  `SliderCaption.ValueBounds` was added for this field (`3440d03`). The field now lies over `ValueBounds`, and
+  every value label of the other tabs becomes an inline `SliderCaption`, so there is one attach point. Open
+  question 8 is moot; question 1 is reworded for a caption whose name and value stand apart.
+- **The French translation** (RULES.md § UI Language): the labels are French in a French UI (`Mélange : 40 %`),
+  numbers in the UI culture; a typed number is read in the UI culture or the invariant one, the field shows it
+  as the label does, new texts go into both `.resx` files.
+- Open question 5 notes the parallel session on the effect tabs' keyboard shortcuts.
 
 ---
 
@@ -231,4 +272,4 @@ label's own text; the unit shown typed, read leniently; the zoom applied exactly
 
 ---
 
-*Last updated: 2026-11-05*
+*Last updated: 2026-11-20*
