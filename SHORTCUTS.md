@@ -28,6 +28,35 @@ words, in the [Glossary](GLOSSARY.md).
 In a text field, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>Z</kbd>,
 <kbd>Ctrl</kbd>+<kbd>Y</kbd>, <kbd>Delete</kbd> and <kbd>Escape</kbd> act on its text.
 
+## Effect Tabs
+
+| Shortcut | Does |
+|---|---|
+| <kbd>Alt</kbd>+<kbd>B</kbd> | Select the Background tab |
+| <kbd>Alt</kbd>+<kbd>C</kbd> | Select the Crop tab |
+| <kbd>Alt</kbd>+<kbd>T</kbd> | Select the Cutout tab |
+| <kbd>Alt</kbd>+<kbd>U</kbd> | Select the Upscale tab |
+| <kbd>Alt</kbd>+<kbd>Z</kbd> | Select the Zoom tab |
+| <kbd>Alt</kbd>+<kbd>A</kbd> | Select the Animations tab |
+| <kbd>Alt</kbd>+<kbd>R</kbd> | Select the Rotate tab |
+| <kbd>Alt</kbd>+<kbd>F</kbd> | Select the Flip tab |
+| <kbd>Alt</kbd>+<kbd>M</kbd> | Select the Frames tab |
+| <kbd>Alt</kbd>+<kbd>O</kbd> | Select the Colors tab |
+| <kbd>Alt</kbd>+<kbd>L</kbd> | Select the Blur tab |
+| <kbd>Alt</kbd>+<kbd>V</kbd> | Select the Volume tab |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | Select the Format tab |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> | Select the Soundtrack tab |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> | Select the Fade tab |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> | Select the Borders tab |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd> | Select the Seams tab |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> | Select the Grid background tab |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> | Select the Cascade tab |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> | Select the Layers tab |
+
+A shortcut selects its tab as a click outside its checkbox does: the effect is neither turned on nor off. It works
+in a text field too, and does nothing while its toolbar is disabled. Holding <kbd>Alt</kbd> underlines each tab's
+letter; the tab's tooltip names its shortcut.
+
 ## Selected Image
 
 | Shortcut | Does |

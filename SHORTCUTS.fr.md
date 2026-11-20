@@ -29,6 +29,35 @@ L'application montre cette liste quand sa langue est le français (menu **⚙** 
 Dans un champ de texte, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>Ctrl</kbd>+<kbd>Z</kbd>,
 <kbd>Ctrl</kbd>+<kbd>Y</kbd>, <kbd>Delete</kbd> et <kbd>Escape</kbd> agissent sur son texte.
 
+## Onglets d'effets
+
+| Raccourci | Effet |
+|---|---|
+| <kbd>Alt</kbd>+<kbd>F</kbd> | Sélectionner l'onglet Fond |
+| <kbd>Alt</kbd>+<kbd>R</kbd> | Sélectionner l'onglet Recadrage |
+| <kbd>Alt</kbd>+<kbd>D</kbd> | Sélectionner l'onglet Détourage |
+| <kbd>Alt</kbd>+<kbd>G</kbd> | Sélectionner l'onglet Agrandissement |
+| <kbd>Alt</kbd>+<kbd>Z</kbd> | Sélectionner l'onglet Zoom |
+| <kbd>Alt</kbd>+<kbd>A</kbd> | Sélectionner l'onglet Animations |
+| <kbd>Alt</kbd>+<kbd>O</kbd> | Sélectionner l'onglet Rotation |
+| <kbd>Alt</kbd>+<kbd>M</kbd> | Sélectionner l'onglet Miroir |
+| <kbd>Alt</kbd>+<kbd>L</kbd> | Sélectionner l'onglet Lecture |
+| <kbd>Alt</kbd>+<kbd>C</kbd> | Sélectionner l'onglet Couleurs |
+| <kbd>Alt</kbd>+<kbd>U</kbd> | Sélectionner l'onglet Flou |
+| <kbd>Alt</kbd>+<kbd>V</kbd> | Sélectionner l'onglet Volume |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> | Sélectionner l'onglet Format |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> | Sélectionner l'onglet Bande son |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd> | Sélectionner l'onglet Fondu |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> | Sélectionner l'onglet Bordures |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> | Sélectionner l'onglet Raccords |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> | Sélectionner l'onglet Fond de grille |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> | Sélectionner l'onglet Cascade |
+| <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> | Sélectionner l'onglet Calques |
+
+Un raccourci sélectionne son onglet comme un clic hors de sa case à cocher : l'effet n'est ni allumé ni éteint. Il
+marche aussi dans un champ de texte, et ne fait rien tant que sa barre est désactivée. Tenir <kbd>Alt</kbd> souligne
+la lettre de chaque onglet ; l'infobulle de l'onglet donne son raccourci.
+
 ## Image sélectionnée
 
 | Raccourci | Effet |

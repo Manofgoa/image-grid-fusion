@@ -480,18 +480,31 @@ In the folder view, the folders come first, A→Z.</value></data>
   <data name="MainCutoutSoftenTip" xml:space="preserve"><value>Fades the edge over a few pixels</value></data>
   <data name="MainCutoutToleranceTip" xml:space="preserve"><value>How close to the edges' color a pixel must be to be removed — Plain mode</value></data>
   <data name="MainEffectAnimations" xml:space="preserve"><value>Animations</value></data>
+  <data name="MainEffectAnimationsKey" xml:space="preserve"><value>A</value></data>
   <data name="MainEffectBackground" xml:space="preserve"><value>Background</value></data>
+  <data name="MainEffectBackgroundKey" xml:space="preserve"><value>B</value></data>
   <data name="MainEffectBlur" xml:space="preserve"><value>Blur</value></data>
+  <data name="MainEffectBlurKey" xml:space="preserve"><value>L</value></data>
   <data name="MainEffectColors" xml:space="preserve"><value>Colors</value></data>
+  <data name="MainEffectColorsKey" xml:space="preserve"><value>O</value></data>
   <data name="MainEffectCrop" xml:space="preserve"><value>Crop</value></data>
+  <data name="MainEffectCropKey" xml:space="preserve"><value>C</value></data>
   <data name="MainEffectCutout" xml:space="preserve"><value>Cutout</value></data>
+  <data name="MainEffectCutoutKey" xml:space="preserve"><value>T</value></data>
   <data name="MainEffectFlip" xml:space="preserve"><value>Flip</value></data>
+  <data name="MainEffectFlipKey" xml:space="preserve"><value>F</value></data>
   <data name="MainEffectFrames" xml:space="preserve"><value>Frames</value></data>
+  <data name="MainEffectFramesKey" xml:space="preserve"><value>M</value></data>
   <data name="MainEffectResetTip" xml:space="preserve"><value>Brings this effect back to its defaults</value></data>
+  <data name="MainEffectShortcutTip" xml:space="preserve"><value>{0} ({1})</value></data>
   <data name="MainEffectRotate" xml:space="preserve"><value>Rotate</value></data>
+  <data name="MainEffectRotateKey" xml:space="preserve"><value>R</value></data>
   <data name="MainEffectUpscale" xml:space="preserve"><value>Upscale</value></data>
+  <data name="MainEffectUpscaleKey" xml:space="preserve"><value>U</value></data>
   <data name="MainEffectVolume" xml:space="preserve"><value>Volume</value></data>
+  <data name="MainEffectVolumeKey" xml:space="preserve"><value>V</value></data>
   <data name="MainEffectZoom" xml:space="preserve"><value>Zoom</value></data>
+  <data name="MainEffectZoomKey" xml:space="preserve"><value>Z</value></data>
   <data name="MainEffectsLabel" xml:space="preserve"><value>Effects →</value></data>
   <data name="MainExactPixels" xml:space="preserve"><value>Exact pixels</value></data>
   <data name="MainExplorerGroupDetectedSources" xml:space="preserve"><value>Detected sources</value></data>
@@ -531,16 +544,24 @@ The engines and your tags file (vision-tags.txt) stay.</value></data>
   <data name="MainGiphyRatingPg13" xml:space="preserve"><value>PG-13</value></data>
   <data name="MainGiphyRatingR" xml:space="preserve"><value>R — no filter</value></data>
   <data name="MainGlobalBorders" xml:space="preserve"><value>Borders</value></data>
+  <data name="MainGlobalBordersKey" xml:space="preserve"><value>B</value></data>
   <data name="MainGlobalCascade" xml:space="preserve"><value>Cascade</value></data>
+  <data name="MainGlobalCascadeKey" xml:space="preserve"><value>C</value></data>
   <data name="MainGlobalEffectResetTip" xml:space="preserve"><value>Brings this global setting back to its initial state</value></data>
   <data name="MainGlobalFade" xml:space="preserve"><value>Fade</value></data>
+  <data name="MainGlobalFadeKey" xml:space="preserve"><value>D</value></data>
   <data name="MainGlobalFormat" xml:space="preserve"><value>Format</value></data>
+  <data name="MainGlobalFormatKey" xml:space="preserve"><value>F</value></data>
   <data name="MainGlobalGridBackground" xml:space="preserve"><value>Grid background</value></data>
+  <data name="MainGlobalGridBackgroundKey" xml:space="preserve"><value>G</value></data>
   <data name="MainGlobalLabel" xml:space="preserve"><value>Global →</value></data>
   <data name="MainGlobalLayers" xml:space="preserve"><value>Layers</value></data>
+  <data name="MainGlobalLayersKey" xml:space="preserve"><value>L</value></data>
   <data name="MainGlobalResetTip" xml:space="preserve"><value>Brings the format back to Twitter and every global effect back to its initial state; the cells are left alone</value></data>
   <data name="MainGlobalSeams" xml:space="preserve"><value>Seams</value></data>
+  <data name="MainGlobalSeamsKey" xml:space="preserve"><value>E</value></data>
   <data name="MainGlobalSoundtrack" xml:space="preserve"><value>Soundtrack</value></data>
+  <data name="MainGlobalSoundtrackKey" xml:space="preserve"><value>S</value></data>
   <data name="MainGroupTipAi" xml:space="preserve"><value>Images and videos an AI made: OIG1 (10), grok_video_…, ChatGPT Image …, High_Performance_…</value></data>
   <data name="MainGroupTipCamera" xml:space="preserve"><value>Files named by a camera or a phone: IMG_20220321_132643, PXL_…, DSC_0042</value></data>
   <data name="MainGroupTipDateStamps" xml:space="preserve"><value>A date and a time, digits only: 20230809_212344</value></data>
