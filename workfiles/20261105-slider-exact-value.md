@@ -268,6 +268,11 @@ Grow, Soften and Gaps show **2 decimals**; every value label gets a **tooltip** 
 the effect tab shortcuts' workfile: no key collides, but Alt + letter works in a text field — so the field
 applies and closes whenever its options are hidden (§ Applying). Every open question is answered.
 
+### Iteration 5 — 2026-11-20 — ✅ Implemented
+
+The go given: code, unit tests and documentation, in the worktree `.claude/worktrees/slider-exact-value` on
+`feature/slider-exact-value`. The design above is the frozen scope.
+
 ---
 
 ## Implementation Log
@@ -298,7 +303,7 @@ applies and closes whenever its options are hidden (§ Applying). Every open que
 | 9 | Open question 5 — a key to open the field from a focused slider? | F2 and Enter | 2026-11-20 |
 | 10 | Open question 6 — the Cutout's Grow, Soften and Gaps: 2 decimals? | 2 decimals | 2026-11-20 |
 | 11 | Open question 7 — a tooltip on every value label? | Yes, with the bounds | 2026-11-20 |
-| 12 | Go: scope and where? | | |
+| 12 | Go: scope and where? | Code, unit tests and documentation; in a worktree | 2026-11-20 |
 
 ---
 
