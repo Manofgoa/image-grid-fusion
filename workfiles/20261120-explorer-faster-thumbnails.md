@@ -90,6 +90,14 @@ Two routes, both kept (the user's choice, 2026-11-20):
   whole image, too costly for a pass over every face.
 - **Secondary sources**: their cache is filled at display, and by the pass only within their own 🔄 run (RULES.md
   § Secondary Sources: analysed on demand).
+- **The folder being looked at first** (the user, 2026-11-21): while the folder view shows a folder — of the base folder
+  or of the secondary source the pass runs on —, the pass makes the files and folders **under it**, its subfolders
+  included, before the rest of its queue. Navigating moves the priority at once: the pass orders what is left again
+  from its next item, the item in hand finishing (`ThumbnailPass.Ordered`, the open folder given by
+  `FileExplorerPanel`). Another view — a search, the favorites, People — leaves the queue in the index's order.
+- **One cache per index, never per folder** (discussion, 2026-11-21): reading an entry costs the same in a large pack
+  as in a small one; packs per folder would bring back many small files, a search across folders opening many of them,
+  and a folder renamed renaming its packs.
 
 ## Forgetting
 
@@ -198,6 +206,19 @@ The choices the run took on its own; no project rule was broken.
   Shell) and the setting's default (`AppSettings` reads the exe's settings file); the pass's compaction keys tested
   instead.
 
+### Iteration 6 — 2026-11-21 — ⚙️ Post-implementation — merge into main
+
+The merge into `main` was committed by another session working in the same checkout while its conflicts were being
+resolved (`9fe12a6`), conflict markers left in the READMEs, the glossaries and `MainForm.cs`. Fixed on the branch:
+`main`'s side kept — its ⚙ menu now grouped in submenus — the *Thumbnails pass* and *Forget thumbnails…* placed in the
+**File explorer** submenu, the toggle with its settings, the forgetting last after a separator.
+
+### Iteration 7 — 2026-11-21 — ⚙️ Post-implementation — the folder being looked at first
+
+Asked why one pack per index rather than per folder: the reading cost does not depend on the pack's size, and the gain
+the user meant — the thumbnails made where they look — comes from the pass's order. Agreed: the pass makes the open
+folder and its subfolders first, the priority following the navigation (§ Filling).
+
 ---
 
 ## Implementation Log
@@ -234,7 +255,11 @@ Questions asked by the agent during design, with user responses.
 | 12 | A ⚙ entry to forget the cache? | Yes | 2026-11-20 |
 | 13 | Secondary sources: filled by their 🔄 run only? | Yes | 2026-11-20 |
 | 14 | Go: scope, and where? | Code, unit tests and documentation, in a worktree | 2026-11-20 |
+| 15 | Merge the branch into main? | Merge | 2026-11-21 |
+| 16 | Who commits the fix of main's conflict markers? | The other session | 2026-11-21 |
+| 17 | Why one pack per index, not per folder (first level or below)? | Explained; the pass's priority proposed instead | 2026-11-21 |
+| 18 | Give the folder being looked at the pass's priority? | Yes, its subfolders with it, following the navigation | 2026-11-21 |
 
 ---
 
-*Last updated: 2026-11-20*
+*Last updated: 2026-11-21*
