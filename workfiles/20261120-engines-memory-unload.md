@@ -69,7 +69,7 @@ Nothing ONNX is loaded at start-up. Each engine creates its sessions when first 
 - **Where**: in the output buttons' row, just left of the output readout (`MainForm.OutputReadout.cs`), its own
   `Label`, `MainForm.MemoryReadout.cs`.
 - **Text**: `🧠 1.24 GB · engines ≈ 499 MB` (`🧠 1,24 Go · moteurs ≈ 499 Mo` in French), the sizes through `FileSizes.Text`.
-  With no engine loaded: see Open Questions. The 🧠 is the `UiIcons.Memory` icon drawn before the text (RULES.md
+  With no engine loaded: `🧠 1.24 GB · no engine` (`🧠 1,24 Go · aucun moteur`), the same shape. The 🧠 is the `UiIcons.Memory` icon drawn before the text (RULES.md
   § Icons: a full-color emoji, never a glyph in the label's text).
 - **The app's memory** is the process's **private bytes** (`Process.PrivateMemorySize64`, after `Refresh`), as the
   export's memory probe reads them.
@@ -107,14 +107,19 @@ Nothing ONNX is loaded at start-up. Each engine creates its sessions when first 
 
 `MainForm.UnloadEnginesAsync`, the route of the item:
 
-1. The figure before: `LoadedEngines.Snapshot()`'s total.
+1. The figure before: `LoadedEngines.Snapshot()`'s total; and the **secondary source's run** going on, if any — its
+   source and its scope (`_sourceRun`, the scope its 🔄 gave).
 2. **Released**, as before a component swap (`IComponentsHost.ReleaseAsync`): `FileExplorerPanel.SuspendEngines` — the
    passes stopped, the text model released — then `CutoutService.ReleaseNowAsync` and `UpscaleService.ReleaseNowAsync`,
    each waiting for the computation running to end (a cut-out; an Upscale runs in its modal window, so the menu cannot
    be reached meanwhile).
-3. **Started again**: `FileExplorerPanel.EnginesChanged` — the base folder's passes start again, with what is left to
-   do; a pass with files left loads its model again at once.
-4. **Said** on the status line: `Engines unloaded — ≈ 499 MB released` (`Moteurs déchargés — ≈ 499 Mo libérés`).
+3. **Collected**: one forced garbage collection, the large object heap compacted
+   (`GCSettings.LargeObjectHeapCompactionMode = CompactOnce`, then `GC.Collect`), so the tensors' arrays are given back
+   and the readout shows the drop at once.
+4. **Started again**: `FileExplorerPanel.EnginesChanged` — the base folder's passes start again, with what is left to
+   do — and the secondary source's run noted at step 1 started again on the **same source and scope**
+   (`StartSourceRun`), as its 🔄 would; a pass with files left loads its model again at once.
+5. **Said** on the status line: `Engines unloaded — ≈ 499 MB released` (`Moteurs déchargés — ≈ 499 Mo libérés`).
 
 - **Locked while exporting**, like the other actions changing the app's state during an export.
 - Out of the undo history; not an app setting.
@@ -167,11 +172,14 @@ hand in the app.
 
 ## Open Questions
 
-- [ ] A **secondary source's run** stopped by Unload engines (`StopExtraction` pauses it): started again on the same
-  scope, as the base folder's passes are, or left paused until its next 🔄?
-- [ ] After the release, a **forced garbage collection** (the large object heap compacted once) so the readout shows the
-  drop at once — or let the runtime collect when it wants?
-- [ ] The readout's text with **no engine loaded**: `🧠 1.24 GB · no engine`, or `🧠 1.24 GB` alone?
+- [x] ~~A **secondary source's run** stopped by Unload engines (`StopExtraction` pauses it): started again on the same
+  scope, as the base folder's passes are, or left paused until its next 🔄?~~ → Started again on the same source and
+  scope (§ Unload Engines, step 4)
+- [x] ~~After the release, a **forced garbage collection** (the large object heap compacted once) so the readout shows the
+  drop at once — or let the runtime collect when it wants?~~ → One forced collection, the large object heap compacted
+  once (§ Unload Engines, step 3)
+- [x] ~~The readout's text with **no engine loaded**: `🧠 1.24 GB · no engine`, or `🧠 1.24 GB` alone?~~ →
+  `🧠 1.24 GB · no engine`, the same shape
 
 ---
 
@@ -189,6 +197,12 @@ The analysis of the session: the ONNX models are already loaded on demand (§ Cu
 a click on it opening the submenu, no alert; the app's real memory with an estimate ≈ per engine from its model files;
 the passes running stopped then started again; the action named **Unload engines**. Design: a registry of the sessions
 open, `LoadedEngines`, filled by every holder; Unload engines reusing the component swap's release route.
+
+### Iteration 2 — 2026-11-20
+
+The three open questions settled by the user: a secondary source's run stopped by the unload is started again on the
+same source and scope; one forced garbage collection, the large object heap compacted, follows the release; with no
+engine loaded the readout reads `🧠 1.24 GB · no engine`. § Unload Engines and § Memory Readout updated.
 
 ---
 
@@ -214,9 +228,9 @@ open, `LoadedEngines`, filled by every holder; Unload engines reusing the compon
 | 6 | What does a click on the readout do? | Opens the Memory submenu | 2026-11-20 |
 | 7 | An alert above a memory threshold? | No | 2026-11-20 |
 | 8 | Straightforward or tricky subject? | Straightforward: one scout pass | 2026-11-20 |
-| 9 | A secondary source's run stopped by the unload: started again or left paused? | | 2026-11-20 |
-| 10 | A forced garbage collection after the release? | | 2026-11-20 |
-| 11 | The readout's text with no engine loaded? | | 2026-11-20 |
+| 9 | A secondary source's run stopped by the unload: started again or left paused? | Started again, same source and scope | 2026-11-20 |
+| 10 | A forced garbage collection after the release? | Yes, once | 2026-11-20 |
+| 11 | The readout's text with no engine loaded? | `🧠 1.24 GB · no engine` | 2026-11-20 |
 
 ---
 
