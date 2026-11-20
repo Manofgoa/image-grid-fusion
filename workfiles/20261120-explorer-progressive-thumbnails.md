@@ -102,10 +102,21 @@ The order the user described, generalised — a request's **priority** is its **
 | Tiles | Lowest step | Next steps |
 |---|---|---|
 | Files | Shell at the step's size | Shell at each step's size |
-| Folders | Open Questions — Windows' folder thumbnail exists at 256 only with its transparency | |
+| Folders | **One step**, 256 as today — the only size Windows gives with transparency — in the scheduler's order, its band and the workers | None |
 | Details strips | Shell at the step's size, of the strip's cell | Up to the strip's cell, 128 × 96 |
-| People faces | Open Questions — the whole image decoded is the cost; a crop of the Shell's thumbnail is a cheap rough step | `FaceCrops.Load` at 100 % |
-| GIPHY | A still rendition, `fixed_width_small_still` (100 px, a GIF of one frame) — Open Questions | The animated `fixed_width_downsampled` |
+| People faces | **A crop of the file's Shell thumbnail**, from Windows' cache only, the face box scaled to it — rough on a small face, never a full decode | `FaceCrops.Load` at 100 %, the whole image decoded |
+| GIPHY | **The still** `fixed_width_small_still` (100 px, a GIF of one frame), the visible tiles first; missing, the item keeps the animated one only | The animated `fixed_width_downsampled`, the visible tiles first, a scroll re-ordering `OnlineThumbnails`' requests the same way |
+
+- **GIPHY keeps its own downloads** (`OnlineThumbnails`, the CDN's 4 at once): the steps and the bands are the same, its
+  ladder fixed — the still, then the animated GIF — never the setting's percentages.
+
+---
+
+## Memory
+
+- **The lowest step is kept apart**: a small cache of its own holds the lowest step of every loaded tile, so a tile the
+  main cache evicted shows its rough picture again at once, then climbs the steps again. Dropped with its list.
+- **The main cache holds one picture per tile**, the higher step replacing the lower one, within its 64 MB budget as today.
 
 ---
 
@@ -119,6 +130,8 @@ The order the user described, generalised — a request's **priority** is its **
 | The workers' setting: 1 to 8, 4 by default, an out-of-range value in the settings clamped | `tests/ImageGridFusion.Tests/Explorer/ThumbnailStepsTests.cs` | Create |
 | A step below 100 % missing from Windows' cache goes straight to 100 % | `tests/ImageGridFusion.Tests/Explorer/ThumbnailScheduleTests.cs` | Create |
 | The ladder: the steps from the setting, sorted, 100 % always last, a step floored at its minimum size, an unknown value in the settings ignored | `tests/ImageGridFusion.Tests/Explorer/ThumbnailStepsTests.cs` | Create |
+| A tile evicted from the main cache shows its lowest step at once | `tests/ImageGridFusion.Tests/Explorer/ThumbnailScheduleTests.cs` | Create |
+| A face's lowest step: its box scaled from the image onto the Shell thumbnail | `tests/ImageGridFusion.Tests/Explorer/FaceCropsTests.cs` | Create |
 | GIPHY: the still rendition read when present, the item kept without it | `tests/ImageGridFusion.Tests/Web/GiphyTests.cs` | Create |
 
 ---
@@ -129,14 +142,10 @@ The order the user described, generalised — a request's **priority** is its **
 - [x] ~~The default ladder?~~ → 10 → 25 → 50 → 100 %
 - [x] ~~A small step costing as much as 100 %?~~ → The steps below 100 % from Windows' cache only, straight to 100 % on a miss
 - [x] ~~How many workers?~~ → An app setting, 1 to 8 one menu item each, 4 by default
-- [ ] **Folder tiles**: (a) one step, 256 as today, scheduled with the others; (b) a step too — enlarged, the folder
-  pixelated —, its transparency the same; recommended: (a).
-- [ ] **Face tiles**: the lowest step (a) a crop of the file's Shell thumbnail — cheap, very rough on a small face —,
-  then the full decode; (b) the full decode only, scheduled with the others; recommended: (a).
-- [ ] **GIPHY**: the still first, then the animated GIF — or the ladder doesn't apply there (one rendition, the 4 downloads
-  scheduled visible-first only)?
-- [ ] **Memory**: one picture per tile, the higher step replacing the lower one — or keep the lowest step of every loaded
-  tile apart, so a tile evicted from the LRU still shows something at once?
+- [x] ~~Folder tiles: the ladder or one step?~~ → One step at 256, scheduled with the others
+- [x] ~~Face tiles: the lowest step?~~ → A crop of the file's Shell thumbnail, then the full decode
+- [x] ~~GIPHY: the still first?~~ → Yes, the still then the animated GIF, the visible tiles first
+- [x] ~~Memory: the lowest step kept apart?~~ → Yes, a small cache of its own
 
 ---
 
@@ -160,6 +169,12 @@ bucket change, and the Shell's cost not following the size asked — the last on
 Q&A 5-8: the steps are checkable values of a ⚙ submenu, 100 % always on; the default ladder 10 → 25 → 50 → 100 %; the
 steps below 100 % read from Windows' cache only, a file it has no thumbnail of going straight to 100 %; the workers an
 app setting, 1 to 8, 4 by default.
+
+### Iteration 3 — 2026-11-20
+
+Q&A 9-12: the folder tiles keep one step at 256, scheduled with the others; a face's lowest step is a crop of its file's
+Shell thumbnail; GIPHY shows its still before the animated GIF, the visible tiles first; the lowest step of every loaded
+tile is kept in a cache of its own. Every Open Question answered.
 
 ---
 
@@ -191,10 +206,10 @@ Questions asked by the agent during design, with user responses.
 | 6 | The default ladder? | 10 → 25 → 50 → 100 | 2026-11-20 |
 | 7 | A small step costing as much as 100 %: keep it, or ask it from Windows' cache only? | Windows' cache only | 2026-11-20 |
 | 8 | How many workers? | Configurable, 4 by default, 1 to 8 one by one, a menu item each | 2026-11-20 |
-| 9 | Folder tiles: one step at 256, or the ladder too? | | |
-| 10 | Face tiles: a crop of the Shell thumbnail first, or the full decode only? | | |
-| 11 | GIPHY: the still first, then the animated GIF? | | |
-| 12 | Memory: one picture per tile, or the lowest step kept apart? | | |
+| 9 | Folder tiles: one step at 256, or the ladder too? | One step, scheduled | 2026-11-20 |
+| 10 | Face tiles: a crop of the Shell thumbnail first, or the full decode only? | The crop first | 2026-11-20 |
+| 11 | GIPHY: the still first, then the animated GIF? | Yes | 2026-11-20 |
+| 12 | Memory: one picture per tile, or the lowest step kept apart? | Kept apart | 2026-11-20 |
 
 ---
 
