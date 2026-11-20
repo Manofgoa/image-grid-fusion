@@ -503,7 +503,11 @@ internal sealed partial class FileExplorerPanel : Panel
                 _ = this.FindSimilarAsync(row.FullPath);
             }
         };
-        this._textEncoderIdle.Tick += (_, _) => this.ReleaseTextEncoder();
+        this._textEncoderIdle.Tick += (_, _) =>
+        {
+            this.ReleaseTextEncoder();
+            this._translator.Release();
+        };
         this._grid.IndexedContent = this.IndexedContentOf;
         this._toolTip.SetToolTip(this._similarClear, Strings.ExplorerTipBackToSearch);
         _search.KeyDown += OnSearchKeyDown;
@@ -965,6 +969,7 @@ internal sealed partial class FileExplorerPanel : Panel
     {
         this.StopExtraction();
         this.ReleaseTextEncoder(force: true);
+        this._translator.Release(force: true);
     }
 
     /// <summary>
@@ -1546,6 +1551,7 @@ internal sealed partial class FileExplorerPanel : Panel
             this.StopSources();
             this._textEncoderIdle.Dispose();
             this.ReleaseTextEncoder(force: true);
+            this._translator.Dispose();
             _transient.Dispose();
             _toolTip.Dispose();
             _menu.Dispose();
@@ -2809,7 +2815,7 @@ internal sealed partial class FileExplorerPanel : Panel
         int version = ++_listVersion;
         bool everything = FileSearch.IsEverything(_search.Text);
         string[] words = FileSearch.Words(_search.Text);
-        this._grid.HighlightWords = words;
+        this._grid.HighlightWords = [.. words, .. this.TranslatedForms(words)];
         this._diskSizes.Clear();
 
         // 🔄 acts on the open secondary source or on the base folder, as the view stands.
@@ -2887,12 +2893,12 @@ internal sealed partial class FileExplorerPanel : Panel
 
             _caption.Text = everything
                 ? Texts.Format(Strings.ExplorerAllFiles, found.Count)
-                : rows.Count switch
+                : this.WithTranslationShown(rows.Count switch
                 {
                     0 => Strings.ExplorerNoResult,
                     1 => Strings.ExplorerResultOne,
                     _ => Texts.Format(Strings.ExplorerResults, rows.Count),
-                };
+                }, words);
         }
 
         ShowRows(rows, keepPlace, null);
@@ -3054,12 +3060,12 @@ internal sealed partial class FileExplorerPanel : Panel
         int total = rows.Count;
         string trailing = everything
             ? Texts.Format(Strings.ExplorerAllCounts, Folders(foundFolders.Count), Files(foundFiles.Count))
-            : total switch
+            : this.WithTranslationShown(total switch
             {
                 0 => Strings.ExplorerNoResult,
                 1 => Strings.ExplorerResultOne,
                 _ => Texts.Format(Strings.ExplorerResults, total),
-            };
+            }, words);
         return (rows, trailing);
     }
 
@@ -3222,19 +3228,24 @@ internal sealed partial class FileExplorerPanel : Panel
 
         var contents = this._byContent.Checked ? texts : null;
         var found = FileSearch.Search(entries, words, contents is null ? null : (e, word) => contents.HitOf(e.RelativePath, word), this._byName.Checked, this._fileOrder);
+        if (contents is not null && this.TranslatedWords(words) is { } english)
+        {
+            found = FileSearch.WithTranslation(found, words.Length, entries, english, (e, word) => contents.HitOf(e.RelativePath, word, translated: true), this._fileOrder);
+        }
+
         return this._byContent.Checked ? this.WithSimilar(found, entries, words, embeddings) : found;
     }
 
     /// <summary>The words around the one the search found in a tile's content text, 4 on each side.</summary>
     private string? ExcerptOf(ExplorerRow row) =>
         row.ContentWord is { } word && this.Locate(row.FullPath) is { } at && this.ContentsAt(at.Source) is { } contents
-            ? contents.ExcerptOf(at.Relative, word, 4)
+            ? contents.ExcerptOf(at.Relative, word, 4, this.IsTranslatedWord(word))
             : null;
 
     /// <summary>Where the OCR recognised the word the search found in a tile's content, for the bulb's arrow.</summary>
     private RectangleF? SpotOf(ExplorerRow row) =>
         row.ContentWord is { } word && this.Locate(row.FullPath) is { } at && this.ContentsAt(at.Source) is { } contents
-            ? contents.SpotOf(at.Relative, word)
+            ? contents.SpotOf(at.Relative, word, this.IsTranslatedWord(word))
             : null;
 
     /// <summary>
@@ -3252,7 +3263,7 @@ internal sealed partial class FileExplorerPanel : Panel
         }
 
         return row.ContentWord is { } word && this.Locate(row.FullPath) is { } located && this.ContentsAt(located.Source) is { } contents
-            ? contents.WordsAround(located.Relative, word)
+            ? contents.WordsAround(located.Relative, word, this.IsTranslatedWord(word))
             : null;
     }
 

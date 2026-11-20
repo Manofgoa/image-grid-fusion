@@ -61,6 +61,8 @@ internal sealed partial class MainForm : Form
     // How far an image found by its similarity must stand out (workfiles/20261029-similar-images-accuracy.md): a submenu of exclusive levels.
     private readonly ToolStripMenuItem _similarImages = new(Strings.MainSettingsSimilarImages);
     private readonly ToolStripMenuItem _captions = new(Strings.MainSettingsCaptions);
+    // The searches translated from French (workfiles/20261117-french-explorer-search.md).
+    private readonly ToolStripMenuItem _frenchSearch = new(Strings.MainSettingsFrenchSearch);
     private readonly ToolStripMenuItem _forgetVisual = new(Strings.MainSettingsForgetVisual);
     // A cell's context menu, shown while the visual analysis can run: the images like its own.
     private readonly ContextMenuStrip _cellMenu = new();
@@ -769,6 +771,7 @@ internal sealed partial class MainForm : Form
         this._explorer.VisualAnalysis = AppSettings.VisualAnalysis;
         this._explorer.SimilarImagesLevel = AppSettings.SimilarImages;
         this._explorer.Captions = AppSettings.Captions;
+        this._explorer.FrenchSearch = AppSettings.FrenchSearch;
         this._explorer.GiphyViewsShown = AppSettings.GiphyViewsShown;
         // Every start opens on the favorites, whatever view was left: the open folder alone is remembered.
         this._explorer.Mode = ExplorerMode.Favorites;
@@ -881,7 +884,7 @@ internal sealed partial class MainForm : Form
         this._transportTimer.Tick += (_, _) => this.RefreshTransportPosition();
         this._transportTimer.Start();
         this._toolTip.SetToolTip(this._clearButton, Strings.MainClearAllTip);
-        _settingsMenu.Items.AddRange([this._language, _startWithWindows, _twitterCornersDefault, this._videoSize, this._guideApproach, this._gapBarsFrom, _explorerFolder, this._secondarySources, _explorerPages, this._explorerGroups, this._giphyMenu, this._xAccountMenu, new ToolStripSeparator(), this._contentCaption, this._explorerContentSearch, this._rebuildContent, this._ocrResultStyle, new ToolStripSeparator(), this._facesCaption, this._faceAnalysis, this._faceGrouping, this._forgetFaces, new ToolStripSeparator(), this._visualCaption, this._visualAnalysis, this._similarImages, this._captions, this._forgetVisual, new ToolStripSeparator(), this._componentUpdates, this._keyboardShortcuts, this._openAppFolder]);
+        _settingsMenu.Items.AddRange([this._language, _startWithWindows, _twitterCornersDefault, this._videoSize, this._guideApproach, this._gapBarsFrom, _explorerFolder, this._secondarySources, _explorerPages, this._explorerGroups, this._giphyMenu, this._xAccountMenu, new ToolStripSeparator(), this._contentCaption, this._explorerContentSearch, this._rebuildContent, this._ocrResultStyle, new ToolStripSeparator(), this._facesCaption, this._faceAnalysis, this._faceGrouping, this._forgetFaces, new ToolStripSeparator(), this._visualCaption, this._visualAnalysis, this._similarImages, this._captions, this._frenchSearch, this._forgetVisual, new ToolStripSeparator(), this._componentUpdates, this._keyboardShortcuts, this._openAppFolder]);
         // An icon per action and toggle, never on a caption nor a submenu's values (RULES.md § Icons).
         UiIcons.Set(this._language, UiIcons.Language);
         UiIcons.Set(this._startWithWindows, UiIcons.StartWithWindows);
@@ -904,6 +907,7 @@ internal sealed partial class MainForm : Form
         UiIcons.Set(this._visualAnalysis, UiIcons.Tags);
         UiIcons.Set(this._similarImages, UiIcons.Strictness);
         UiIcons.Set(this._captions, UiIcons.Caption);
+        UiIcons.Set(this._frenchSearch, UiIcons.Translate);
         UiIcons.Set(this._forgetVisual, UiIcons.Forget);
         UiIcons.Set(this._componentUpdates, UiIcons.ComponentUpdates);
         UiIcons.Set(this._keyboardShortcuts, UiIcons.Keyboard);
@@ -1020,6 +1024,8 @@ internal sealed partial class MainForm : Form
         this._similarImages.ToolTipText = Strings.MainSettingsSimilarImagesTip;
         this._captions.ToolTipText = Strings.MainSettingsCaptionsTip;
         this._captions.Click += (_, _) => this.ToggleCaptions();
+        this._frenchSearch.ToolTipText = Strings.MainSettingsFrenchSearchTip;
+        this._frenchSearch.Click += (_, _) => this.ToggleFrenchSearch();
         this._forgetVisual.ToolTipText = Strings.MainSettingsForgetVisualTip;
         this._forgetVisual.Click += (_, _) => this.ForgetVisualAnalysis();
         this._ocrResultStyle.ToolTipText = Strings.MainSettingsOcrResultStyleTip;
@@ -4096,6 +4102,7 @@ internal sealed partial class MainForm : Form
         }
 
         this._captions.Checked = this._explorer.Captions;
+        this._frenchSearch.Checked = this._explorer.FrenchSearch;
         this._ocrArrowCurved.Checked = this._explorer.ArrowStyle.Curved;
         foreach (ToolStripMenuItem item in this._ocrArrowThickness.DropDownItems)
         {
@@ -6288,6 +6295,43 @@ internal sealed partial class MainForm : Form
         if (enable && !CaptionEngineFiles.IsAvailable)
         {
             this.OfferCaptionEngineDownload();
+        }
+    }
+
+    /// <summary>
+    /// The ⚙ menu's French search: the searches under 💡 translated from French into English, or no more — the choice
+    /// remembered between sessions; turned on without the translation engine, its download is offered. See
+    /// workfiles/20261117-french-explorer-search.md § Query Translation.
+    /// </summary>
+    private void ToggleFrenchSearch()
+    {
+        bool enable = !this._explorer.FrenchSearch;
+        this._explorer.FrenchSearch = enable;
+        this._frenchSearch.Checked = enable;
+        try
+        {
+            AppSettings.SaveFrenchSearch(enable);
+        }
+        catch (Exception ex) when (AppSettings.IsSaveError(ex))
+        {
+            this.ShowStatus(Texts.Format(Strings.MainStatusNotSavedFrenchSearch, ex.Message), error: true);
+        }
+
+        if (enable && !TranslationEngineFiles.IsAvailable)
+        {
+            this.OfferTranslationEngineDownload();
+        }
+    }
+
+    /// <summary>As <see cref="OfferCaptionEngineDownload"/>, for the translation engine and the French search.</summary>
+    private void OfferTranslationEngineDownload()
+    {
+        this.ShowComponents(new ComponentNeed(
+            ComponentRegistry.Of(ComponentRegistry.TranslationModels, ComponentRegistry.OnnxRuntime).Where(c => !c.IsInstalled).ToList(),
+            Strings.MainNeedTranslationEngine));
+        if (this._explorer.FrenchSearch && !TranslationEngineFiles.IsAvailable)
+        {
+            this.ToggleFrenchSearch();
         }
     }
 

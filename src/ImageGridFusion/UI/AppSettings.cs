@@ -32,6 +32,7 @@ internal static class AppSettings
     private const string SimilarImagesName = "SimilarImages";
     private const string VisualAnalysisName = "VisualAnalysis";
     private const string CaptionsName = "Captions";
+    private const string FrenchSearchName = "FrenchSearch";
     private const string EmojiFontsDeclinedName = "EmojiFontsDeclined";
     private const string ExplorerOpenFolderName = "ExplorerOpenFolder";
     private const string ExplorerContentSearchName = "ExplorerContentSearch";
@@ -391,6 +392,15 @@ internal static class AppSettings
 
     /// <summary>Saves whether the file explorer writes the images' captions; throws an <see cref="IsSaveError"/> exception on failure.</summary>
     public static void SaveCaptions(bool on) => Save((CaptionsName, on ? 1 : 0));
+
+    /// <summary>
+    /// Whether a search under 💡 is also translated from French into English — the ⚙ menu's French search; false,
+    /// opt-in, when nothing was saved. See workfiles/20261117-french-explorer-search.md § Query Translation.
+    /// </summary>
+    public static bool FrenchSearch => Int(FrenchSearchName) is int value && value != 0;
+
+    /// <summary>Saves whether the searches are translated from French; throws an <see cref="IsSaveError"/> exception on failure.</summary>
+    public static void SaveFrenchSearch(bool on) => Save((FrenchSearchName, on ? 1 : 0));
 
     /// <summary>
     /// Whether the emoji fonts' download was declined at a launch: it is not offered at launch again, the ⚙ menu still
