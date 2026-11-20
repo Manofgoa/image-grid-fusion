@@ -1146,9 +1146,10 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="SourcesBaseOverlaps" xml:space="preserve"><value>{0} ne peut pas être le dossier de l'explorateur de fichiers : il chevauche la source secondaire {1}. Retirez d'abord la source (menu ⚙, Sources secondaires…).</value></data>
   <data name="SourcesClose" xml:space="preserve"><value>Fermer</value></data>
   <data name="SourcesEmpty" xml:space="preserve"><value>Aucune source secondaire pour l'instant</value></data>
-  <data name="SourcesIndexNotDeleted" xml:space="preserve"><value>L'index de {0} n'a pas pu être supprimé : {1}</value></data>
+  <data name="SourcesIndexNotDeleted" xml:space="preserve"><value>L'index de {0} n'a pas pu être supprimé : {1} — le prochain démarrage réessaiera</value></data>
   <data name="SourcesNotFoundTip" xml:space="preserve"><value>Introuvable — un disque débranché, un dossier déplacé ou supprimé ?</value></data>
   <data name="SourcesNothingToAnalyse" xml:space="preserve"><value>Relue — aucune analyse n'est activée dans le menu ⚙</value></data>
+  <data name="SourcesOrphansDeleted" xml:space="preserve"><value>Index de sources secondaires retirées supprimés : {0}</value></data>
   <data name="SourcesPickerDescription" xml:space="preserve"><value>Dossier à ajouter comme source secondaire</value></data>
   <data name="SourcesRefusedBase" xml:space="preserve"><value>c'est le dossier de l'explorateur de fichiers lui-même</value></data>
   <data name="SourcesRefusedHoldsBase" xml:space="preserve"><value>il contient le dossier de l'explorateur de fichiers</value></data>
@@ -1161,6 +1162,9 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="SourcesRemovePrompt" xml:space="preserve"><value>Retirer la source secondaire {0} ?
 
 Son index — les fichiers listés, les textes lus, les visages et l'analyse visuelle — est supprimé. Le dossier lui-même n'est pas touché.</value></data>
+  <data name="SourcesRemovePromptSize" xml:space="preserve"><value>Retirer la source secondaire {0} ?
+
+Son index — les fichiers listés, les textes lus, les visages et l'analyse visuelle — est supprimé, libérant {1}. Le dossier lui-même n'est pas touché.</value></data>
   <data name="SourcesRemoveTitle" xml:space="preserve"><value>Retirer une source secondaire</value></data>
   <data name="SourcesSection" xml:space="preserve"><value>Sources secondaires</value></data>
   <data name="SourcesTipRescan" xml:space="preserve"><value>Relire cette source secondaire et analyser son contenu — OCR, visages, analyse visuelle, descriptions, selon le menu ⚙ ; quitter la source met l'analyse en pause, 🔄 ici la reprend</value></data>

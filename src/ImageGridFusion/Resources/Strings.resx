@@ -1146,9 +1146,10 @@ Restart the app now?</value></data>
   <data name="SourcesBaseOverlaps" xml:space="preserve"><value>{0} cannot be the file explorer's folder: it overlaps the secondary source {1}. Remove the source first (⚙ menu, Secondary sources…).</value></data>
   <data name="SourcesClose" xml:space="preserve"><value>Close</value></data>
   <data name="SourcesEmpty" xml:space="preserve"><value>No secondary source yet</value></data>
-  <data name="SourcesIndexNotDeleted" xml:space="preserve"><value>The index of {0} could not be deleted: {1}</value></data>
+  <data name="SourcesIndexNotDeleted" xml:space="preserve"><value>The index of {0} could not be deleted: {1} — the next start tries again</value></data>
   <data name="SourcesNotFoundTip" xml:space="preserve"><value>Not found — an unplugged drive, a folder moved or deleted?</value></data>
   <data name="SourcesNothingToAnalyse" xml:space="preserve"><value>Read again — no analysis is turned on in the ⚙ menu</value></data>
+  <data name="SourcesOrphansDeleted" xml:space="preserve"><value>Indexes of removed secondary sources deleted: {0}</value></data>
   <data name="SourcesPickerDescription" xml:space="preserve"><value>Folder to add as a secondary source</value></data>
   <data name="SourcesRefusedBase" xml:space="preserve"><value>it is the file explorer's folder itself</value></data>
   <data name="SourcesRefusedHoldsBase" xml:space="preserve"><value>it holds the file explorer's folder</value></data>
@@ -1161,6 +1162,9 @@ Restart the app now?</value></data>
   <data name="SourcesRemovePrompt" xml:space="preserve"><value>Remove the secondary source {0}?
 
 Its index — the files listed, the texts read, the faces and the visual analysis — is deleted. The folder itself is not touched.</value></data>
+  <data name="SourcesRemovePromptSize" xml:space="preserve"><value>Remove the secondary source {0}?
+
+Its index — the files listed, the texts read, the faces and the visual analysis — is deleted, freeing {1}. The folder itself is not touched.</value></data>
   <data name="SourcesRemoveTitle" xml:space="preserve"><value>Remove a secondary source</value></data>
   <data name="SourcesSection" xml:space="preserve"><value>Secondary sources</value></data>
   <data name="SourcesTipRescan" xml:space="preserve"><value>Read this secondary source again and analyse its content — OCR, faces, visual analysis, captions, as the ⚙ menu turns them on; leaving the source pauses the analysis, 🔄 here again picks it up</value></data>

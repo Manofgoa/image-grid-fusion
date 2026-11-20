@@ -137,9 +137,15 @@ internal sealed class SecondarySourcesWindow : Form
         }
 
         string folder = this._sources[at];
+
+        // The room its index frees, when it has one (workfiles/20261109-secondary-source-index-deletion.md § Removal Confirmation).
+        long size = SecondarySources.IndexSize(folder);
+        string prompt = size > 0
+            ? Texts.Format(Strings.SourcesRemovePromptSize, folder, ComponentsWindow.SizeText(size))
+            : Texts.Format(Strings.SourcesRemovePrompt, folder);
         if (MessageBox.Show(
                 this,
-                Texts.Format(Strings.SourcesRemovePrompt, folder),
+                prompt,
                 Strings.SourcesRemoveTitle,
                 MessageBoxButtons.OKCancel,
                 MessageBoxIcon.Question,
