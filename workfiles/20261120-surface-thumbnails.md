@@ -133,6 +133,10 @@ first image is drawn with its cell's look minus the Background, the first cell h
 A text or a PDF previews as in the grid. The tooltip gets a fourth line, the first file names, and its effects line
 names the Borders and the Seams too. No open question left.
 
+### Iteration 4 — 2026-11-20 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a worktree on `feature/surface-thumbnails`.
+
 ---
 
 ## Implementation Log
