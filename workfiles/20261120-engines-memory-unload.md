@@ -204,6 +204,11 @@ The three open questions settled by the user: a secondary source's run stopped b
 same source and scope; one forced garbage collection, the large object heap compacted, follows the release; with no
 engine loaded the readout reads `🧠 1.24 GB · no engine`. § Unload Engines and § Memory Readout updated.
 
+### Iteration 3 — 2026-11-20 — ✅ Implemented
+
+The go given: code, unit tests and documentation, in a worktree on `feature/engines-memory-unload`. The scope is the
+design sections as they stand.
+
 ---
 
 ## Implementation Log
@@ -231,6 +236,7 @@ engine loaded the readout reads `🧠 1.24 GB · no engine`. § Unload Engines a
 | 9 | A secondary source's run stopped by the unload: started again or left paused? | Started again, same source and scope | 2026-11-20 |
 | 10 | A forced garbage collection after the release? | Yes, once | 2026-11-20 |
 | 11 | The readout's text with no engine loaded? | `🧠 1.24 GB · no engine` | 2026-11-20 |
+| 12 | Go for the implementation: scope and where? | Code, unit tests and documentation; in a worktree | 2026-11-20 |
 
 ---
 
