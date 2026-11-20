@@ -532,4 +532,4 @@ internal sealed partial class FileExplorerPanel
 internal sealed record SimilarSource(string Name, float[] Embedding, string? FullPath);
 
 /// <summary>Which passes the extraction runs: the OCR ones, the faces, the Vision pass, the captions — each its ⚙ setting.</summary>
-internal readonly record struct ExtractionSettings(bool Ocr, bool Faces, bool Vision, bool Captions);
+internal readonly record struct ExtractionSettings(bool Ocr, bool Faces, bool Vision, bool Captions, bool Thumbnails);

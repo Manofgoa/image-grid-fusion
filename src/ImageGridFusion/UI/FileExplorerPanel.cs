@@ -135,10 +135,11 @@ internal sealed partial class FileExplorerPanel : Panel
     private static readonly Color[] PassColors =
     [
         IndexingBar.DefaultColor, Color.FromArgb(214, 0, 120), Color.FromArgb(0, 153, 153), Color.FromArgb(136, 23, 152), Color.FromArgb(202, 80, 16), Color.FromArgb(16, 124, 16), Color.FromArgb(193, 156, 0),
+        Color.FromArgb(96, 125, 139),
     ];
 
     private static string[] PassColorNames =>
-        [Strings.ExplorerColorBlue, Strings.ExplorerColorPink, Strings.ExplorerColorTeal, Strings.ExplorerColorPurple, Strings.ExplorerColorOrange, Strings.ExplorerColorGreen, Strings.ExplorerColorGold];
+        [Strings.ExplorerColorBlue, Strings.ExplorerColorPink, Strings.ExplorerColorTeal, Strings.ExplorerColorPurple, Strings.ExplorerColorOrange, Strings.ExplorerColorGreen, Strings.ExplorerColorGold, Strings.ExplorerColorSlate];
     private readonly TableLayoutPanel _bars = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = PassColors.Length, Margin = Padding.Empty, Padding = Padding.Empty };
     private readonly IndexingBar[] _passBars = PassColors.Select(color => new IndexingBar { Dock = DockStyle.Fill, BarColor = color }).ToArray();
 
@@ -319,6 +320,7 @@ internal sealed partial class FileExplorerPanel : Panel
     private int _similarImages = VisionSimilarity.DefaultLevel;
     private IReadOnlyList<float[]>? _concepts;
     private bool _captions;
+    private bool _thumbnailsPass = true;
     private readonly object _textEncoderLock = new();
     private TextEncoder? _textEncoder;
     private readonly System.Windows.Forms.Timer _textEncoderIdle = new() { Interval = 60 * 1000, Enabled = true };
@@ -1601,7 +1603,24 @@ internal sealed partial class FileExplorerPanel : Panel
             return;
         }
 
+        this.UpdateThumbnailRoots();
         _ = LoadAndScanAsync(_baseFolder, Restart());
+    }
+
+    /// <summary>
+    /// The disk thumbnail caches follow the indexes: the base folder's and each secondary source's, each in its index's
+    /// folder (workfiles/20261120-explorer-faster-thumbnails.md § The Disk Cache).
+    /// </summary>
+    private void UpdateThumbnailRoots()
+    {
+        var roots = new List<(string Root, string IndexFolder)>();
+        if (this._baseFolder is not null)
+        {
+            roots.Add((this._baseFolder, IndexFiles.Main.Folder));
+        }
+
+        roots.AddRange(this._sources.Select(source => (source.Folder, source.Files.Folder)));
+        ThumbnailStores.SetRoots(roots);
     }
 
     protected override void Dispose(bool disposing)
@@ -2093,7 +2112,7 @@ internal sealed partial class FileExplorerPanel : Panel
     private void StartExtraction()
     {
         // A secondary source's run goes first: the base folder's waits for it (workfiles/20261105-secondary-file-sources.md).
-        if (!(this._contentSearch || this._faceAnalysis || this._visualAnalysis || this._captions) || this._sourceRun is not null || !this._indexScanned || this._scanning || this._index is not { } index
+        if (!(this._contentSearch || this._faceAnalysis || this._visualAnalysis || this._captions || this._thumbnailsPass) || this._sourceRun is not null || !this._indexScanned || this._scanning || this._index is not { } index
             || this._contents is not { } contents || this._faces is not { } faces || this._vision is not { } vision || this._scan is not { IsCancellationRequested: false } scan)
         {
             return;
@@ -2101,7 +2120,7 @@ internal sealed partial class FileExplorerPanel : Panel
 
         this.StopExtraction();
         this._extraction = CancellationTokenSource.CreateLinkedTokenSource(scan.Token);
-        var passes = new ExtractionSettings(this._contentSearch, this._faceAnalysis, this._visualAnalysis, this._captions);
+        var passes = new ExtractionSettings(this._contentSearch, this._faceAnalysis, this._visualAnalysis, this._captions, this._thumbnailsPass);
         _ = this.ExtractAsync(index, contents, faces, vision, IndexFiles.Main, passes, "", this._extraction.Token);
     }
 
@@ -2250,6 +2269,10 @@ internal sealed partial class FileExplorerPanel : Panel
             {
                 switch (pass)
                 {
+                    case ContentPass.Thumbnails when passes.Thumbnails:
+                        progress.Report(new ExtractionProgress(pass, 0, 0, 0, 0, null, ContentKind.None, false, Finished: false));
+                        break;
+
                     case ContentPass.Faces when passes.Faces:
                     {
                         int done = facesRead.Count(faces.IsCurrent);
@@ -2287,6 +2310,9 @@ internal sealed partial class FileExplorerPanel : Panel
                 cancellation.ThrowIfCancellationRequested();
                 switch (pass)
                 {
+                    case ContentPass.Thumbnails when passes.Thumbnails:
+                        RunThumbnails();
+                        break;
                     case ContentPass.Faces when facesRun:
                         facesChanged |= this.ExtractFaces(index, faces, files, facesRead, progress, cancellation);
                         break;
@@ -2434,6 +2460,49 @@ internal sealed partial class FileExplorerPanel : Panel
             }
 
             progress.Report(new ExtractionProgress(ContentPass.Vision, queue.Length, queue.Length, visionRead.Length, visionRead.Length, null, ContentKind.None, false, Finished: true));
+        }
+
+        // The Thumbnails pass, the first one: every file and folder under the scope whose disk thumbnails are missing or
+        // older than it made from one Shell thumbnail — extracted when Windows' cache lacks it, a cloud placeholder's from
+        // Windows' cache only, left for a later run when that misses —, the cache compacted first against the whole
+        // index (workfiles/20261120-explorer-faster-thumbnails.md § Filling).
+        void RunThumbnails()
+        {
+            if (ThumbnailStores.OfIndex(files.Folder) is not { Writes: true } store)
+            {
+                progress.Report(new ExtractionProgress(ContentPass.Thumbnails, 0, 0, 0, 0, null, ContentKind.None, false, Finished: true));
+                return;
+            }
+
+            var indexed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var entry in index.Entries)
+            {
+                indexed.Add(entry.RelativePath);
+                for (string folder = FolderTree.Parent(entry.RelativePath); folder.Length > 0 && folders.Add(folder); folder = FolderTree.Parent(folder))
+                {
+                }
+            }
+
+            store.Compact(key => ThumbnailPass.Keeps(key, indexed, folders));
+            var items = ThumbnailPass.Items(scoped, folders.Where(folder => scope.Length == 0 || FolderTree.IsUnder(folder, scope) || string.Equals(folder, scope, StringComparison.OrdinalIgnoreCase)), index.BaseFolder);
+            var queue = items.Where(item => item.Stamp is not { } stamp || !store.IsDone(item.Key, stamp)).ToArray();
+            int before = items.Length - queue.Length;
+            for (int done = 0; done < queue.Length; done++)
+            {
+                cancellation.ThrowIfCancellationRequested();
+                if (this.ExtractionPaused())
+                {
+                    progress.Report(new ExtractionProgress(ContentPass.Thumbnails, done, queue.Length, before + done, items.Length, null, ContentKind.None, false, false));
+                    this.WaitWhilePaused(cancellation);
+                }
+
+                var item = queue[done];
+                progress.Report(new ExtractionProgress(ContentPass.Thumbnails, done, queue.Length, before + done, items.Length, item.FullPath, ContentKind.Image, false, false));
+                ThumbnailPass.Make(store, item);
+            }
+
+            progress.Report(new ExtractionProgress(ContentPass.Thumbnails, queue.Length, queue.Length, items.Length, items.Length, null, ContentKind.None, false, Finished: true));
         }
 
         // The Caption pass, the last one: every image not described yet described by Florence-2, a few
@@ -2693,6 +2762,7 @@ internal sealed partial class FileExplorerPanel : Panel
         ContentPass.Faces => this._faceAnalysis,
         ContentPass.Vision => this._visualAnalysis,
         ContentPass.Caption => this._captions,
+        ContentPass.Thumbnails => this._thumbnailsPass,
         _ => this._contentSearch,
     };
 

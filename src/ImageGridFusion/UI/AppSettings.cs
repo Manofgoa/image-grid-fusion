@@ -30,6 +30,7 @@ internal static class AppSettings
     private const string ExplorerFolderViewName = "ExplorerFolderView";
     private const string ExplorerModeName = "ExplorerMode";
     private const string FaceAnalysisName = "FaceAnalysis";
+    private const string ThumbnailsPassName = "ThumbnailsPass";
     private const string FaceGroupingName = "FaceGrouping";
     private const string SimilarImagesName = "SimilarImages";
     private const string VisualAnalysisName = "VisualAnalysis";
@@ -319,6 +320,15 @@ internal static class AppSettings
 
     /// <summary>Saves how many of the tiles' pictures load at once; throws an <see cref="IsSaveError"/> exception on failure.</summary>
     public static void SaveThumbnailWorkers(int workers) => Save((ThumbnailWorkersName, workers));
+
+    /// <summary>
+    /// Whether the file explorer's Thumbnails pass fills its disk thumbnail cache in the background — the ⚙ menu's
+    /// Thumbnails pass; true when nothing was saved (workfiles/20261120-explorer-faster-thumbnails.md § Filling).
+    /// </summary>
+    public static bool ThumbnailsPass => Int(ThumbnailsPassName) is not int value || value != 0;
+
+    /// <summary>Remembers the Thumbnails pass.</summary>
+    public static void SaveThumbnailsPass(bool on) => Save((ThumbnailsPassName, on ? 1 : 0));
 
     /// <summary>
     /// How far before its stop a guide shows, in percent of the cell — one of

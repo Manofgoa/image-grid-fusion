@@ -48,7 +48,9 @@ Components concerned:
 
 - The item copies the file **as downloaded** into its kind's folder, under its **own name** — the same copy as
   Save…, without the dialog.
-- **First time for a kind** (no folder kept): the folder is asked, then kept, then the file saved there.
+- **A name already there**: the copy takes a numbered name, `name (2).mp4`, `name (3).mp4`… — nothing is overwritten.
+- **First time for a kind** (no folder kept): a **folder picker** asks for it, then it is kept, then the file saved
+  there; cancelled, nothing is saved.
 - After the copy, everything Save… does afterwards happens too: the file **added to the index** when it lands under
   the base folder or a secondary source (`AddSavedToIndex`), the **cell adopting** the saved file
   (`SourceImage.AdoptFile`), the **status line** saying where it went.
@@ -70,6 +72,8 @@ One definition, a pure function of the file's extension:
 
 ## The ⚙ Submenu
 
+- **A submenu of its own at the root of the ⚙ menu**, *Download folders* (📥), independent of the regrouping of
+  `20261120-settings-menu-semantic-grouping.md`.
 - One entry per kind — its icon, its name, its folder after it (`Video — D:\Media\Videos`), *Not set* when none.
 - Clicked: the folder picker, opened on the current folder; OK keeps the new one.
 - A way to **clear** a folder, so the next save asks again.
@@ -89,12 +93,13 @@ One definition, a pure function of the file's extension:
 ## Open Questions
 
 - [ ] A GIPHY GIF result is downloaded as an **MP4**: does it go to the Video folder (by its file) or the Animated GIF
-      folder (by what it is)?
-- [ ] The first time, is the folder asked with a **folder picker**, or with the usual **Save As dialog**, its folder
-      then kept?
-- [ ] The target folder already holds a file of that name: a numbered name (`name (2).mp4`), overwrite, or ask?
-- [ ] Where does the ⚙ submenu go: under 📁 *File explorer*, 🌍 *Online services* (both from the regrouping, not
-      implemented yet), or a submenu of its own at the root?
+      folder (by what it is)? → Answered « GifVideo »: a fifth kind of its own? Clarification asked
+- [x] ~~The first time, is the folder asked with a **folder picker**, or with the usual **Save As dialog**, its folder
+      then kept?~~ → A folder picker
+- [x] ~~The target folder already holds a file of that name: a numbered name (`name (2).mp4`), overwrite, or ask?~~ →
+      A numbered name, nothing overwritten
+- [x] ~~Where does the ⚙ submenu go: under 📁 *File explorer*, 🌍 *Online services* (both from the regrouping, not
+      implemented yet), or a submenu of its own at the root?~~ → A submenu of its own at the root
 - [ ] A kept folder deleted or unreachable since (a drive gone): ask again, or create it again?
 - [ ] A downloaded file of none of the four kinds (a PDF, a text…): the item hidden, greyed, or falling back to
       Save…?
@@ -115,6 +120,11 @@ in the order the requests were made.
 Initial design from the request and the scoping answers: the item wherever Save… is, four kinds (video, image,
 animated GIF, audio) each with its folder in `settings.json`, asked the first time, changed from a ⚙ submenu; the
 copy and its aftermath (index, cell adoption, status line) shared with Save…. Eight questions open.
+
+### Iteration 2 — 2026-11-21
+
+First answers: a folder picker the first time, a numbered name when the name is taken, the ⚙ submenu at the root.
+The GIPHY GIF's folder answered « GifVideo » — read as a possible fifth kind, its clarification asked.
 
 ---
 
@@ -140,14 +150,15 @@ copy and its aftermath (index, cell adoption, status line) shared with Save…. 
 | 3 | How is a default folder changed once chosen? | A submenu of the ⚙ menu | 2026-11-21 |
 | 4 | Straightforward or tricky? | Straightforward — one scout pass | 2026-11-21 |
 | 5 | Where are the default folders kept? | In `settings.json` (user's message) | 2026-11-21 |
-| 6 | A GIPHY GIF (an MP4 file): Video or Animated GIF folder? | | |
-| 7 | First time: folder picker or Save As dialog? | | |
-| 8 | A file of that name already there? | | |
-| 9 | Where does the ⚙ submenu go? | | |
+| 6 | A GIPHY GIF (an MP4 file): Video or Animated GIF folder? | « GifVideo » — clarification asked (#14) | 2026-11-21 |
+| 7 | First time: folder picker or Save As dialog? | A folder picker | 2026-11-21 |
+| 8 | A file of that name already there? | A numbered name, `name (2).mp4` | 2026-11-21 |
+| 9 | Where does the ⚙ submenu go? | A submenu of its own at the root | 2026-11-21 |
 | 10 | A kept folder gone? | | |
 | 11 | A file of none of the four kinds? | | |
 | 12 | The item's label? | | |
 | 13 | A keyboard shortcut? | | |
+| 14 | « GifVideo »: a fifth kind, a GIF delivered as a video, with its own folder? | | |
 
 ---
 

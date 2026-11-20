@@ -1409,4 +1409,15 @@ Son index — les fichiers listés, les textes lus, les visages et l'analyse vis
   <data name="UiZoomContainTip" xml:space="preserve"><value>Garde toute l'image dans sa cellule, quelle que soit sa taille : des bandes d'un côté</value></data>
   <data name="UiZoomFillTip" xml:space="preserve"><value>Garde la cellule couverte par l'image, quelle que soit sa taille : le surplus est rogné</value></data>
   <data name="ValueFieldTip" xml:space="preserve"><value>Cliquer pour taper une valeur ({0} à {1})</value></data>
+  <data name="ExplorerPassThumbnails" xml:space="preserve"><value>Miniatures</value></data>
+  <data name="ExplorerColorSlate" xml:space="preserve"><value>ardoise</value></data>
+  <data name="MainSettingsThumbnailsPass" xml:space="preserve"><value>Passe des miniatures</value></data>
+  <data name="MainSettingsThumbnailsPassTip" xml:space="preserve"><value>Crée en arrière-plan de petites miniatures de chaque fichier et dossier indexé, la première passe d'indexation, rangées à côté de l'index, pour que les tuiles de l'explorateur aient une image tout de suite, même dans un dossier jamais ouvert ; active par défaut ; mémorisé d'une session à l'autre</value></data>
+  <data name="MainStatusNotSavedThumbnailsPass" xml:space="preserve"><value>Passe des miniatures non mémorisée : {0}</value></data>
+  <data name="MainSettingsForgetThumbnails" xml:space="preserve"><value>Oublier les miniatures…</value></data>
+  <data name="MainSettingsForgetThumbnailsTip" xml:space="preserve"><value>Supprime le cache de miniatures propre à l'explorateur — les dossiers thumbnail-cache des index — ; les tuiles et la passe des miniatures le refont</value></data>
+  <data name="MainForgetThumbnailsAsk" xml:space="preserve"><value>Oublier le cache de miniatures de l'explorateur — {0} sur le disque ? Les tuiles et la passe des miniatures le refont, la première ouverture de chaque dossier plus lente en attendant.</value></data>
+  <data name="MainForgetThumbnailsCaption" xml:space="preserve"><value>Oublier les miniatures</value></data>
+  <data name="ExplorerThumbnailsForgotten" xml:space="preserve"><value>Miniatures oubliées : {0} libérés</value></data>
+  <data name="ExplorerThumbnailsForgottenPartly" xml:space="preserve"><value>Miniatures oubliées en partie : {0}</value></data>
 </root>

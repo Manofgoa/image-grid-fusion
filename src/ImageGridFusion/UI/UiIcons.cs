@@ -244,6 +244,9 @@ internal static class UiIcons
     // The tiles' progressive pictures (workfiles/20261120-explorer-progressive-thumbnails.md): their steps, their workers.
     public static readonly UiIcon ThumbnailSteps = UiIcon.Emoji("\U0001FA9C");
     public static readonly UiIcon ThumbnailWorkers = UiIcon.Emoji("\U0001F477");
+
+    // The Thumbnails pass (workfiles/20261120-explorer-faster-thumbnails.md): the tiles' pictures made ahead.
+    public static readonly UiIcon ThumbnailsPass = UiIcon.Emoji("\U0001F3B4");
     public static readonly UiIcon Download = UiIcon.Emoji("⬇️");
     public static readonly UiIcon ComponentUpdates = UiIcon.Emoji("\U0001F4E6");
 
