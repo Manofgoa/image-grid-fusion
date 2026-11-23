@@ -916,8 +916,8 @@ internal sealed partial class MainForm : Form
         // its settings after it, a destructive action last after a separator.
         this._gridSettings.DropDownItems.AddRange([this._twitterCornersDefault, this._videoSize, this._guideApproach, this._gapBarsFrom]);
         this._explorerSettings.DropDownItems.AddRange(
-            [this._explorerFolder, this._secondarySources, new ToolStripSeparator(), this._explorerGroups, this._explorerPages, this._thumbnailSteps, this._thumbnailWorkers,
-             this._thumbnailsPass, new ToolStripSeparator(), this._forgetThumbnails]);
+            [this._explorerFolder, this._secondarySources, new ToolStripSeparator(), this._explorerGroups, this._explorerPages, this._thumbnailsPass, this._thumbnailSteps,
+             this._thumbnailWorkers, new ToolStripSeparator(), this._forgetThumbnails]);
         this._textSettings.DropDownItems.AddRange([this._explorerContentSearch, this._ocrResultStyle, this._rebuildContent]);
         this._facesSettings.DropDownItems.AddRange([this._faceAnalysis, this._faceGrouping, new ToolStripSeparator(), this._forgetFaces]);
         this._visualSettings.DropDownItems.AddRange(
