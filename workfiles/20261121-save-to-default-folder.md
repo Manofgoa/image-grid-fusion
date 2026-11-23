@@ -27,8 +27,9 @@ Components concerned:
 - `UI/AppSettings.cs` — `settings.json`, its named keys (`LastAddFolder`, `LastSoundtrackFolder` the closest models).
 - `Imaging/VideoFrames.IsVideoFile`, `Imaging/SoundtrackFile.AudioExtensions`,
   `Explorer/ContentExtractor` (`ImageExtensions`) — the extensions telling the kinds apart.
-- Related, not implemented yet: `workfiles/20261120-download-history.md` (a Downloads view whose tiles have
-  *Save…*), `workfiles/20261120-settings-menu-semantic-grouping.md` (the ⚙ menu regrouped into submenus).
+- Related, implemented since: `workfiles/20261120-download-history.md` (the Downloads view, whose tiles have
+  *Save…* — RULES.md § Download History), `workfiles/20261120-settings-menu-semantic-grouping.md` (the ⚙ menu
+  regrouped — RULES.md § Settings Menu).
 
 ---
 
@@ -82,8 +83,9 @@ downloaded into:
 
 ## The ⚙ Submenu
 
-- **A submenu of its own at the root of the ⚙ menu**, *Download folders* (📥), independent of the regrouping of
-  `20261120-settings-menu-semantic-grouping.md`.
+- **A submenu of the ⚙ menu's 🌍 Online services**, *Download folders* (📥), beside GIPHY, X account and Download
+  history — RULES.md § Settings Menu: a new entry goes into the submenu of its subject, never on the first level
+  *(revised 2026-11-23, see Iteration 5)*.
 - One entry per kind, the five of them — its icon, its name, its folder after it (`Video — D:\Media\Videos`), *Not set* when none.
 - Clicked: the folder picker, opened on the current folder; OK keeps the new one.
 - A way to **clear** a folder, so the next save asks again.
@@ -110,6 +112,7 @@ downloaded into:
       A numbered name, nothing overwritten
 - [x] ~~Where does the ⚙ submenu go: under 📁 *File explorer*, 🌍 *Online services* (both from the regrouping, not
       implemented yet), or a submenu of its own at the root?~~ → A submenu of its own at the root
+      *(revised 2026-11-23, see Iteration 5)*: under 🌍 Online services
 - [x] ~~A kept folder deleted or unreachable since (a drive gone): ask again, or create it again?~~ → Asked again
 - [x] ~~A downloaded file of none of the four kinds (a PDF, a text…): the item hidden, greyed, or falling back to
       Save…?~~ → Greyed, its tooltip saying why
@@ -147,6 +150,13 @@ label names the target folder. The keyboard shortcut stays open.
 
 No keyboard shortcut: the item lives in the context menus only. Every question answered.
 
+### Iteration 5 — 2026-11-23
+
+Two changes landed on `main` meanwhile: the ⚙ menu's regrouping, with RULES.md § Settings Menu forbidding a new entry
+on the first level, and the download history, whose Downloads view tiles have *Save…*. The *Download folders* submenu
+moves under 🌍 **Online services** (user's answer); the Downloads view is among the places offering the item, as the
+scope already said.
+
 ---
 
 ## Implementation Log
@@ -180,7 +190,8 @@ No keyboard shortcut: the item lives in the context menus only. Every question a
 | 12 | The item's label? | Naming the target folder; *Save to default folder…* while unset | 2026-11-21 |
 | 13 | A keyboard shortcut? | None | 2026-11-21 |
 | 14 | « GifVideo »: a fifth kind, a GIF delivered as a video, with its own folder? | Yes, a fifth folder | 2026-11-21 |
+| 15 | RULES.md § Settings Menu now forbids the ⚙ menu's first level: where do the download folders go? | Under 🌍 Online services | 2026-11-23 |
 
 ---
 
-*Last updated: 2026-11-21*
+*Last updated: 2026-11-23*
