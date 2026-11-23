@@ -157,6 +157,10 @@ on the first level, and the download history, whose Downloads view tiles have *S
 moves under 🌍 **Online services** (user's answer); the Downloads view is among the places offering the item, as the
 scope already said.
 
+### Iteration 6 — 2026-11-23 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a worktree on `feature/save-to-default-folder`.
+
 ---
 
 ## Implementation Log
