@@ -235,6 +235,26 @@ public sealed class ThumbnailDiskCacheTests
         Assert.IsFalse(ThumbnailPass.Keeps("x", files, folders));
     }
 
+    [TestMethod]
+    public void ThePassMakesTheOpenFolderAndItsSubfoldersFirstEachPartInItsOrder()
+    {
+        var items = new[] { Item(@"C:\base\a.jpg"), Item(@"C:\base\trip\b.jpg"), Item(@"C:\base\tripping\c.jpg"), Item(@"C:\base\trip\day\d.jpg"), Item(@"C:\base\trip", folder: true) };
+
+        var ordered = ThumbnailPass.Ordered(items, @"C:\base\trip").Select(item => item.FullPath).ToArray();
+
+        CollectionAssert.AreEqual(new[] { @"C:\base\trip\b.jpg", @"C:\base\trip\day\d.jpg", @"C:\base\trip", @"C:\base\a.jpg", @"C:\base\tripping\c.jpg" }, ordered);
+    }
+
+    [TestMethod]
+    public void WithoutAnOpenFolderThePassKeepsItsOrder()
+    {
+        var items = new[] { Item(@"C:\base\b.jpg"), Item(@"C:\base\a.jpg") };
+
+        CollectionAssert.AreEqual(items, ThumbnailPass.Ordered(items, null));
+    }
+
+    private static ThumbnailPassItem Item(string path, bool folder = false) => new(path, path, Stamp, folder, Cloud: false);
+
     private static Bitmap Solid(int width, int height, Color color)
     {
         var bitmap = new Bitmap(width, height, PixelFormat.Format32bppArgb);

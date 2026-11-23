@@ -43,6 +43,36 @@ internal static class ThumbnailPass
     }
 
     /// <summary>
+    /// <paramref name="items"/> with those under <paramref name="focus"/> — the folder being looked at, its subfolders
+    /// included, the folder itself too — first, each part in its own order; as they are when it is null.
+    /// </summary>
+    public static List<ThumbnailPassItem> Ordered(IEnumerable<ThumbnailPassItem> items, string? focus)
+    {
+        if (string.IsNullOrEmpty(focus))
+        {
+            return [.. items];
+        }
+
+        var under = new List<ThumbnailPassItem>();
+        var others = new List<ThumbnailPassItem>();
+        foreach (var item in items)
+        {
+            (IsUnder(item.FullPath, focus) ? under : others).Add(item);
+        }
+
+        under.AddRange(others);
+        return under;
+    }
+
+    /// <summary>Whether <paramref name="path"/> is <paramref name="folder"/> or lies below it.</summary>
+    public static bool IsUnder(string path, string folder)
+    {
+        string root = Path.TrimEndingDirectorySeparator(folder);
+        return path.StartsWith(root, StringComparison.OrdinalIgnoreCase)
+            && (path.Length == root.Length || path[root.Length] == Path.DirectorySeparatorChar || path[root.Length] == Path.AltDirectorySeparatorChar);
+    }
+
+    /// <summary>
     /// Whether the disk cache keeps an entry's key when compacted: a file still indexed, a folder holding one, a face of
     /// a file still indexed; any other key dropped.
     /// </summary>

@@ -47,6 +47,21 @@ internal sealed partial class FileExplorerPanel
         this.Report(error is null ? Texts.Format(Strings.ExplorerThumbnailsForgotten, FileSizes.Text(freed)) : Texts.Format(Strings.ExplorerThumbnailsForgottenPartly, error), error is not null);
     }
 
+    // The folder the folder view shows, as a full path — of the base folder or of the source open —, null in any other
+    // view: the Thumbnails pass makes what lies under it first. Written on the UI thread, read by the pass's worker.
+    private volatile string? _thumbnailFocus;
+
+    /// <summary>
+    /// The Thumbnails pass's priority follows the folder view's open folder, its subfolders with it; any other view
+    /// leaves the pass in the index's order. Called wherever a list shows (workfiles/20261120-explorer-faster-thumbnails.md
+    /// § Filling).
+    /// </summary>
+    private void UpdateThumbnailFocus()
+    {
+        string? root = this._folderView ? this.ViewSource?.Folder ?? this._baseFolder : null;
+        this._thumbnailFocus = root is null ? null : Path.Combine(root, this._openFolder);
+    }
+
     private IEnumerable<string> ThumbnailIndexFolders() =>
         new[] { IndexFiles.Main.Folder }.Concat(this._sources.Select(source => source.Files.Folder));
 }
