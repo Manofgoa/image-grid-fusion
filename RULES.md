@@ -1390,6 +1390,14 @@ Saving a downloaded content, and where every save dialog opens (origin: `workfil
   is one (`DownloadedContent.Holds`: directly in `UrlDownloads.Folder`, `GiphyFiles.Folder` or
   `GiphyFiles.FavoritesFolder`) — copies its file, as downloaded, where the user chooses: one route,
   `FileExplorerPanel.SaveDownloadedAsync`. A new place showing a downloaded content offers it there.
+- **Save to <folder>** (origin: `workfiles/20261121-save-to-default-folder.md`), beside every Save…, copies the file
+  into its **kind's default folder** (`Web/DownloadKinds.Of`: Video, GIF video — a video directly in a GIPHY folder —,
+  Animated GIF, Image, Audio), kept in `settings.json` (`AppSettings.DownloadFolder`): one route,
+  `FileExplorerPanel.SaveToDefaultFolderAsync`, sharing Save…'s copy and aftermath (`CopySavedAsync`). A folder not kept,
+  or gone, is asked by a folder picker (`PickDownloadFolder`); a name taken gets a number (`DownloadKinds.FreePath`),
+  nothing overwritten; a file of no kind greys the entry. Every place shows its entry through
+  `FileExplorerPanel.ShowSaveToDefault` — a new place offering Save… offers it there too. The folders are listed, chosen
+  again or forgotten in the ⚙ menu's **Online services › Download folders** (`MainForm.DownloadFolders.cs`).
 - **A cell adopts the saved file** (`SourceImage.AdoptFile`), so a favorite or a preset made afterwards outlives the
   temp folder. Layers and the Grid background's image are out of it.
 - **A file saved under the base folder or a secondary source is indexed at once**, alone (`FileIndex.Add`,
