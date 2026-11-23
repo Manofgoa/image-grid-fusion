@@ -64,6 +64,9 @@ internal sealed class UrlZone : Panel
     // A file tile's menu on the ready media (see workfiles/20261014-url-zone-context-menu.md).
     private readonly ContextMenuStrip _menu = new();
 
+    // Save to <folder>, after Save…: its label read again at each opening (workfiles/20261121-save-to-default-folder.md).
+    private readonly ToolStripMenuItem _saveToDefault = new(Strings.ExplorerMenuSaveToDefault);
+
     // The load running — a newer one cancels it; the downloaded media once ready; the URL an install
     // offer was made for, loaded again once installed, and what it offers; where the preview was
     // pressed, for its drag.
@@ -110,6 +113,8 @@ internal sealed class UrlZone : Panel
         this._preview.MouseDown += OnPreviewMouseDown;
         this._preview.MouseMove += OnPreviewMouseMove;
         this._preview.MouseUp += (_, _) => this._pressedAt = null;
+        this._saveToDefault.Click += (_, _) => this.RequestFileAction(FileAction.SaveToDefault);
+        UiIcons.Set(this._saveToDefault, UiIcons.SaveToDefault);
         this._menu.Items.AddRange([
             this.MenuItem(FileExplorerPanel.CopyText, FileAction.Copy, UiIcons.Copy),
             this.MenuItem(FileExplorerPanel.CopyPngText, FileAction.CopyPng, UiIcons.Png),
@@ -117,9 +122,14 @@ internal sealed class UrlZone : Panel
             new ToolStripSeparator(),
             this.MenuItem(FileExplorerPanel.OpenFileLocationText, FileAction.OpenFileLocation, UiIcons.OpenFolder),
             this.MenuItem(FileExplorerPanel.SaveText, FileAction.Save, UiIcons.Save),
+            this._saveToDefault,
         ]);
         UiIcons.Attach(this._menu);
-        this._menu.Opening += (_, e) => e.Cancel = this._preview.State != PreviewState.Ready;
+        this._menu.Opening += (_, e) =>
+        {
+            e.Cancel = this._preview.State != PreviewState.Ready;
+            FileExplorerPanel.ShowSaveToDefault(this._saveToDefault, this._path is { } path && File.Exists(path) ? path : null);
+        };
         this._preview.ContextMenuStrip = this._menu;
 
         this.ApplyMetrics();
@@ -142,6 +152,9 @@ internal sealed class UrlZone : Panel
 
         /// <summary>Its file copied where the user chooses (workfiles/20261107-save-downloaded-content.md).</summary>
         Save,
+
+        /// <summary>Its file copied into its kind's default folder (workfiles/20261121-save-to-default-folder.md).</summary>
+        SaveToDefault,
     }
 
     /// <summary>
