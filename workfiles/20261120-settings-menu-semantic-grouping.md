@@ -236,6 +236,17 @@ Go given: code, unit tests and documentation, in a worktree on `feature/settings
   reviewed and committed apart.
 - No rule broken.
 
+### Iteration 6 — 2026-11-23 — ⚙️ Post-implementation — Review after the parallel sessions
+
+A review of the ⚙ menu once other sessions had added entries to it (`main` at `615f96a`): File explorer gained
+*Thumbnails pass* and *Forget thumbnails…*, Online services *Download history* and *Download folders*, all in their
+submenus, the docs free of the old labels. Two gaps, both fixed on the user's yes:
+
+- **RULES.md § Settings Menu** listed Online services as GIPHY and X account only: it now names Download history and
+  Download folders too.
+- **File explorer's order**: *Thumbnails pass*, a toggle, stood after the thumbnails' settings; it moves before
+  *Thumbnail steps*, the toggle first as the rule says.
+
 ---
 
 ## Implementation Log
@@ -273,4 +284,4 @@ Questions asked by the agent during design, with user responses.
 
 ---
 
-*Last updated: 2026-11-20*
+*Last updated: 2026-11-23*
