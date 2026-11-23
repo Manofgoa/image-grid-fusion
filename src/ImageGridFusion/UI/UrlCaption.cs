@@ -61,6 +61,16 @@ internal static class UrlCaption
     }
 
     /// <summary>
+    /// The origin parts as a download tile's thumbnail shows them, in <see cref="Origin"/>'s order: each its icon, the
+    /// rating's with its age when under 18 — <c>13+</c> —, a sensitive one with none, its icon saying it already
+    /// (workfiles/20261123-download-history-ratings.md § Tiles).
+    /// </summary>
+    public static IReadOnlyList<OriginBadge> Badges(Web.ContentRating? rating, bool withAccount) =>
+        Origin(rating, withAccount)
+            .Select(part => new OriginBadge(part.Icon, ReferenceEquals(part.Icon, UiIcons.ContentRating) && rating is { IsSensitive: false } known ? Texts.Format(Strings.CompUrlRatingAge, known.Age) : null))
+            .ToList();
+
+    /// <summary>
     /// A duration as a player writes it: <c>0:04</c>, <c>3:33</c>, <c>1:02:05</c>, rounded to the second; under a
     /// second, <c>0.8 s</c>.
     /// </summary>

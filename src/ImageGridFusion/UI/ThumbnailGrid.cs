@@ -1087,6 +1087,10 @@ internal sealed class ThumbnailGrid : ScrollableControl
                 SystemColors.GrayText,
                 LineFlags | TextFormatFlags.Left | TextFormatFlags.EndEllipsis);
         }
+        else if (row.Download is { } download && UrlCaption.Origin(download.Rating, download.WithAccount) is { Count: > 0 } origin)
+        {
+            this.PaintOriginLine(g, origin, new Rectangle(below.X, below.Y, below.Width, this.SmallLineH));
+        }
     }
 
     /// <summary>
@@ -1416,6 +1420,13 @@ internal sealed class ThumbnailGrid : ScrollableControl
             this.PaintPresetBadge(g, tile);
         }
 
+        // A download's rating and X account, at the heart's corner — a download tile has none — its Details row writing
+        // them under its name (workfiles/20261123-download-history-ratings.md).
+        if (!this.Details && row.Download is { } download)
+        {
+            this.PaintOriginBadges(g, tile, UrlCaption.Badges(download.Rating, download.WithAccount));
+        }
+
         // A search result found thanks to its content text: a light bulb in a medallion, under the heart.
         if (row.ByContent)
         {
@@ -1496,6 +1507,79 @@ internal sealed class ThumbnailGrid : ScrollableControl
         using var back = new SolidBrush(Color.FromArgb(200, 24, 24, 24));
         g.FillRectangle(back, track);
         g.FillRectangle(SystemBrushes.Highlight, track with { Width = (int)Math.Round(track.Width * Math.Clamp(fetched, 0, 1)) });
+    }
+
+    /// <summary>
+    /// A download's origin badges at the top-left corner of its picture, side by side: each its icon in full color in a
+    /// white medallion, the heart's size, an age in a dark label joined to its right
+    /// (workfiles/20261123-download-history-ratings.md § Tiles).
+    /// </summary>
+    private void PaintOriginBadges(Graphics g, Rectangle tile, IReadOnlyList<OriginBadge> badges)
+    {
+        const TextFormatFlags Flags = TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding;
+        int size = this.LogicalToDeviceUnits(Medallion);
+        int inset = this.LogicalToDeviceUnits(MedallionInset);
+        int iconSize = Math.Max(8, (int)Math.Round(size * 0.62));
+        int pad = this.LogicalToDeviceUnits(3);
+        int x = tile.X + inset;
+        int y = tile.Y + inset;
+        foreach (var badge in badges)
+        {
+            if (x + size > tile.Right - inset)
+            {
+                return;
+            }
+
+            var medallion = new Rectangle(x, y, size, size);
+            if (badge.Label is { } label)
+            {
+                // The label first, its left half under the medallion, so the two read as one.
+                var text = TextRenderer.MeasureText(g, label, this._nameFont, Size.Empty, Flags);
+                int height = Math.Min(size, text.Height + pad);
+                var box = new Rectangle(x + size / 2, y + (size - height) / 2, size / 2 + pad + text.Width + pad, height);
+                using var fill = new SolidBrush(Color.FromArgb(200, 24, 24, 24));
+                g.FillRectangle(fill, box);
+                TextRenderer.DrawText(g, label, this._nameFont, Rectangle.FromLTRB(x + size + pad, box.Y, box.Right - pad, box.Bottom), Color.White, Flags | TextFormatFlags.VerticalCenter);
+                x = box.Right;
+            }
+            else
+            {
+                x += size;
+            }
+
+            var smoothing = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.FillEllipse(Brushes.White, medallion);
+            g.DrawEllipse(SystemPens.ControlDark, medallion);
+            g.SmoothingMode = smoothing;
+            g.DrawImage(badge.Icon.At(iconSize), new Rectangle(medallion.X + (size - iconSize) / 2, medallion.Y + (size - iconSize) / 2, iconSize, iconSize));
+            x += inset;
+        }
+    }
+
+    /// <summary>
+    /// A download's origin parts on its Details row's second line, as the URL zone's origin line draws them: each its icon
+    /// in full color, then its short text, the last cut with … when narrow (workfiles/20261123-download-history-ratings.md
+    /// § Details Rows).
+    /// </summary>
+    private void PaintOriginLine(Graphics g, IReadOnlyList<OriginPart> parts, Rectangle line)
+    {
+        const TextFormatFlags Flags = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis;
+        int iconSize = Math.Min(line.Height, this.LogicalToDeviceUnits(UiIcons.LogicalSize));
+        int gap = this.LogicalToDeviceUnits(3);
+        int x = line.X;
+        for (int i = 0; i < parts.Count && x + iconSize <= line.Right; i++)
+        {
+            var part = parts[i];
+            g.DrawImage(part.Icon.At(iconSize), new Rectangle(x, line.Y + (line.Height - iconSize) / 2, iconSize, iconSize));
+            x += iconSize + gap;
+
+            string text = i < parts.Count - 1 ? part.Text + UrlCaption.Separator : part.Text;
+            int width = TextRenderer.MeasureText(g, text, this._nameFont, Size.Empty, Flags).Width;
+            var box = Rectangle.FromLTRB(x, line.Y, Math.Min(x + width, line.Right), line.Bottom);
+            TextRenderer.DrawText(g, text, this._nameFont, box, SystemColors.GrayText, Flags);
+            x += width;
+        }
     }
 
     /// <summary>A short text in a dark label at a bottom corner of a picture: a group's file count, a result's closeness.</summary>

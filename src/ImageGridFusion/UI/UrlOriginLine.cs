@@ -4,6 +4,12 @@ namespace ImageGridFusion.UI;
 internal readonly record struct OriginPart(UiIcon Icon, string Text, string Tip);
 
 /// <summary>
+/// One origin part as a download tile's thumbnail shows it: its icon in a medallion, and the age of a rating under 18 in
+/// a dark label joined to it — <c>null</c> otherwise (workfiles/20261123-download-history-ratings.md § Tiles).
+/// </summary>
+internal readonly record struct OriginBadge(UiIcon Icon, string? Label);
+
+/// <summary>
 /// The line under the URL zone's caption, saying what is known of the ready media's origin — its rating, the X account
 /// it needed — each part its icon in full color, as every icon of the app (RULES.md § Icons), then its short text; the
 /// last text cut with … when the zone is narrow, the long wording in the tooltip. Hidden while nothing is known
