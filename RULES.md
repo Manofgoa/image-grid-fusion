@@ -1273,6 +1273,10 @@ The URL zone's previous loads, kept between sessions with their thumbnails and s
   is drawn faded (`ExplorerRow.Unavailable`); a click, a double-click or a drag of it puts its URL back into the URL zone
   (`UrlZone.ShowUrl`) — nothing downloads by itself. A tile whose file is there is a file tile: dragged, added, copied,
   saved (§ Save Dialogs), never hearted.
+- **Its origin shows on the tile** (origin: `workfiles/20261123-download-history-ratings.md`): the parts of the URL zone's
+  origin line (`UrlCaption.Origin`) as badges at the heart's corner, free on a download tile — each icon in full color in a
+  white medallion, an age under 18 in a dark label joined to it (`UrlCaption.Badges`, `ThumbnailGrid.PaintOriginBadges`) —,
+  and as the origin line itself on the Details row's second line (`PaintOriginLine`). A new origin part shows there by itself.
 - **The limit** is an app setting (`AppSettings.DownloadHistoryLimit`, one of `DownloadHistory.Limits`: None, 100, 500,
   1000 by default, 10000), set in the ⚙ menu's **Online services › Download history** submenu (`UI/MainForm.Downloads.cs`): a lower one
   drops the oldest entries **at once**, their thumbnails with them, after a confirmation saying how many; **None** empties

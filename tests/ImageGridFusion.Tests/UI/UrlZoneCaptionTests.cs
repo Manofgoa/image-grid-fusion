@@ -72,4 +72,23 @@ public sealed class UrlZoneCaptionTests
     {
         Assert.AreEqual(0, UrlCaption.Origin(null, withAccount: false).Count);
     }
+
+    // A download tile's badges (workfiles/20261123-download-history-ratings.md § Tiles).
+    [TestMethod]
+    public void TheBadgesAreTheOriginsIconsInItsOrder()
+    {
+        CollectionAssert.AreEqual(
+            new[] { new OriginBadge(UiIcons.ContentRating, null), new OriginBadge(UiIcons.XSignIn, null) },
+            UrlCaption.Badges(ContentRating.SensitiveContent, withAccount: true).ToArray());
+        Assert.AreEqual(new OriginBadge(UiIcons.XSignIn, null), UrlCaption.Badges(null, withAccount: true).Single());
+        Assert.AreEqual(0, UrlCaption.Badges(null, withAccount: false).Count);
+    }
+
+    [TestMethod]
+    public void AnAgeUnderEighteenIsLabelledOnItsBadgeASensitiveRatingIsNot()
+    {
+        Assert.AreEqual(new OriginBadge(UiIcons.ContentRating, "13+"), UrlCaption.Badges(new ContentRating(13), withAccount: false).Single());
+        Assert.AreEqual(new OriginBadge(UiIcons.ContentRating, null), UrlCaption.Badges(new ContentRating(21), withAccount: false).Single());
+        Assert.AreEqual(new OriginBadge(UiIcons.ContentRating, "16+"), UrlCaption.Badges(new ContentRating(16), withAccount: true)[0]);
+    }
 }
