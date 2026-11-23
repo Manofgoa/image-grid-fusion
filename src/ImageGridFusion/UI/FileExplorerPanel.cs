@@ -1457,6 +1457,9 @@ internal sealed partial class FileExplorerPanel : Panel
             case UrlZone.FileAction.Save:
                 await this.SaveDownloadedAsync(path);
                 break;
+            case UrlZone.FileAction.SaveToDefault:
+                await this.SaveToDefaultFolderAsync(path);
+                break;
         }
     }
 

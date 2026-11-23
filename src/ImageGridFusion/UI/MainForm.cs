@@ -85,6 +85,7 @@ internal sealed partial class MainForm : Form
 
     // A downloaded content's file copied where the user chooses (workfiles/20261107-save-downloaded-content.md § Cells).
     private readonly ToolStripMenuItem _saveDownloadedCell = new(FileExplorerPanel.SaveText);
+    private readonly ToolStripMenuItem _saveToDefaultCell = new(Strings.ExplorerMenuSaveToDefault);
 
     /// <summary>The cell the context menu was opened on, by its slot.</summary>
     private int _cellMenuCell = -1;
@@ -922,7 +923,7 @@ internal sealed partial class MainForm : Form
         this._visualSettings.DropDownItems.AddRange(
             [this._visualAnalysis, this._similarImages, this._captions, this._frenchSearch, new ToolStripSeparator(), this._forgetVisual]);
         this._analysisSettings.DropDownItems.AddRange([this._textSettings, this._facesSettings, this._visualSettings]);
-        this._onlineSettings.DropDownItems.AddRange([this._giphyMenu, this._downloadHistoryMenu, this._xAccountMenu]);
+        this._onlineSettings.DropDownItems.AddRange([this._giphyMenu, this._downloadHistoryMenu, this._downloadFoldersMenu, this._xAccountMenu]);
         this._settingsMenu.Items.AddRange(
         [
             this._language, this._startWithWindows, new ToolStripSeparator(),
@@ -970,6 +971,7 @@ internal sealed partial class MainForm : Form
         UiIcons.Set(this._openAppFolder, UiIcons.OpenFolder);
         this.InitGiphySettings();
         this.InitDownloadHistorySettings();
+        this.InitDownloadFolderSettings();
         this.InitXAccount();
         UiIcons.Attach(this._settingsMenu);
         for (int pages = FileExplorerPanel.MinPagesPerLoad; pages <= FileExplorerPanel.MaxPagesPerLoad; pages++)
@@ -1563,10 +1565,19 @@ internal sealed partial class MainForm : Form
         };
         this._cellMenu.Items.Add(this._copyCell);
         this._cellMenu.Items.Add(this._findSimilarCell);
+        this._saveToDefaultCell.Click += (_, _) =>
+        {
+            if (this._cellMenu.Tag is SourceImage image && this._preview.Images.Contains(image))
+            {
+                _ = this.SaveDownloadedAsync(image, toDefaultFolder: true);
+            }
+        };
         this._cellMenu.Items.Add(this._saveDownloadedCell);
+        this._cellMenu.Items.Add(this._saveToDefaultCell);
         this._cellMenu.Items.Add(this._saveUpscaledCell);
         UiIcons.Set(this._copyCell, UiIcons.Copy);
         UiIcons.Set(this._saveDownloadedCell, UiIcons.Save);
+        UiIcons.Set(this._saveToDefaultCell, UiIcons.SaveToDefault);
         UiIcons.Set(this._saveUpscaledCell, UiIcons.SaveUpscaled);
         UiIcons.Set(this._findSimilarCell, UiIcons.FindSimilar);
         UiIcons.Attach(this._cellMenu);
@@ -5081,14 +5092,18 @@ internal sealed partial class MainForm : Form
     /// then adopted by the cell, so a heart or a preset made afterwards points to the file kept, not to the temp one
     /// emptied at the next start (workfiles/20261107-save-downloaded-content.md § Cells).
     /// </summary>
-    private async Task SaveDownloadedAsync(SourceImage image)
+    private async Task SaveDownloadedAsync(SourceImage image, bool toDefaultFolder = false)
     {
         if (this.RefuseWhileExporting() || image.IsDisposed || image.FilePath is not { } path)
         {
             return;
         }
 
-        if (await this._explorer.SaveDownloadedAsync(path) is { } saved && !image.IsDisposed)
+        // Save to <folder> adopts its copy the same way (workfiles/20261121-save-to-default-folder.md).
+        string? saved = toDefaultFolder
+            ? await this._explorer.SaveToDefaultFolderAsync(path)
+            : await this._explorer.SaveDownloadedAsync(path);
+        if (saved is not null && !image.IsDisposed)
         {
             image.AdoptFile(saved);
             this._preview.RefreshSourceName();
@@ -6676,6 +6691,9 @@ internal sealed partial class MainForm : Form
         var menuImage = this._preview.Images[cell];
         this._saveDownloadedCell.Visible = DownloadedContent.Holds(menuImage.FilePath);
         this._saveDownloadedCell.Enabled = !this.IsExporting && File.Exists(menuImage.FilePath);
+        this._saveToDefaultCell.Visible = this._saveDownloadedCell.Visible;
+        FileExplorerPanel.ShowSaveToDefault(this._saveToDefaultCell, File.Exists(menuImage.FilePath) ? menuImage.FilePath : null);
+        this._saveToDefaultCell.Enabled &= !this.IsExporting;
         this._saveUpscaledCell.Visible = menuImage.Upscales;
         this._saveUpscaledCell.Enabled = !this.IsExporting && menuImage.Look.IsActive(ImageEffect.Upscale) && !menuImage.UpscalePending;
         this._findSimilarCell.Visible = this._explorer.CanFindSimilar;

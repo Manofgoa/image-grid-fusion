@@ -67,7 +67,7 @@ Components concerned:
 
 ### The Kinds
 
-One definition, a pure function of the file's path — its extension, and for the GIF video the folder it was
+One definition, `Web/DownloadKinds.Of` (`DownloadKind`), a pure function of the file's path — its extension, and for the GIF video the folder it was
 downloaded into:
 
 | Kind | Files |
@@ -76,7 +76,7 @@ downloaded into:
 | Video | `VideoFrames.IsVideoFile` |
 | Animated GIF | `.gif` — a GIPHY sticker among them |
 | Image | The still image extensions (`ContentExtractor`'s list, `.gif` excepted) |
-| Audio | `SoundtrackFile.AudioExtensions` |
+| Audio | `SoundtrackFile.AudioExtensions`, plus `.ogg` and `.opus` |
 | None | Anything else: the item greyed |
 
 ---
@@ -88,7 +88,10 @@ downloaded into:
   *(revised 2026-11-23, see Iteration 5)*.
 - One entry per kind, the five of them — its icon, its name, its folder after it (`Video — D:\Media\Videos`), *Not set* when none.
 - Clicked: the folder picker, opened on the current folder; OK keeps the new one.
-- A way to **clear** a folder, so the next save asks again.
+- Each kind's entry opens **Choose folder…** — the folder picker, on the folder kept or where every save dialog opens —
+  and **Forget folder**, greyed while none is kept, so the next save asks again.
+- Kept as one `DownloadFolders` object in `settings.json`, keyed by the kind's name (`AppSettings.DownloadFolder`,
+  `SaveDownloadFolder`).
 
 ---
 
@@ -96,9 +99,9 @@ downloaded into:
 
 | Behaviour to pin | Test file | Create / Update |
 |---|---|---|
-| The kind of a file — GIF video (an MP4 in a GIPHY folder), video, animated GIF, still image, audio, none — case-insensitive | `tests/ImageGridFusion.Tests/DownloadKindTests.cs` | Create |
-| A kind's folder written then read back through `AppSettings`, a cleared one read as unset | `tests/ImageGridFusion.Tests/AppSettingsTests.cs` (if it exists, else created) | Update / Create |
-| The numbered name when the folder already holds the name — `name (2).mp4`, then `(3)`… | `tests/ImageGridFusion.Tests/DownloadKindTests.cs` | Create |
+| The kind of a file — GIF video (an MP4 in a GIPHY folder), video, animated GIF, still image, audio, none — case-insensitive | `tests/ImageGridFusion.Tests/Web/DownloadKindTests.cs` | Create |
+| A kind's folder written then read back through `AppSettings`, a cleared one read as unset | `tests/ImageGridFusion.Tests/Web/DownloadKindTests.cs` | Create |
+| The numbered name when the folder already holds the name — `name (2).mp4`, then `(3)`… | `tests/ImageGridFusion.Tests/Web/DownloadKindTests.cs` | Create |
 
 ---
 
@@ -157,17 +160,39 @@ on the first level, and the download history, whose Downloads view tiles have *S
 moves under 🌍 **Online services** (user's answer); the Downloads view is among the places offering the item, as the
 scope already said.
 
+### Iteration 6 — 2026-11-23 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a worktree on `feature/save-to-default-folder`.
+
+### Iteration 7 — 2026-11-23 — 🧭 Implementation choices
+
+No project rule broken. Choices the design left open:
+
+- **Audio adds `.ogg` and `.opus`** to `SoundtrackFile.AudioExtensions`: yt-dlp gives them for an audio-only source.
+- **The settings**: one `DownloadFolders` object in `settings.json`, keyed by the kind's name; its reading and writing
+  are pure helpers (`AppSettings.DownloadFolderIn`, `WithDownloadFolder`), so the tests never touch the real file — the
+  AppSettings tests live in `Web/DownloadKindTests.cs`, no `AppSettingsTests.cs` exists.
+- **The ⚙ submenu**: each kind's entry, `Videos — D:\Media\Videos` or `— not set`, opens **Choose folder…** and
+  **Forget folder** (greyed while none is kept); its icons 🎬 🎞 shared with the app, 📼 🖼 🎵 its own, 📥 for the submenu
+  and the entry.
+- **The picker** opens on the folder kept, else on `FileExplorerPanel.SaveFolder`, a New folder button shown. A folder
+  chosen whose saving fails still serves that save, the status line saying it was not kept.
+- **The label** shows the folder's own name (`Save to Videos`), its full path in the tooltip; a drive root shows whole.
+- **The cell's entry** is greyed while exporting, as its Save… is.
+- **Tile menus**: the entry follows Save…'s visibility and greying (a GIPHY result not downloaded, a Downloads tile whose
+  file is gone, each with Save…'s tooltip).
+
 ---
 
 ## Implementation Log
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | | | |
-| Unit tests | | | |
-| RULES.md § Save Dialogs, § App Settings | | | |
-| GLOSSARY (EN / FR) | | | |
-| README (EN / FR) | | | |
+| Code | 6 | 2026-11-23 | `Web/DownloadKind.cs`, `AppSettings`, `FileExplorerPanel.Save.cs`, `UrlZone`, `MainForm` cell menu, `MainForm.DownloadFolders.cs`, icons, 20 texts EN / FR |
+| Unit tests | 6 | 2026-11-23 | `Web/DownloadKindTests.cs`, 10 tests; with `DownloadedContentTests`, 16 passed |
+| RULES.md § Save Dialogs, § App Settings | 6 | 2026-11-23 | § Save Dialogs: a Save to <folder> bullet; § App Settings unchanged — nothing new there |
+| GLOSSARY (EN / FR) | 6 | 2026-11-23 | *Default download folder* |
+| README (EN / FR) | 6 | 2026-11-23 | File explorer: *Save to a default folder* after *Save… a downloaded content* |
 | SHORTCUTS (EN / FR) | — | — | Not concerned: no shortcut |
 
 ---

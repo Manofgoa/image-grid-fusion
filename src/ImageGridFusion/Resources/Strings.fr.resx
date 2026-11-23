@@ -1475,4 +1475,24 @@ Son index — les fichiers listés, les textes lus, les visages et l'analyse vis
   <data name="MainForgetThumbnailsCaption" xml:space="preserve"><value>Oublier les miniatures</value></data>
   <data name="ExplorerThumbnailsForgotten" xml:space="preserve"><value>Miniatures oubliées : {0} libérés</value></data>
   <data name="ExplorerThumbnailsForgottenPartly" xml:space="preserve"><value>Miniatures oubliées en partie : {0}</value></data>
+  <data name="ExplorerMenuSaveToDefault" xml:space="preserve"><value>Enregistrer dans le dossier par défaut…</value></data>
+  <data name="ExplorerMenuSaveTo" xml:space="preserve"><value>Enregistrer dans {0}</value></data>
+  <data name="ExplorerTipSaveTo" xml:space="preserve"><value>Copie le fichier dans {0}, sans rien demander — un nom numéroté si son nom est pris</value></data>
+  <data name="ExplorerTipSaveToDefaultPick" xml:space="preserve"><value>Demande une fois le dossier par défaut des {0}, puis y enregistre en un clic</value></data>
+  <data name="ExplorerTipSaveToDefaultNoKind" xml:space="preserve"><value>Aucun dossier par défaut pour ce type de fichier</value></data>
+  <data name="ExplorerPickDownloadFolder" xml:space="preserve"><value>Dossier par défaut des {0}</value></data>
+  <data name="ExplorerStatusDownloadFolderNotSaved" xml:space="preserve"><value>Dossier par défaut non enregistré : {0}</value></data>
+  <data name="DownloadKindVideo" xml:space="preserve"><value>vidéos</value></data>
+  <data name="DownloadKindGifVideo" xml:space="preserve"><value>GIF vidéo</value></data>
+  <data name="DownloadKindAnimatedGif" xml:space="preserve"><value>GIF animés</value></data>
+  <data name="DownloadKindImage" xml:space="preserve"><value>images</value></data>
+  <data name="DownloadKindAudio" xml:space="preserve"><value>fichiers audio</value></data>
+  <data name="MainSettingsDownloadFolders" xml:space="preserve"><value>Dossiers de téléchargement</value></data>
+  <data name="MainSettingsDownloadFoldersTip" xml:space="preserve"><value>Où Enregistrer dans… copie un contenu téléchargé, un dossier par type de média</value></data>
+  <data name="MainDownloadFolderEntry" xml:space="preserve"><value>{0} — {1}</value></data>
+  <data name="MainDownloadFolderNotSet" xml:space="preserve"><value>non défini</value></data>
+  <data name="MainDownloadFolderChoose" xml:space="preserve"><value>Choisir le dossier…</value></data>
+  <data name="MainDownloadFolderForget" xml:space="preserve"><value>Oublier le dossier</value></data>
+  <data name="MainStatusDownloadFolder" xml:space="preserve"><value>Dossier par défaut des {0} : {1}</value></data>
+  <data name="MainStatusDownloadFolderForgotten" xml:space="preserve"><value>Dossier par défaut des {0} oublié : le prochain enregistrement le demandera</value></data>
 </root>

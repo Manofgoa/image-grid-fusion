@@ -1475,4 +1475,24 @@ Its index — the files listed, the texts read, the faces and the visual analysi
   <data name="MainForgetThumbnailsCaption" xml:space="preserve"><value>Forget thumbnails</value></data>
   <data name="ExplorerThumbnailsForgotten" xml:space="preserve"><value>Thumbnails forgotten: {0} freed</value></data>
   <data name="ExplorerThumbnailsForgottenPartly" xml:space="preserve"><value>Thumbnails partly forgotten: {0}</value></data>
+  <data name="ExplorerMenuSaveToDefault" xml:space="preserve"><value>Save to default folder…</value></data>
+  <data name="ExplorerMenuSaveTo" xml:space="preserve"><value>Save to {0}</value></data>
+  <data name="ExplorerTipSaveTo" xml:space="preserve"><value>Copies the file into {0}, without asking — a numbered name when its name is taken</value></data>
+  <data name="ExplorerTipSaveToDefaultPick" xml:space="preserve"><value>Asks for the default folder of the {0} once, then saves there in one click</value></data>
+  <data name="ExplorerTipSaveToDefaultNoKind" xml:space="preserve"><value>No default folder for this kind of file</value></data>
+  <data name="ExplorerPickDownloadFolder" xml:space="preserve"><value>Default folder for the {0}</value></data>
+  <data name="ExplorerStatusDownloadFolderNotSaved" xml:space="preserve"><value>Default folder not saved: {0}</value></data>
+  <data name="DownloadKindVideo" xml:space="preserve"><value>videos</value></data>
+  <data name="DownloadKindGifVideo" xml:space="preserve"><value>GIF videos</value></data>
+  <data name="DownloadKindAnimatedGif" xml:space="preserve"><value>animated GIFs</value></data>
+  <data name="DownloadKindImage" xml:space="preserve"><value>images</value></data>
+  <data name="DownloadKindAudio" xml:space="preserve"><value>audio files</value></data>
+  <data name="MainSettingsDownloadFolders" xml:space="preserve"><value>Download folders</value></data>
+  <data name="MainSettingsDownloadFoldersTip" xml:space="preserve"><value>Where Save to… copies a downloaded content, one folder per kind of media</value></data>
+  <data name="MainDownloadFolderEntry" xml:space="preserve"><value>{0} — {1}</value></data>
+  <data name="MainDownloadFolderNotSet" xml:space="preserve"><value>not set</value></data>
+  <data name="MainDownloadFolderChoose" xml:space="preserve"><value>Choose folder…</value></data>
+  <data name="MainDownloadFolderForget" xml:space="preserve"><value>Forget folder</value></data>
+  <data name="MainStatusDownloadFolder" xml:space="preserve"><value>Default folder for the {0}: {1}</value></data>
+  <data name="MainStatusDownloadFolderForgotten" xml:space="preserve"><value>Default folder for the {0} forgotten: the next save will ask for it</value></data>
 </root>

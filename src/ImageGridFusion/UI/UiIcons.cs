@@ -244,6 +244,15 @@ internal static class UiIcons
     public static readonly UiIcon DownloadHistory = UiIcon.Emoji("🕘");
     public static readonly UiIcon RemoveDownload = UiIcon.Emoji("➖");
     public static readonly UiIcon ClearDownloads = UiIcon.Emoji("🧹");
+
+    // Save to <folder> (workfiles/20261121-save-to-default-folder.md): the entry and the ⚙ submenu, a kind's choice and
+    // its forgetting, the kinds without an icon of their own (Video and Gif are shared).
+    public static readonly UiIcon SaveToDefault = UiIcon.Emoji("📥");
+    public static readonly UiIcon ChooseDownloadFolder = UiIcon.Emoji("📂");
+    public static readonly UiIcon ForgetDownloadFolder = UiIcon.Emoji("🧹");
+    public static readonly UiIcon KindGifVideo = UiIcon.Emoji("📼");
+    public static readonly UiIcon KindImage = UiIcon.Emoji("🖼️");
+    public static readonly UiIcon KindAudio = UiIcon.Emoji("🎵");
     public static readonly UiIcon Pages = UiIcon.Emoji("\U0001F4C4");
 
     // The tiles' progressive pictures (workfiles/20261120-explorer-progressive-thumbnails.md): their steps, their workers.
