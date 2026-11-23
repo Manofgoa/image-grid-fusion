@@ -1819,7 +1819,8 @@ The ⚙ menu is grouped by meaning (origin: `workfiles/20261120-settings-menu-se
 place, `MainForm`'s constructor:
 
 - **Its first level**: *Language / Langue*, *Start with Windows*, then the subject submenus — **Grid**, **File
-  explorer**, **Analysis** (**Text (OCR)**, **People**, **Image content**), **Online services** (GIPHY, X account) —
+  explorer**, **Analysis** (**Text (OCR)**, **People**, **Image content**), **Online services** (GIPHY, Download history, Download folders,
+  X account) —
   then *Memory*, *Component updates…*, *Keyboard shortcuts…*, *Open app folder*.
 - **A new entry goes into the submenu of its subject**, never on the first level; a subject with no submenu yet gets
   one once it has two entries or more, its icon in `UiIcons` (§ Icons).
