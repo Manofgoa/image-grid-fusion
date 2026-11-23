@@ -69,6 +69,7 @@ internal static class AppSettings
     private const string GiphyGifsShownName = "GiphyGifsShown";
     private const string GiphyStickersShownName = "GiphyStickersShown";
     private const string SecondarySourcesName = "SecondarySources";
+    private const string DownloadFoldersName = "DownloadFolders";
 
     /// <summary>
     /// The names the settings had as registry values, in the same types (DWORD → int, string → string):
@@ -199,6 +200,40 @@ internal static class AppSettings
 
     /// <summary>Remembers the download history's limit; throws an <see cref="IsSaveError"/> exception on failure.</summary>
     public static void SaveDownloadHistoryLimit(int limit) => Save((DownloadHistoryLimitName, limit));
+
+    /// <summary>
+    /// The default folder of each kind of downloaded content, null while not chosen — the ⚙ menu's Online services ›
+    /// Download folders (workfiles/20261121-save-to-default-folder.md).
+    /// </summary>
+    public static string? DownloadFolder(Web.DownloadKind kind) => DownloadFolderIn(Values[DownloadFoldersName], kind);
+
+    /// <summary>Saves <paramref name="kind"/>'s default folder, null forgetting it; throws an <see cref="IsSaveError"/> exception on failure.</summary>
+    public static void SaveDownloadFolder(Web.DownloadKind kind, string? folder)
+    {
+        // Read again, as Save does, so a folder another instance chose meanwhile is kept.
+        _values = Load();
+        Save((DownloadFoldersName, WithDownloadFolder(Values[DownloadFoldersName], kind, folder)));
+    }
+
+    /// <summary>A kind's folder in the settings' <c>DownloadFolders</c> object, by the kind's name; null when missing or blank.</summary>
+    public static string? DownloadFolderIn(JsonNode? folders, Web.DownloadKind kind) =>
+        folders is JsonObject values && values[kind.ToString()] is JsonValue value && value.TryGetValue(out string? folder)
+            && !string.IsNullOrWhiteSpace(folder)
+            ? folder
+            : null;
+
+    /// <summary>A copy of the <c>DownloadFolders</c> object with <paramref name="kind"/>'s folder set — or removed, for null.</summary>
+    public static JsonObject WithDownloadFolder(JsonNode? folders, Web.DownloadKind kind, string? folder)
+    {
+        var copy = folders is JsonObject values ? (JsonObject)values.DeepClone() : [];
+        copy.Remove(kind.ToString());
+        if (!string.IsNullOrWhiteSpace(folder))
+        {
+            copy[kind.ToString()] = folder;
+        }
+
+        return copy;
+    }
 
     /// <summary>The UI language when nothing was saved: English.</summary>
     public const string DefaultLanguage = "en";
