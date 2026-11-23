@@ -75,6 +75,7 @@
   <data name="CompUpscaleTitle" xml:space="preserve"><value>Agrandissement — {0}</value></data>
   <data name="CompUrlCompanionsHint" xml:space="preserve"><value>{0} pour un plus grand format · {1} · {2}</value></data>
   <data name="CompUrlCompanionsLink" xml:space="preserve"><value>Installer les compagnons de yt-dlp…</value></data>
+  <data name="CompUrlLoadAgain" xml:space="preserve"><value>Cliquez sur Charger pour le télécharger à nouveau</value></data>
   <data name="CompUrlSignInLink" xml:space="preserve"><value>Se connecter à X…</value></data>
   <data name="CompUrlSignInAgainLink" xml:space="preserve"><value>Se reconnecter à X…</value></data>
   <data name="CompUrlRatingSensitive" xml:space="preserve"><value>Sensible</value></data>
@@ -239,6 +240,13 @@ Les fonctionnalités qui en ont besoin les proposeront à nouveau.</value></data
   <data name="ExplorerDecisionUnmerged" xml:space="preserve"><value>Défusionné : {0} de {1}</value></data>
   <data name="ExplorerDeletePresetPrompt" xml:space="preserve"><value>Supprimer ce preset d'effets de {0} ?{1}</value></data>
   <data name="ExplorerDeletePresetTitle" xml:space="preserve"><value>Supprimer le preset d'effets</value></data>
+  <data name="ExplorerDownloadDate" xml:space="preserve"><value>Chargé le {0:g}</value></data>
+  <data name="ExplorerDownloadGoneTip" xml:space="preserve"><value>Le fichier a disparu : un clic remet son URL dans la zone URL</value></data>
+  <data name="ExplorerDownloadsCount" xml:space="preserve"><value>Téléchargements ({0})</value></data>
+  <data name="ExplorerDownloadsNotRead" xml:space="preserve"><value>Historique des téléchargements non lu : {0}</value></data>
+  <data name="ExplorerDownloadsNotSaved" xml:space="preserve"><value>Historique des téléchargements non enregistré : {0}</value></data>
+  <data name="ExplorerDownloadsPlaceholder" xml:space="preserve"><value>Chercher dans les téléchargements par nom ou URL</value></data>
+  <data name="ExplorerDownloadsReset" xml:space="preserve"><value>Historique des téléchargements illisible : mis de côté sous {0}, repart vide</value></data>
   <data name="ExplorerDropAddTo" xml:space="preserve"><value>Ajouter à %1</value></data>
   <data name="ExplorerDroppedImage" xml:space="preserve"><value>l'image déposée</value></data>
   <data name="ExplorerFaceEngineFailed" xml:space="preserve"><value>Le moteur de visages n'a pas pu démarrer : {0}</value></data>
@@ -306,7 +314,10 @@ Les fonctionnalités qui en ont besoin les proposeront à nouveau.</value></data
   <data name="ExplorerLookingForFaces" xml:space="preserve"><value> · recherche de visages…</value></data>
   <data name="ExplorerLowQuality" xml:space="preserve"><value>Faible qualité</value></data>
   <data name="ExplorerMenuCopy" xml:space="preserve"><value>Copier</value></data>
+  <data name="ExplorerMenuRemoveDownload" xml:space="preserve"><value>Retirer de l'historique</value></data>
+  <data name="ExplorerMenuRemoveDownloadConfirm" xml:space="preserve"><value>Retirer ce téléchargement</value></data>
   <data name="ExplorerMenuSave" xml:space="preserve"><value>Enregistrer…</value></data>
+  <data name="ExplorerModeDownloads" xml:space="preserve"><value>Téléchargements</value></data>
   <data name="ExplorerSaveFilterType" xml:space="preserve"><value>Fichier {0} (*{1})</value></data>
   <data name="ExplorerStatusSaved" xml:space="preserve"><value>{0} enregistré dans {1}</value></data>
   <data name="ExplorerStatusSaveFailed" xml:space="preserve"><value>Échec de l'enregistrement : {0}</value></data>
@@ -498,6 +509,8 @@ Dans la vue Dossiers, les dossiers viennent en premier, de A à Z.</value></data
   <data name="MainCutoutInvertTip" xml:space="preserve"><value>Garde à la place ce que le détourage laisse de côté</value></data>
   <data name="MainCutoutSoftenTip" xml:space="preserve"><value>Adoucit le bord sur quelques pixels</value></data>
   <data name="MainCutoutToleranceTip" xml:space="preserve"><value>À quel point un pixel doit être proche de la couleur des bords pour être retiré — mode Uni</value></data>
+  <data name="MainDownloadHistoryNone" xml:space="preserve"><value>Aucun</value></data>
+  <data name="MainDownloadsDropAsk" xml:space="preserve"><value>{0} entrées de l'historique des téléchargements seront retirées, avec leurs miniatures. Les fichiers téléchargés restent.</value></data>
   <data name="MainDurationHours" xml:space="preserve"><value>{0} h {1:00} min</value></data>
   <data name="MainDurationMinutes" xml:space="preserve"><value>{0} min {1:00} s</value></data>
   <data name="MainDurationSeconds" xml:space="preserve"><value>{0} s</value></data>
@@ -794,10 +807,13 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainSettingsAnalysis" xml:space="preserve"><value>Analyse</value></data>
   <data name="MainSettingsCaptions" xml:space="preserve"><value>Descriptions</value></data>
   <data name="MainSettingsCaptionsTip" xml:space="preserve"><value>Indique si l'explorateur de fichiers écrit, en anglais, une phrase disant ce que montre chaque image, trouvée par la recherche et affichée dans la vue Détails — lent : quelques secondes par image ; désactivées tant qu'on ne les active pas, mémorisées d'une session à l'autre</value></data>
+  <data name="MainSettingsClearDownloads" xml:space="preserve"><value>Vider l'historique…</value></data>
   <data name="MainSettingsComponentUpdates" xml:space="preserve"><value>Mises à jour des composants…</value></data>
   <data name="MainSettingsComponentUpdatesTip" xml:space="preserve"><value>Liste chaque composant que l'application télécharge — moteurs, environnements d'exécution, outils web, polices d'emojis — avec leurs versions, pour en installer, mettre à jour ou remettre un ou tous</value></data>
   <data name="MainSettingsContentSearch" xml:space="preserve"><value>Rechercher dans le contenu des fichiers</value></data>
   <data name="MainSettingsContentSearchTip" xml:space="preserve"><value>Indique si la recherche de l'explorateur de fichiers trouve aussi les fichiers par le texte qu'ils contiennent — reconnu dans les images et la première page d'un PDF, lu dans les fichiers texte et HTML — extrait en arrière-plan une fois les fichiers indexés ; mémorisé d'une session à l'autre</value></data>
+  <data name="MainSettingsDownloadHistory" xml:space="preserve"><value>Historique des téléchargements</value></data>
+  <data name="MainSettingsDownloadHistoryTip" xml:space="preserve"><value>Combien de chargements de la zone URL la vue Téléchargements garde, avec leurs miniatures</value></data>
   <data name="MainSettingsExplorer" xml:space="preserve"><value>Explorateur de fichiers</value></data>
   <data name="MainSettingsExplorerFolder" xml:space="preserve"><value>Dossier de base…</value></data>
   <data name="MainSettingsExplorerFolderTip" xml:space="preserve"><value>Le dossier dans lequel l'explorateur de fichiers cherche, avec ses sous-dossiers ; mémorisé d'une session à l'autre</value></data>
@@ -836,8 +852,11 @@ Redémarrer l'application maintenant ?</value></data>
   <data name="MainSettingsXSignedIn" xml:space="preserve"><value>Connecté à X</value></data>
   <data name="MainSettingsXSignOut" xml:space="preserve"><value>Se déconnecter</value></data>
   <data name="MainSettingsXSignOutTip" xml:space="preserve"><value>Supprime la session X que garde l'app</value></data>
+  <data name="MainStatusDownloadHistory" xml:space="preserve"><value>Historique des téléchargements : {0} entrées au plus</value></data>
+  <data name="MainStatusDownloadsCleared" xml:space="preserve"><value>Historique des téléchargements vidé</value></data>
   <data name="MainStatusExportingVideoElapsed" xml:space="preserve"><value>Export de la vidéo… {0:P0} · {1} écoulé</value></data>
   <data name="MainStatusExportingVideoTimed" xml:space="preserve"><value>Export de la vidéo… {0:P0} · {1} écoulé · {2} restant</value></data>
+  <data name="MainStatusNotSavedDownloadHistory" xml:space="preserve"><value>Réglage de l'historique des téléchargements non enregistré : {0}</value></data>
   <data name="MainStatusNotSavedExportChoice" xml:space="preserve"><value>Choix d’export non mémorisé : {0}</value></data>
   <data name="MainStatusSurface" xml:space="preserve"><value>Surface {0} sur {1}</value></data>
   <data name="MainSurfaceAdd" xml:space="preserve"><value>Ajouter</value></data>

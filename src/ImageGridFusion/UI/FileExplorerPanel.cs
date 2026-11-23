@@ -102,7 +102,7 @@ internal sealed partial class FileExplorerPanel : Panel
 
     // The views drop-down's icons, in ExplorerMode's order (workfiles/20261029-ctrl-f-view-cycle.md § Drop-Down
     // Icons), in full color (workfiles/20261029-menu-icons.md § Other Controls).
-    private static readonly UiIcon[] ModeIcons = [UiIcons.Folder, UiIcons.Group, UiIcons.Favorites, UiIcons.OnlineLibrary, UiIcons.OnlineLibrary];
+    private static readonly UiIcon[] ModeIcons = [UiIcons.Folder, UiIcons.Group, UiIcons.Favorites, UiIcons.OnlineLibrary, UiIcons.OnlineLibrary, UiIcons.DownloadHistory];
 
     // The sort drop-down's icons, in FileOrder's order; the direction stays in the text (Iteration 11).
     private static readonly UiIcon[] SortIcons = [UiIcons.Date, UiIcons.ByName, UiIcons.FileSize];
@@ -451,6 +451,7 @@ internal sealed partial class FileExplorerPanel : Panel
         this._grid.IsFavorite = this.IsFavoritePath;
         this.InitGiphy();
         this.InitSaveDownloaded();
+        this.InitDownloads();
         this._grid.ContentExcerpt = this.ExcerptOf;
         this._grid.ContentSpot = this.SpotOf;
         this._grid.ContentWords = this.WordsOf;
@@ -990,6 +991,7 @@ internal sealed partial class FileExplorerPanel : Panel
     {
         this._grid.ReleaseThumbnails();
         this._giphyThumbnails?.Clear();
+        this.ForgetDownloadFrames();
     }
 
     /// <summary>
@@ -1060,7 +1062,7 @@ internal sealed partial class FileExplorerPanel : Panel
     [DefaultValue(ExplorerMode.Folders)]
     public ExplorerMode Mode
     {
-        get => this._giphyView ? (this._giphyKind == GiphyKind.Stickers ? ExplorerMode.GiphyStickers : ExplorerMode.GiphyGifs) : this._peopleView ? ExplorerMode.People : this._folderView ? ExplorerMode.Folders : ExplorerMode.Favorites;
+        get => this._downloadsView ? ExplorerMode.Downloads : this._giphyView ? (this._giphyKind == GiphyKind.Stickers ? ExplorerMode.GiphyStickers : ExplorerMode.GiphyGifs) : this._peopleView ? ExplorerMode.People : this._folderView ? ExplorerMode.Folders : ExplorerMode.Favorites;
         set => this.SetMode(value);
     }
 
@@ -1092,6 +1094,7 @@ internal sealed partial class FileExplorerPanel : Panel
         this._folderView = value == ExplorerMode.Folders;
         this._peopleView = value == ExplorerMode.People;
         this._giphyView = IsGiphy(value);
+        this._downloadsView = value == ExplorerMode.Downloads;
         if (this._giphyView)
         {
             this._giphyKind = value == ExplorerMode.GiphyStickers ? GiphyKind.Stickers : GiphyKind.Gifs;
@@ -1552,6 +1555,7 @@ internal sealed partial class FileExplorerPanel : Panel
     public void Start(string? baseFolder)
     {
         _favorites.Load();
+        _ = this.LoadDownloadsAsync();
         this._peopleStore.Load();
         this.ResetPeopleState();
         SetBaseFolder(baseFolder);
@@ -2985,6 +2989,12 @@ internal sealed partial class FileExplorerPanel : Panel
             return;
         }
 
+        if (this._downloadsView)
+        {
+            this.RefreshDownloadRows(keepPlace, words);
+            return;
+        }
+
         this.ShowGroupTitle(null);
         bool inviting = _baseFolder is null && (words.Length > 0 || _folderView);
         this.SetInvite(InviteAction.ChooseFolder);
@@ -3514,7 +3524,7 @@ internal sealed partial class FileExplorerPanel : Panel
     }
 
     /// <summary>Whether the list is the favorites: the search view with a blank box.</summary>
-    private bool ShowingFavorites => !_folderView && !this._peopleView && !this._giphyView && FileSearch.Words(_search.Text).Length == 0;
+    private bool ShowingFavorites => !_folderView && !this._peopleView && !this._giphyView && !this._downloadsView && FileSearch.Words(_search.Text).Length == 0;
 
     /// <summary>Another view picked in the drop-down by the user: it shows, remembered, <paramref name="select"/> selected once listed.</summary>
     private void ChangeMode(ExplorerMode mode, string? select = null)
@@ -3547,6 +3557,7 @@ internal sealed partial class FileExplorerPanel : Panel
     {
         ExplorerMode.GiphyGifs => this._giphyViewsShown.Gifs,
         ExplorerMode.GiphyStickers => this._giphyViewsShown.Stickers,
+        ExplorerMode.Downloads => this._downloadLimit > 0,
         _ => true,
     };
 
@@ -3596,6 +3607,7 @@ internal sealed partial class FileExplorerPanel : Panel
         ExplorerMode.People => Strings.ExplorerPeople,
         ExplorerMode.GiphyGifs => Strings.ExplorerModeGiphyGifs,
         ExplorerMode.GiphyStickers => Strings.ExplorerModeGiphyStickers,
+        ExplorerMode.Downloads => Strings.ExplorerModeDownloads,
         _ => Strings.ExplorerModeFavorites,
     };
 
@@ -3605,7 +3617,7 @@ internal sealed partial class FileExplorerPanel : Panel
         bool trail = _folderView || this._peopleView || this._giphyView;
         _caption.Visible = !trail;
         _breadcrumb.Visible = trail;
-        _search.PlaceholderText = this._giphyView ? Strings.ExplorerGiphyPlaceholder : this._peopleView ? PeopleSearchPlaceholder : _folderView ? FolderSearchPlaceholder : SearchPlaceholder;
+        _search.PlaceholderText = this._downloadsView ? Strings.ExplorerDownloadsPlaceholder : this._giphyView ? Strings.ExplorerGiphyPlaceholder : this._peopleView ? PeopleSearchPlaceholder : _folderView ? FolderSearchPlaceholder : SearchPlaceholder;
         this.ApplyGiphyView();
     }
 
@@ -3846,6 +3858,11 @@ internal sealed partial class FileExplorerPanel : Panel
     /// <summary>A file tile is added like Add images; a folder tile opens its folder.</summary>
     private void Activate(ExplorerRow row)
     {
+        if (!this.DownloadAvailable(row))
+        {
+            return;
+        }
+
         if (row.Online is not null)
         {
             _ = this.ActivateGiphyAsync(row);
@@ -3894,6 +3911,11 @@ internal sealed partial class FileExplorerPanel : Panel
     /// </summary>
     private void StartDrag(ExplorerRow row)
     {
+        if (!this.DownloadAvailable(row))
+        {
+            return;
+        }
+
         if (row.Online is not null)
         {
             this.StartGiphyDrag(row);
@@ -4112,6 +4134,12 @@ internal sealed partial class FileExplorerPanel : Panel
         if (row.IsGroup)
         {
             return true;
+        }
+
+        // A previous download is in no index: its file is there or not, its tile says which.
+        if (row.Download is not null)
+        {
+            return File.Exists(row.FullPath);
         }
 
         if (row.IsFolder)

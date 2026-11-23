@@ -239,6 +239,11 @@ internal static class UiIcons
     public static readonly UiIcon SecondarySources = UiIcon.Emoji("\U0001F5C4️");
     public static readonly UiIcon AddSource = UiIcon.Emoji("➕");
     public static readonly UiIcon RemoveSource = UiIcon.Emoji("➖");
+
+    // The download history (workfiles/20261120-download-history.md): its view and ⚙ submenu, a tile's removal, the clearing.
+    public static readonly UiIcon DownloadHistory = UiIcon.Emoji("🕘");
+    public static readonly UiIcon RemoveDownload = UiIcon.Emoji("➖");
+    public static readonly UiIcon ClearDownloads = UiIcon.Emoji("🧹");
     public static readonly UiIcon Pages = UiIcon.Emoji("\U0001F4C4");
 
     // The tiles' progressive pictures (workfiles/20261120-explorer-progressive-thumbnails.md): their steps, their workers.
