@@ -97,6 +97,10 @@ left: whether the thumbnail shows the age.
 The age shows on the thumbnail: a dark `13+` / `18+` label joined to the 🔞 medallion; a *Sensitive* rating keeps the
 medallion alone. Test Impact gains the age label's text.
 
+### Iteration 3 — 2026-11-23 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a worktree (`feature/download-history-ratings`).
+
 ---
 
 ## Implementation Log
