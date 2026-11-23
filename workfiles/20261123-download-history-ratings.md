@@ -37,7 +37,9 @@ Relevant code:
   side from the left: 🔞 first, then 🔐, in `UrlCaption.Origin`'s order.
 - **The icon in full color**: the part's `UiIcon` drawn as a bitmap (`UiIcon.At(size)`), never `TextRenderer` — GDI draws
   an emoji in one color (RULES.md § Icons). Its size fits inside the medallion.
-- **The age**: see Open Questions.
+- **The age**: an age rating (`ContentRating` with an age) adds a small **dark label** — `13+`, `18+`, in the closeness
+  label's style (`PaintCornerLabel`'s look) — joined to the right of the 🔞 medallion, before the 🔐 one. A rating
+  without an age (*Sensitive*) shows the medallion alone; its wording stays in the tooltip and the Details row.
 - One source: the parts come from `UrlCaption.Origin(entry.Rating, entry.WithAccount)` — a new origin part shows on the
   tiles by itself.
 - Drawn for a row holding a `Download` only, whether its file is still there or faded (the badges stay legible on a
@@ -64,6 +66,7 @@ Relevant code:
 |---|---|---|
 | The badges of a download row are `UrlCaption.Origin`'s parts, in its order — none without rating nor account; 🔞 alone; 🔐 alone; both, 🔞 first | `tests/ImageGridFusion.Tests/Web/DownloadHistoryTests.cs` (or a new `UI/UrlCaptionTests.cs` if the helper lands in `UrlCaption`) | Update / create |
 | A row without `Download` has no origin badge | same | Update / create |
+| The age label's text: `13+` / `18+` for an age rating, none for *Sensitive* | same | Update / create |
 
 The painting itself is not unit-tested (GDI drawing); checked by hand at the delivery launch.
 
@@ -71,8 +74,8 @@ The painting itself is not unit-tested (GDI drawing); checked by hand at the del
 
 ## Open Questions
 
-- [ ] On the thumbnail, does the 🔞 medallion say the **age** (`13+`, `18+`) — and how — or is the age left to the
-      tooltip and the Details row?
+- [x] ~~On the thumbnail, does the 🔞 medallion say the **age** (`13+`, `18+`) — and how — or is the age left to the
+      tooltip and the Details row?~~ → A dark age label joined to the 🔞 medallion; *Sensitive* shows the medallion alone
 
 ---
 
@@ -88,6 +91,11 @@ in the order the requests were made.
 Initial design, from the scoping answers: origin badges — full-color emoji medallions — at the top-left corner of the
 download tiles; the origin parts with their short texts on the Details row's second line; display only. One question
 left: whether the thumbnail shows the age.
+
+### Iteration 2 — 2026-11-23
+
+The age shows on the thumbnail: a dark `13+` / `18+` label joined to the 🔞 medallion; a *Sensitive* rating keeps the
+medallion alone. Test Impact gains the age label's text.
 
 ---
 
@@ -111,7 +119,7 @@ left: whether the thumbnail shows the age.
 | 2 | And in the Details view? | Icons + short text | 2026-11-23 |
 | 3 | Filter or sort on them too? | No, display only | 2026-11-23 |
 | 4 | Depth of the subject? | Straightforward | 2026-11-23 |
-| 5 | Does the 🔞 medallion on the thumbnail say the age? | | 2026-11-23 |
+| 5 | Does the 🔞 medallion on the thumbnail say the age? | Yes, a dark age label joined to it | 2026-11-23 |
 
 ---
 
