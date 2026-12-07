@@ -37,11 +37,11 @@ The Auto exists in **both** forms:
 | Form | Behaviour |
 |---|---|
 | **One-shot action** | Like ↔ / ↕ Auto: computes once, applies the ratio found and the separators found, one step of the undo history. The format stays editable afterwards |
-| **Auto format** | A thumbnail of the Format tab, beside the others: while it is the format in force, its ratio — and the separators, see *Open Questions* — follow the content, as the Free format's ratio does |
+| **Auto format** | A thumbnail of the Format tab, beside the others — the Free format kept as it is: while it is the format in force, its **ratio alone** follows the content, as the Free format's does, judged with the separators **where they stand**. The separators move with the one-shot action only, so a separator the user drags is never undone |
 
 ### Format and Separators Optimised Together
 
-The ratio and the separators are searched **jointly**, not one after the other: a ratio is only judged with
+In the one-shot action, the ratio and the separators are searched **jointly**, not one after the other: a ratio is only judged with
 the separators at their best for it. Both orientations move — the vertical separators and the horizontal ones,
 those the layout has; a layout with neither (one cell) only gets its ratio.
 
@@ -62,10 +62,12 @@ those the layout has; a layout with neither (one cell) only gets its ratio.
 
 ## Algorithm (draft)
 
+- **Bounds**: the Free format's, 9:16 to 21:9 (`OutputFormats.MinFreeRatio` / `MaxFreeRatio`).
 - **Search**: for each candidate ratio (log-spaced between the bounds, plus each cell's own matching ratio, as
   `FreeRatio` does), the separators are fitted by a coordinate search in the manner of `LayoutAutoSize.Fitted`
   (samples then refinement, rounds until no separator moves) — both orientations — against the criterion above;
-  the best ratio + layout pair is kept. A coarse-to-fine search over the ratio keeps it cheap.
+  the best ratio + layout pair is kept. A coarse-to-fine search over the ratio keeps it cheap. The Auto format runs the
+  ratio search alone, the layout as it stands.
 - **One pure function**, `Composition/AutoFormat` (name to settle at implementation): inputs the layout, the
   images as shown with their looks, the borders' gap (`Compositor.Cells`); output the ratio and the layout. Used
   by both forms.
@@ -79,7 +81,7 @@ those the layout has; a layout with neither (one cell) only gets its ratio.
 
 ## UI (draft)
 
-- **One-shot action**: a button, its place to settle (see *Open Questions*); its icon an emoji (RULES.md § Icons),
+- **One-shot action**: a button in the **Format tab's options**, beside the Custom format's fields; its icon an emoji (RULES.md § Icons),
   its text in both resource files (`Strings.resx` / `Strings.fr.resx`).
 - **Auto format**: a value of `OutputFormat`, its thumbnail in `FormatStrip` drawn at the ratio found, its name
   `Auto` / `Auto`, its tooltip saying what it does.
@@ -104,11 +106,15 @@ those the layout has; a layout with neither (one cell) only gets its ratio.
 
 ## Open Questions
 
-- [ ] Ratio bounds: the Free format's 9:16 to 21:9, or the Custom format's 1:10 to 10:1?
-- [ ] Auto format and separators: does the continuous form move the separators too — at every change, which would
-  undo a separator the user drags — or only its ratio, the separators moving with the one-shot action only?
-- [ ] Free and Auto side by side: keep the Free format as it is, or replace it by the Auto format?
-- [ ] Where is the one-shot action: in the Format tab's options, in the layout strip beside ↔ / ↕ Auto, or both?
+- [x] ~~Ratio bounds: the Free format's 9:16 to 21:9, or the Custom format's 1:10 to 10:1?~~ → 9:16 to 21:9, the Free
+  format's
+- [x] ~~Auto format and separators: does the continuous form move the separators too — at every change, which would
+  undo a separator the user drags — or only its ratio, the separators moving with the one-shot action only?~~ → Its
+  ratio only; the separators move with the one-shot action only
+- [x] ~~Free and Auto side by side: keep the Free format as it is, or replace it by the Auto format?~~ → Both kept:
+  Free unchanged, Auto added beside it
+- [x] ~~Where is the one-shot action: in the Format tab's options, in the layout strip beside ↔ / ↕ Auto, or both?~~ →
+  The Format tab's options
 - [ ] What the one-shot action leaves as the format: the Custom format holding the ratio found (Exact pixels kept as
   they were — on, its longer side kept and the other one following), or something else?
 - [ ] Surfaces (the format is shared by every surface): the Auto computed on the active surface only, or on all of
@@ -131,6 +137,12 @@ Initial design from the request and the scoping batch: both a one-shot action an
 separators of both orientations optimised together; criterion — every zoom kept, the most of the images' content
 shown, ties broken by the fewest bands. Seven questions left open.
 
+### Iteration 2 — 2026-12-07
+
+Four questions answered: the Auto format follows the content with its **ratio alone**, the separators moving with the
+one-shot action only; the **Free format is kept** beside it; the bounds are Free's, **9:16 to 21:9**; the one-shot
+action is a button of the **Format tab's options**.
+
 ---
 
 ## Implementation Log
@@ -151,10 +163,13 @@ shown, ties broken by the fewest bands. Seven questions left open.
 | 2 | How does it act on the separators: optimised together, ↔/↕ Auto after, or format alone? | Optimised together | 2026-12-07 |
 | 3 | "Sans dézoomer les autres": zooms kept and least cropped, images whole and fewest bands, or no image below its native size? | Zooms kept, least cropped | 2026-12-07 |
 | 4 | Depth of the exploration | Straightforward — one scout pass | 2026-12-07 |
-| 5 | Ratio bounds | | |
-| 6 | Auto format and separators | | |
-| 7 | Free and Auto side by side | | |
-| 8 | Place of the one-shot action | | |
+| 5 | Ratio bounds | 9:16 to 21:9, the Free format's | 2026-12-07 |
+| 6 | Does the continuous Auto format move the separators too? | Its ratio only; the separators move with the one-shot action | 2026-12-07 |
+| 7 | Free and Auto side by side | Both kept | 2026-12-07 |
+| 8 | Place of the one-shot action | The Format tab's options | 2026-12-07 |
+| 9 | What the one-shot action leaves as the format | | |
+| 10 | Surfaces: active one or all | | |
+| 11 | Weighting of the cells | | |
 
 ---
 
