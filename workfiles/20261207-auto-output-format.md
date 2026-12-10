@@ -73,9 +73,13 @@ those the layout has; a layout with neither (one cell) only gets its ratio.
   by both forms.
 - **Cost per cell** in a canvas 1 wide, `1 / ratio` high: the image drawn by `FitCalculator.Scale` × its zoom
   (`ImageLook.ZoomIn` against the candidate cell; the arrival zoom resolved as Contain), the area of the image
-  outside the cell (lost content) first, then the cell's area left uncovered (bands), each a share of the image's
-  drawn area so that a small cell weighs as much as a large one — or weighted by area as Free does, see
-  *Open Questions*.
+  outside the cell (lost content) first, then the cell's area left uncovered (bands), each cell's loss **weighted by
+  its area**, as the Free format does.
+- **Surfaces**: the computation reads the **active surface** only; the other surfaces take the ratio found, as they
+  share the format.
+- **Result of the one-shot action**: the **Custom format** holding the ratio found, through the Custom fields' route
+  (`MainForm.ApplyCustom`); **Exact pixels kept as it was** — on, its longer side kept and the other one following
+  the ratio, within `CustomFormat`'s bounds — and the separators found applied; one step of the undo history.
 
 ---
 
@@ -115,12 +119,13 @@ those the layout has; a layout with neither (one cell) only gets its ratio.
   Free unchanged, Auto added beside it
 - [x] ~~Where is the one-shot action: in the Format tab's options, in the layout strip beside ↔ / ↕ Auto, or both?~~ →
   The Format tab's options
-- [ ] What the one-shot action leaves as the format: the Custom format holding the ratio found (Exact pixels kept as
-  they were — on, its longer side kept and the other one following), or something else?
-- [ ] Surfaces (the format is shared by every surface): the Auto computed on the active surface only, or on all of
-  them?
-- [ ] Weighting: each cell's loss weighted by its area (as Free), or each image counting the same whatever its cell's
-  size?
+- [x] ~~What the one-shot action leaves as the format: the Custom format holding the ratio found (Exact pixels kept as
+  they were — on, its longer side kept and the other one following), or something else?~~ → The Custom format at the
+  ratio found, Exact pixels kept as they were
+- [x] ~~Surfaces (the format is shared by every surface): the Auto computed on the active surface only, or on all of
+  them?~~ → The active surface only
+- [x] ~~Weighting: each cell's loss weighted by its area (as Free), or each image counting the same whatever its cell's
+  size?~~ → By the cell's area, as Free
 
 ---
 
@@ -142,6 +147,12 @@ shown, ties broken by the fewest bands. Seven questions left open.
 Four questions answered: the Auto format follows the content with its **ratio alone**, the separators moving with the
 one-shot action only; the **Free format is kept** beside it; the bounds are Free's, **9:16 to 21:9**; the one-shot
 action is a button of the **Format tab's options**.
+
+### Iteration 3 — 2026-12-10
+
+The last three questions answered: the one-shot action leaves the **Custom format at the ratio found**, Exact pixels
+kept as it was; the Auto reads the **active surface** only; each cell's loss is **weighted by its area**, as Free.
+No question left open.
 
 ---
 
@@ -167,10 +178,10 @@ action is a button of the **Format tab's options**.
 | 6 | Does the continuous Auto format move the separators too? | Its ratio only; the separators move with the one-shot action | 2026-12-07 |
 | 7 | Free and Auto side by side | Both kept | 2026-12-07 |
 | 8 | Place of the one-shot action | The Format tab's options | 2026-12-07 |
-| 9 | What the one-shot action leaves as the format | | |
-| 10 | Surfaces: active one or all | | |
-| 11 | Weighting of the cells | | |
+| 9 | What the one-shot action leaves as the format | The Custom format at the ratio found, Exact pixels kept | 2026-12-10 |
+| 10 | Surfaces: active one or all | The active surface | 2026-12-10 |
+| 11 | Weighting of the cells | By their area, as Free | 2026-12-10 |
 
 ---
 
-*Last updated: 2026-12-07*
+*Last updated: 2026-12-10*
