@@ -1371,6 +1371,10 @@ Its index — the files listed, the texts read, the faces and the visual analysi
   <data name="UiFormatCustomRatioTip" xml:space="preserve"><value>Custom: the ratio {0}, at the native size</value></data>
   <data name="UiFormatFree" xml:space="preserve"><value>Free</value></data>
   <data name="UiFormatFreeTip" xml:space="preserve"><value>The ratio that loses the least of the images: {0:0.00}:1 for this grid</value></data>
+  <data name="UiFormatAuto" xml:space="preserve"><value>Auto</value></data>
+  <data name="UiFormatAutoTip" xml:space="preserve"><value>The ratio that shows the most of the images, each keeping its zoom: {0:0.00}:1 for this grid — only the ratio follows the content, the separators stay</value></data>
+  <data name="MainFormatAutoFit" xml:space="preserve"><value>Auto-fit</value></data>
+  <data name="MainFormatAutoFitTip" xml:space="preserve"><value>Auto-fit — the ratio and the separators, both ways, that show the most of the images, each keeping its zoom; the result goes into the Custom format</value></data>
   <data name="UiFormatLandscape" xml:space="preserve"><value>Landscape 16:9</value></data>
   <data name="UiFormatLandscapeTip" xml:space="preserve"><value>YouTube, LinkedIn video, screens</value></data>
   <data name="UiFormatPortrait" xml:space="preserve"><value>Portrait 4:5</value></data>

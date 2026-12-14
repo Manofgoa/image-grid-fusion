@@ -10,6 +10,9 @@ public enum OutputFormat
 {
     /// <summary>The ratio that loses the least of the images; see <see cref="OutputFormats.FreeRatio"/>.</summary>
     Free,
+
+    /// <summary>The ratio that shows the most of the images, every zoom kept; see <see cref="AutoFormat.Ratio"/>.</summary>
+    Auto,
     Twitter,
     Square,
     Portrait,
@@ -42,6 +45,7 @@ public static class OutputFormats
     public static string Name(OutputFormat format) => format switch
     {
         OutputFormat.Free => Strings.UiFormatFree,
+        OutputFormat.Auto => Strings.UiFormatAuto,
         OutputFormat.Twitter => Strings.UiFormatTwitter,
         OutputFormat.Square => Strings.UiFormatSquare,
         OutputFormat.Portrait => Strings.UiFormatPortrait,
@@ -51,12 +55,12 @@ public static class OutputFormats
     };
 
     /// <summary>
-    /// The fixed ratio of <paramref name="format"/>; <c>null</c> for <see cref="OutputFormat.Free"/>, computed
-    /// from the content, and for <see cref="OutputFormat.Custom"/>, the user's (<see cref="CustomFormat.Ratio"/>).
+    /// The fixed ratio of <paramref name="format"/>; <c>null</c> for <see cref="OutputFormat.Free"/> and
+    /// <see cref="OutputFormat.Auto"/>, computed from the content, and for <see cref="OutputFormat.Custom"/>, the user's (<see cref="CustomFormat.Ratio"/>).
     /// </summary>
     public static double? Ratio(OutputFormat format) => format switch
     {
-        OutputFormat.Free or OutputFormat.Custom => null,
+        OutputFormat.Free or OutputFormat.Auto or OutputFormat.Custom => null,
         OutputFormat.Twitter => TwitterRatio,
         OutputFormat.Square => 1,
         OutputFormat.Portrait => 4.0 / 5,
