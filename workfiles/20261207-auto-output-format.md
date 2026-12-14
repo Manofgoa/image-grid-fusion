@@ -60,37 +60,41 @@ those the layout has; a layout with neither (one cell) only gets its ratio.
 
 ---
 
-## Algorithm (draft)
+## Algorithm
 
 - **Bounds**: the Free format's, 9:16 to 21:9 (`OutputFormats.MinFreeRatio` / `MaxFreeRatio`).
-- **Search**: for each candidate ratio (log-spaced between the bounds, plus each cell's own matching ratio, as
-  `FreeRatio` does), the separators are fitted by a coordinate search in the manner of `LayoutAutoSize.Fitted`
-  (samples then refinement, rounds until no separator moves) — both orientations — against the criterion above;
-  the best ratio + layout pair is kept. A coarse-to-fine search over the ratio keeps it cheap. The Auto format runs the
-  ratio search alone, the layout as it stands.
-- **One pure function**, `Composition/AutoFormat` (name to settle at implementation): inputs the layout, the
+- **Search**: the ratio is searched on a log scale between the bounds (`LayoutAutoSize.Best`: samples, then a
+  golden-section refinement); **each candidate ratio is judged with its own best separators** — both orientations,
+  fitted by `LayoutAutoSize.Fitted` against the criterion, up to three rounds — and the best pair is kept
+  (`AutoFormat.Fitted`). The Auto format runs the ratio search alone, the layout as it stands (`AutoFormat.Ratio`).
+- **One pure class**, `Composition/AutoFormat`: inputs the layout, the
   images as shown with their looks, the borders' gap (`Compositor.Cells`); output the ratio and the layout. Used
   by both forms.
 - **Cost per cell** in a canvas 1 wide, `1 / ratio` high: the image drawn by `FitCalculator.Scale` × its zoom
-  (`ImageLook.ZoomIn` against the candidate cell; the arrival zoom resolved as Contain), the area of the image
-  outside the cell (lost content) first, then the cell's area left uncovered (bands), each cell's loss **weighted by
-  its area**, as the Free format does.
+  (`ImageLook.ZoomIn` against the candidate cell; for Auto-fit, an image on its arrival zoom judged at Contain's, since
+  the button shows it whole again), as if centered: the share of the image drawn outside the cell (lost content) times
+  the cell's area, plus the cell's area left uncovered (bands) times 0.01 — so bands only break the ties; the focus and
+  the fine angle are not read. The Auto format judges an arrival zoom as it stands: a format change never brings it
+  back (RULES.md § Arrival Zoom).
 - **Surfaces**: the computation reads the **active surface** only; the other surfaces take the ratio found, as they
   share the format.
-- **Result of the one-shot action**: the **Custom format** holding the ratio found, through the Custom fields' route
-  (`MainForm.ApplyCustom`); **Exact pixels kept as it was** — on, its longer side kept and the other one following
-  the ratio, within `CustomFormat`'s bounds — and the separators found applied; one step of the undo history.
+- **Result of the one-shot action** (`MainForm.FitFormat`): the separators found applied (`GridPreview.FitFormat`),
+  then the **Custom format** holding the ratio found, through the Custom fields' route (`MainForm.ApplyCustom`);
+  **Exact pixels kept as it was** — on, its longer side kept and the other one following the ratio, within
+  `CustomFormat`'s bounds; off, the ratio's smallest whole numbers within 0.2 % (`AutoFormat.Simplest`: `25:12`) —
+  then the images still on their arrival zoom shown whole again (`GridPreview.RefitArrivalZooms`); one step of the
+  undo history.
 
 ---
 
-## UI (draft)
+## UI
 
-- **One-shot action**: a button in the **Format tab's options**, beside the Custom format's fields; its icon an emoji (RULES.md § Icons),
-  its text in both resource files (`Strings.resx` / `Strings.fr.resx`).
-- **Auto format**: a value of `OutputFormat`, its thumbnail in `FormatStrip` drawn at the ratio found, its name
-  `Auto` / `Auto`, its tooltip saying what it does.
-- `GLOSSARY.md` / `GLOSSARY.fr.md`, `README.md` / `README.fr.md` (Format section), `RULES.md` § Output Format, and
-  `SHORTCUTS.md` / `SHORTCUTS.fr.md` if a shortcut is given.
+- **One-shot action**: **🪄 Auto-fit** / **🪄 Ajuster**, a button of the **Format tab's options**, after the Custom
+  format's fields and Exact pixels (`MainForm._formatAutoFit`, `UiIcons.FormatAutoFit`), its tooltip saying what it does.
+- **Auto format**: `OutputFormat.Auto`, right after Free, its thumbnail in `FormatStrip` drawn at the ratio found —
+  plain, Free alone keeping the dashed outline —, its name `Auto` in both languages, its tooltip giving the ratio.
+- `GLOSSARY.md` / `GLOSSARY.fr.md`, `README.md` / `README.fr.md` (Format section), `RULES.md` § Output Format. No
+  shortcut, so `SHORTCUTS.md` is unchanged.
 
 ---
 
@@ -105,6 +109,8 @@ those the layout has; a layout with neither (one cell) only gets its ratio.
 | Ties (every image whole) broken by the fewest bands | same | Create |
 | Texts and empty cells left out; nothing to weigh → the format's fallback | same | Create |
 | The ratio stays within the bounds chosen | same | Create |
+| The ratio found goes into the Custom fields as small whole numbers | same | Create |
+| Four cells are fitted fast enough for a button | same | Create |
 
 ---
 
@@ -158,15 +164,32 @@ No question left open.
 
 Go given: code, unit tests and documentation, in a worktree on `feature/auto-output-format`.
 
+### Iteration 5 — 2026-12-14 — 🧭 Implementation choices
+
+No rule broken. Choices the design left open:
+
+- **The search is nested**, each ratio judged with its own best separators: searched one after the other, the ratio
+  then the separators, the first draft stayed on a saddle (two square cells for a 4:3 and a 3:4 image) — caught by
+  the tests.
+- **A weighted sum, not a strict order**: the bands cost 0.01 of a lost share, so they break the ties of the content
+  shown and never outweigh it.
+- **The cost reads the image as if centered**: neither the focus nor the fine angle's cover scale — a candidate is
+  judged on what its shape can show.
+- **Arrival zooms**: the Auto format judges them as they stand (a format change never brings one back); Auto-fit
+  judges them shown whole, then shows them whole again (`GridPreview.RefitArrivalZooms`).
+- **Exact pixels off**: the Custom fields take the ratio's smallest whole numbers within 0.2 % (`AutoFormat.Simplest`).
+- **The button**: 🪄 *Auto-fit* / *Ajuster*, after Exact pixels; the **Auto thumbnail** right after Free, plain.
+- **Two more tests** than planned: `Simplest`, and the time of a four-cell fit (under 1.5 s).
+
 ---
 
 ## Implementation Log
 
 | Step | Iteration | Date | Notes |
 |---|---|---|---|
-| Code | | | |
-| Unit tests | | | |
-| README | | | |
+| Code | 4, 5 | 2026-12-14 | `AutoFormat`, `LayoutAutoSize` opened to a cost, `OutputFormat.Auto`, `FormatStrip`, `GridPreview.AutoRatio` / `FitFormat`, `MainForm.FitFormat`, texts EN + FR |
+| Unit tests | 4, 5 | 2026-12-14 | `AutoFormatTests`, 9 tests, green |
+| README | 4 | 2026-12-14 | README, GLOSSARY, RULES, EN and FR |
 
 ---
 
