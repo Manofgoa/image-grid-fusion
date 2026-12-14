@@ -25,9 +25,17 @@ public static class LayoutAutoSize
     /// draws them are shaped like the images of <paramref name="shown"/> — one per cell, as seen; <c>null</c>
     /// for a content left out (a text, which takes its cell's shape). The layout itself when nothing moves.
     /// </summary>
-    public static GridLayout Fitted(GridLayout layout, bool vertical, IReadOnlyList<Size?> shown, Func<GridLayout, Rectangle[]> cellsOf)
+    public static GridLayout Fitted(GridLayout layout, bool vertical, IReadOnlyList<Size?> shown, Func<GridLayout, Rectangle[]> cellsOf) =>
+        Fitted(layout, vertical, candidate => Mismatch(cellsOf(candidate), shown));
+
+    /// <summary>
+    /// <paramref name="layout"/> with its vertical (<paramref name="vertical"/>) or horizontal separators moved, each
+    /// within its <see cref="GridLayout.Range"/>, where <paramref name="costOf"/> is lowest; the layout itself when
+    /// nothing moves. The search the Auto buttons and the auto format (<see cref="AutoFormat"/>) share.
+    /// </summary>
+    internal static GridLayout Fitted(GridLayout layout, bool vertical, Func<GridLayout, double> costOf)
     {
-        double Cost(GridLayout candidate) => Mismatch(cellsOf(candidate), shown);
+        double Cost(GridLayout candidate) => costOf(candidate);
 
         var keys = layout.Separators().Where(s => s.Vertical == vertical).Select(s => (s.Before, s.After)).ToList();
         double cost = Cost(layout);
@@ -93,7 +101,7 @@ public static class LayoutAutoSize
     }
 
     /// <summary>The position in [<paramref name="min"/>, <paramref name="max"/>] where <paramref name="cost"/> is lowest: sampled, then narrowed down around the best sample.</summary>
-    private static double Best(Func<double, double> cost, double min, double max)
+    internal static double Best(Func<double, double> cost, double min, double max)
     {
         if (max <= min)
         {
