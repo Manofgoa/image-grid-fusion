@@ -154,6 +154,10 @@ The last three questions answered: the one-shot action leaves the **Custom forma
 kept as it was; the Auto reads the **active surface** only; each cell's loss is **weighted by its area**, as Free.
 No question left open.
 
+### Iteration 4 — 2026-12-14 — ✅ Implemented
+
+Go given: code, unit tests and documentation, in a worktree on `feature/auto-output-format`.
+
 ---
 
 ## Implementation Log
@@ -184,4 +188,4 @@ No question left open.
 
 ---
 
-*Last updated: 2026-12-10*
+*Last updated: 2026-12-14*
