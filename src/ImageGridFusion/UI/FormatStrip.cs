@@ -17,6 +17,7 @@ internal sealed class FormatStrip : SelectionStrip<OutputFormat>
 {
     private GridLayout? _layout;
     private double _freeRatio = OutputFormats.TwitterRatio;
+    private double _autoRatio = OutputFormats.TwitterRatio;
     private CustomFormat? _custom;
     private double _unsetRatio = OutputFormats.TwitterRatio;
 
@@ -26,13 +27,14 @@ internal sealed class FormatStrip : SelectionStrip<OutputFormat>
         this.FitSize();
     }
 
-    /// <summary>The grid the thumbnails show: its layout as it stands — a single cell without one — and the free format's ratio.</summary>
-    public void SetGrid(GridLayout? layout, double freeRatio)
+    /// <summary>The grid the thumbnails show: its layout as it stands — a single cell without one — and the free and auto formats' ratios.</summary>
+    public void SetGrid(GridLayout? layout, double freeRatio, double autoRatio)
     {
-        if (layout != _layout || freeRatio != _freeRatio)
+        if (layout != _layout || freeRatio != _freeRatio || autoRatio != this._autoRatio)
         {
             _layout = layout;
             _freeRatio = freeRatio;
+            this._autoRatio = autoRatio;
             Invalidate();
         }
     }
@@ -63,6 +65,7 @@ internal sealed class FormatStrip : SelectionStrip<OutputFormat>
     protected override string Tip(OutputFormat format) => format switch
     {
         OutputFormat.Free => Texts.Format(Strings.UiFormatFreeTip, _freeRatio),
+        OutputFormat.Auto => Texts.Format(Strings.UiFormatAutoTip, this._autoRatio),
         OutputFormat.Twitter => Strings.UiFormatTwitterTip,
         OutputFormat.Square => Strings.UiFormatSquareTip,
         OutputFormat.Portrait => Strings.UiFormatPortraitTip,
@@ -80,7 +83,12 @@ internal sealed class FormatStrip : SelectionStrip<OutputFormat>
     {
         // The thumbnail: the largest rectangle at the format's ratio in the box, centered.
         double ratio = OutputFormats.Ratio(format)
-            ?? (format == OutputFormat.Custom ? this._custom?.Ratio ?? this._unsetRatio : _freeRatio);
+            ?? format switch
+            {
+                OutputFormat.Custom => this._custom?.Ratio ?? this._unsetRatio,
+                OutputFormat.Auto => this._autoRatio,
+                _ => _freeRatio,
+            };
         int width = Math.Min(box.Width, GridLayout.WidthFor(box.Height, ratio));
         int height = Math.Min(box.Height, GridLayout.HeightFor(width, ratio));
         var thumbnail = new Rectangle(box.X + (box.Width - width) / 2, box.Y + (box.Height - height) / 2, width, height);

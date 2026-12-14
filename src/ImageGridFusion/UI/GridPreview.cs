@@ -361,6 +361,42 @@ internal sealed partial class GridPreview : Control
     public double CanvasRatio => this._edit?.Ratio ?? _ratio;
 
     /// <summary>The ratio the free format gives the grid as it stands, whatever the format.</summary>
+    /// <summary>
+    /// The auto format's ratio for the grid as it stands — the one showing the most of the images, each at its zoom,
+    /// the separators where they stand (<see cref="AutoFormat.Ratio"/>); the grid set aside while a layer is edited.
+    /// </summary>
+    public double AutoRatio => this._edit is { } edit ? edit.Ratio : this._layout is null ? OutputFormats.TwitterRatio
+        : AutoFormat.Ratio(this._layout, this.AutoContents(), (layout, canvas) => Compositor.Cells(layout, canvas, this._borders), OutputFormats.TwitterRatio);
+
+    /// <summary>
+    /// The Format tab's Auto button (workfiles/20261207-auto-output-format.md): the separators of both orientations
+    /// moved where, with the ratio returned, the images show the most of themselves, each keeping its zoom
+    /// (<see cref="AutoFormat.Fitted"/>). The caller puts the ratio in force, then <see cref="RefitArrivalZooms"/>.
+    /// <c>null</c>, nothing changed, without cells, while locked or while a layer is edited.
+    /// </summary>
+    public double? FitFormat()
+    {
+        if (this._layout is null || this._locked || this._edit is not null || this._images.Count == 0)
+        {
+            return null;
+        }
+
+        var (ratio, layout) = AutoFormat.Fitted(this._layout, this.AutoContents(), (l, canvas) => Compositor.Cells(l, canvas, this._borders), this.CanvasRatio);
+        if (!layout.SameAs(this._layout))
+        {
+            this.ApplySizes(layout);
+        }
+
+        return ratio;
+    }
+
+    /// <summary>The images still on their arrival zoom shown whole again in their cells, as reshaped by <see cref="FitFormat"/>; the others keep their zoom.</summary>
+    public void RefitArrivalZooms() => this.ShowWhole([]);
+
+    // The cells' contents as the auto format reads them: texts and page previews left out, as in the free format.
+    private List<AutoFormat.Content?> AutoContents() =>
+        this._images.Select(i => i.Pages is { PageSize: not null } ? null : new AutoFormat.Content(i.Look.Shown(i.Size), i.Look)).ToList();
+
     public double FreeRatio => this._edit is { } edit ? edit.FreeRatio : _layout is null ? OutputFormats.TwitterRatio
         : OutputFormats.FreeRatio(_images.Select(i => i.Pages is { PageSize: not null } ? (Size?)null : i.Look.Shown(i.Size)).ToList(), _layout);
 
@@ -3815,6 +3851,7 @@ internal sealed partial class GridPreview : Control
         bool custom = this._edit is null && _format == OutputFormat.Custom;
         double ratio = this._edit is not null ? this.EditRatio()
             : custom ? this._custom?.Ratio ?? _ratio
+            : this._format == OutputFormat.Auto ? this.AutoRatio
             : OutputFormats.Ratio(_format) ?? FreeRatio;
 
         // A video's frames, scaled to their cell, must not nudge the free ratio back and forth. The Custom

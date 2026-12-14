@@ -489,6 +489,10 @@ internal sealed partial class MainForm : Form
     private readonly NumericUpDown _customHeight = CustomField();
     private readonly CheckBox _customExact = new() { Text = Strings.MainExactPixels, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(9, 3, 3, 3) };
 
+    // The Auto button: the ratio and the separators showing the most of the images, put in the Custom format
+    // (workfiles/20261207-auto-output-format.md).
+    private readonly Button _formatAutoFit = new() { Text = Strings.MainFormatAutoFit, AutoSize = true, Anchor = AnchorStyles.Left, TabStop = false, Margin = new Padding(12, 3, 3, 3) };
+
     // Set while the Custom fields are written from the state: their events then change nothing.
     private bool _showingCustom;
 
@@ -757,7 +761,7 @@ internal sealed partial class MainForm : Form
         _globalOptionsRow.Controls.Add(_globalEffectResetButton, 1, 0);
         _globalOptionsHost.Controls.AddRange([.. _globalOptions.Values]);
         _bordersStyle.Items.AddRange([Strings.MainBorderCorners, Strings.MainBorderSolid, Strings.MainBorderDashed, Strings.MainBorderDotted, Strings.MainBorderDouble]);
-        _globalOptions[GlobalEffect.Format].Controls.AddRange([_formatStrip, this._customWidthLabel, this._customWidth, this._customHeightLabel, this._customHeight, this._customExact]);
+        _globalOptions[GlobalEffect.Format].Controls.AddRange([_formatStrip, this._customWidthLabel, this._customWidth, this._customHeightLabel, this._customHeight, this._customExact, this._formatAutoFit]);
         _globalOptions[GlobalEffect.Soundtrack].Controls.AddRange(
             [_soundtrackBrowse, _soundtrackFile, _soundtrackVolume, _soundtrackVolumeLabel, this._soundtrackFromLabel, this._soundtrackFrom, this._soundtrackFromField, this._soundtrackToLabel, this._soundtrackTo, this._soundtrackToField, this._soundtrackLoop]);
         _globalOptions[GlobalEffect.Fade].Controls.AddRange([_fadeDuration, _fadeDurationLabel, _fadeSquared, _fadeLinear]);
@@ -1405,6 +1409,8 @@ internal sealed partial class MainForm : Form
         this._customWidth.TextChanged += (_, _) => this.CustomFieldChanged(width: true, committed: false);
         this._customHeight.TextChanged += (_, _) => this.CustomFieldChanged(width: false, committed: false);
         this._customExact.CheckedChanged += (_, _) => this.CustomExactChanged();
+        this._formatAutoFit.Click += (_, _) => this.FitFormat();
+        this._toolTip.SetToolTip(this._formatAutoFit, Strings.MainFormatAutoFitTip);
         this.SetCustomFieldTip(this._customWidth, Strings.MainCustomWidthTip);
         this.SetCustomFieldTip(this._customHeight, Strings.MainCustomHeightTip);
         this._toolTip.SetToolTip(
@@ -1698,6 +1704,7 @@ internal sealed partial class MainForm : Form
             (this._presetButton, UiIcons.Preset), (this._clearButton, UiIcons.ClearAll), (this._settingsButton, UiIcons.Settings),
             (this._copyLastButton, UiIcons.LastVideo), (this._soundtrackBrowse, UiIcons.OpenFolder),
             (this._fitToSoundtrack, UiIcons.FitToSoundtrack), (this._rangeAuto, UiIcons.RangeAuto), (this._memoryReadout, UiIcons.Memory),
+            (this._formatAutoFit, UiIcons.FormatAutoFit),
         })
         {
             UiIcons.SetImage(button, icon, size);
@@ -3682,6 +3689,37 @@ internal sealed partial class MainForm : Form
         }
 
         this.ApplyCustom(from.WithWidth(pixels.Width).WithHeight(pixels.Height), rewrite: true);
+    }
+
+    /// <summary>
+    /// The Format tab's Auto button: the separators and the ratio showing the most of the images, every zoom kept
+    /// (<see cref="GridPreview.FitFormat"/>), the ratio put in the Custom format — Exact pixels as it was: on, its longer
+    /// side kept — then the images still on their arrival zoom shown whole in their new cells. One undo step.
+    /// </summary>
+    private void FitFormat()
+    {
+        if (this.IsExporting || this._preview.FitFormat() is not { } ratio)
+        {
+            return;
+        }
+
+        var from = this._preview.Custom ?? this.CustomDefault();
+        CustomFormat custom;
+        if (from.Exact)
+        {
+            int longer = Math.Max(from.Width, from.Height);
+            custom = ratio >= 1
+                ? CustomFormat.Of(longer, (int)Math.Round(longer / ratio), exact: true)
+                : CustomFormat.Of((int)Math.Round(longer * ratio), longer, exact: true);
+        }
+        else
+        {
+            var simplest = AutoFormat.Simplest(ratio);
+            custom = CustomFormat.Of(simplest.Width, simplest.Height, exact: false);
+        }
+
+        this.ApplyCustom(custom, rewrite: true);
+        this._preview.RefitArrivalZooms();
     }
 
     /// <summary>
@@ -5978,7 +6016,7 @@ internal sealed partial class MainForm : Form
         // The background image's effects strip likewise, with the Grid background tab (workfiles/20261120-active-effects-visible.md).
         this._preview.BackgroundActive = this._selectedGlobalEffect == GlobalEffect.GridBackground && enabled;
         _formatStrip.Selected = _preview.Format;
-        _formatStrip.SetGrid(_preview.ActiveLayout, _preview.FreeRatio);
+        _formatStrip.SetGrid(_preview.ActiveLayout, _preview.FreeRatio, this._preview.AutoRatio);
         this.ShowCustomFields();
         foreach (var (effect, row) in _globalOptions)
         {

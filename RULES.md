@@ -735,7 +735,7 @@ The emojis of the texts — a text layer's and a text cell's — in color, flags
 ## Output Format
 
 The canvas ratio has **one definition** (origin: `workfiles/20261001-output-formats.md`): the
-**output format** chosen in the Format tab — Free, Twitter (1200:628, the default), Square 1:1,
+**output format** chosen in the Format tab — Free, Auto, Twitter (1200:628, the default), Square 1:1,
 Portrait 4:5, Story 9:16, Landscape 16:9, Custom — given by `GridPreview.CanvasRatio`.
 
 - The **Custom** format (origin: `workfiles/20261104-custom-output-format.md`) is the user's
@@ -766,6 +766,15 @@ Portrait 4:5, Story 9:16, Landscape 16:9, Custom — given by `GridPreview.Canva
   `ImageLook.Shown`, texts and empty cells left out, Twitter's ratio with nothing to weigh. It is
   **held** while a separator or a crop bar is dragged, or the wheel scales the crop's kept part,
   computed again on release or when the wheel stops.
+- The **Auto** ratio and the Format tab's **Auto-fit** button have one definition, `Composition/AutoFormat` (origin:
+  `workfiles/20261207-auto-output-format.md`): between 9:16 and 21:9, the most of the images' content shown, **every
+  image at its zoom** (`ImageLook.ZoomIn`) — its loss the share drawn outside its cell, weighted by the cell's area —,
+  ties to the fewest bands; texts and empty cells left out; the active surface only. The Auto format moves its ratio
+  alone (`GridPreview.AutoRatio`); Auto-fit (`MainForm.FitFormat`) searches the separators of both orientations with
+  the ratio — each ratio judged with its own best separators (`AutoFormat.Fitted`, through `LayoutAutoSize.Fitted`) —
+  applies them, puts the ratio in the Custom format (Exact pixels kept, its longer side with it; else its smallest whole
+  numbers, `AutoFormat.Simplest`), then shows whole again the images still on their arrival zoom
+  (`GridPreview.RefitArrivalZooms`) — the one route bringing an arrival zoom back after a reshape by the format.
 - The **preview canvas**, the **canvas sizing** (`CanvasSizer.Compute`), the **exports** (the ratio
   captured in `GridExport.Job` when they start), the **text pages** and the **layout strip** read it.
   A new consumer reads it there too, never a constant: `GridLayout` holds no ratio.
