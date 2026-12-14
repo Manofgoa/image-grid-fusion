@@ -15,6 +15,9 @@ public static class AutoFormat
     // What a band costs against a share of content lost: small, so it only breaks the ties of the content shown.
     private const double BandWeight = 0.01;
 
+    // How far the Custom fields' whole numbers may stand from the ratio found (Simplest).
+    private const double SimplestTolerance = 0.002;
+
     // Rounds over the two orientations at one ratio: moving the vertical separators changes the best place of the
     // horizontal ones, and back.
     private const int Rounds = 3;
@@ -115,6 +118,33 @@ public static class AutoFormat
 
         double canvasArea = (double)canvas.Width * canvas.Height;
         return (lost + (BandWeight * bands)) / canvasArea;
+    }
+
+    /// <summary>
+    /// <paramref name="ratio"/> as the Custom format's fields hold it: the two smallest whole numbers within 0.2 % of it —
+    /// <c>25:12</c> rather than <c>2083:1000</c> — else the closest with a height up to 1000.
+    /// </summary>
+    public static Size Simplest(double ratio)
+    {
+        var best = new Size(Math.Max(1, (int)Math.Round(ratio * 1000)), 1000);
+        double bestError = double.MaxValue;
+        for (int height = 1; height <= 1000; height++)
+        {
+            int width = Math.Max(1, (int)Math.Round(ratio * height));
+            double error = Math.Abs((width / (double)height / ratio) - 1);
+            if (error <= SimplestTolerance)
+            {
+                return new Size(width, height);
+            }
+
+            if (error < bestError)
+            {
+                bestError = error;
+                best = new Size(width, height);
+            }
+        }
+
+        return best;
     }
 
     /// <summary>The ratio within the free format's bounds where <paramref name="cost"/> is lowest, searched on a log scale.</summary>

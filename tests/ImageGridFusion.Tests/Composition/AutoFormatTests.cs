@@ -84,6 +84,14 @@ public sealed class AutoFormatTests
     }
 
     [TestMethod]
+    public void RatioGoesIntoTheCustomFieldsAsSmallNumbers()
+    {
+        Assert.AreEqual(new Size(25, 12), AutoFormat.Simplest(25.0 / 12));
+        Assert.AreEqual(new Size(16, 9), AutoFormat.Simplest(1.7778));
+        Assert.AreEqual(new Size(1, 1), AutoFormat.Simplest(1));
+    }
+
+    [TestMethod]
     public void NothingToWeighGivesTheFallback()
     {
         var layout = Layout("2-columns");
