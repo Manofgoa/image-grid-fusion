@@ -15,10 +15,9 @@ public static class AutoFormat
     // What a band costs against a share of content lost: small, so it only breaks the ties of the content shown.
     private const double BandWeight = 0.01;
 
-    // Rounds of the joint search: the ratio, then each separator, until nothing gains.
-    private const int MaxRounds = 8;
-
-    private const double MinGain = 1e-9;
+    // Rounds over the two orientations at one ratio: moving the vertical separators changes the best place of the
+    // horizontal ones, and back.
+    private const int Rounds = 3;
 
     /// <summary>
     /// One cell's content as the computation reads it: its size as shown (<see cref="ImageLook.Shown"/>, cropped then
@@ -58,26 +57,30 @@ public static class AutoFormat
 
         double CostOf(GridLayout candidate, double ratio) => Cost(candidate, ratio, contents, cellsOf, refitsArrival: true);
 
-        double ratio = BestRatio(r => CostOf(layout, r));
-        double cost = CostOf(layout, ratio);
-        for (int round = 0; round < MaxRounds; round++)
+        // Each ratio is judged with the separators at their best for it: searched one after the other, the ratio
+        // first, the separators would stay where a ratio fitted to them holds them (a saddle, not the best).
+        GridLayout FittedAt(double ratio)
         {
-            double before = cost;
-            foreach (bool vertical in new[] { true, false })
+            var fitted = layout;
+            for (int round = 0; round < Rounds; round++)
             {
-                double current = ratio;
-                layout = LayoutAutoSize.Fitted(layout, vertical, candidate => CostOf(candidate, current));
+                var before = fitted;
+                foreach (bool vertical in new[] { true, false })
+                {
+                    fitted = LayoutAutoSize.Fitted(fitted, vertical, candidate => CostOf(candidate, ratio));
+                }
+
+                if (fitted.SameAs(before))
+                {
+                    break;
+                }
             }
 
-            ratio = BestRatio(r => CostOf(layout, r));
-            cost = CostOf(layout, ratio);
-            if (cost > before - MinGain)
-            {
-                break;
-            }
+            return fitted;
         }
 
-        return (ratio, layout);
+        double best = BestRatio(r => CostOf(FittedAt(r), r));
+        return (best, FittedAt(best));
     }
 
     /// <summary>
